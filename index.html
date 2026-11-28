@@ -14171,9 +14171,25 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         };
       },
 
-      /** Stable signature of a list of values (it tells types and null apart). */
+      /** Stable signature of a list of values for DISTINCT, UNION, GROUP BY and
+       *  hash joins. It follows the same rules as compareValues: a number and
+       *  a numeric text that compare equal share a key (10 and '10'), while a
+       *  boolean and a text never do. This keeps grouping and joining
+       *  consistent with the = operator. */
       keyOf(values) {
-        return JSON.stringify(values);
+        return JSON.stringify(values.map((value) => {
+          const numeric = Utils.numericValue(value);
+          if (numeric !== null) {
+            return ["number", numeric === 0 ? 0 : numeric];
+          }
+          if (value === null || value === undefined) {
+            return ["null"];
+          }
+          if (typeof value === "boolean") {
+            return ["boolean", value];
+          }
+          return ["string", String(value)];
+        }));
       },
 
       /** Hash join O(n+m): builds the table with the right side. A key with
@@ -14401,9 +14417,24 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         return key.direction === "desc" ? -comparison : comparison;
       },
 
-      /** Order between values: numbers and numeric texts are compared by their
-       *  value; the rest follows the order boolean < number < text (and within
-       *  the same type, alphabetical). */
+      /** Order between values, and the single source of truth for every
+       *  comparison: =, <>, <, <=, >, >=, BETWEEN, IN, CASE, NULLIF, ANY/ALL,
+       *  MIN/MAX and ORDER BY all call this method, so they answer the same.
+       *
+       *  Implicit coercion (only the types of a cell: number, string, boolean
+       *  and null):
+       *  · number + numeric text → compare by numeric value, in both
+       *    directions: 10 = '10', ' 10 ' >= 10. It also unifies '10' and
+       *    '010'. Text that is not a number is never turned into a number
+       *    ('1e3' stays text).
+       *  · boolean + boolean → false < true; booleans are not numbers and are
+       *    not mixed with text ('1' is not true). A boolean field converts
+       *    its «true»/«false» texts when it is read (Model.convertValue).
+       *  · text + text → binary collation: Unicode code point, case- and
+       *    accent-sensitive, ñ is a different letter and sorts after z
+       *    (see the help: there is no hidden accent folding).
+       *  · different types → boolean < number < text, and they are never
+       *    equal (except the numeric text ↔ number case above). */
       compareValues(a, b) {
         const na = Utils.numericValue(a);
         const nb = Utils.numericValue(b);
@@ -14657,17 +14688,22 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         }
       },
 
+      /** Equality with the same rules as < and >. It used to require the same
+       *  JavaScript type, which made '10' = 10 false while '10' <= 10 was
+       *  true. The name is kept so the rest of the engine (IN, CASE, NULLIF,
+       *  ANY/ALL) shares one entry point, but it is no longer type-strict. */
       strictEquals(left, right) {
-        return typeof left === typeof right && left === right;
+        return SqlExecutor.compareValues(left, right) === 0;
       },
 
-      /** Converts to a number for arithmetic; a detailed error when it cannot. */
+      /** Converts to a number for arithmetic; a detailed error when it cannot.
+       *  It accepts the same numeric texts as comparisons (Utils.numericValue:
+       *  integer or decimal, with or without surrounding spaces), so
+       *  ' 3 ' + 2 works and is not rejected by a different rule. */
       coerceNumber(value, where) {
-        if (typeof value === "number") {
-          return value;
-        }
-        if (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value)) {
-          return Number(value);
+        const numeric = Utils.numericValue(value);
+        if (numeric !== null) {
+          return numeric;
         }
         const description = typeof value === "string"
           ? I18n.t("sqlExecutor.textValue", { value: value })
@@ -14706,14 +14742,17 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         return expr.not ? !matches : matches;
       },
 
-      /** LIKE pattern → regular expression (case-insensitive). Flag «s» makes %
-       *  and _ stand for a line break too. Every compiled pattern is cached: it
-       *  is used once per row. */
+      /** LIKE pattern → regular expression. Text uses the same binary
+       *  collation as = and ORDER BY: it is case- and accent-sensitive, so
+       *  «Ana» matches 'A%' but not 'a%'. Use LOWER(x) / UPPER(x) when a
+       *  case-insensitive match is wanted. Flag «s» makes % and _ stand for a
+       *  line break too. Every compiled pattern is cached: it is used once per
+       *  row. */
       likeToRegExp(pattern, escape) {
         const key = `${escape}\u0000${pattern}`;
         let regex = SqlExecutor.likeCache.get(key);
         if (!regex) {
-          regex = new RegExp(`^${SqlExecutor.likeSource(pattern, escape)}$`, "is");
+          regex = new RegExp(`^${SqlExecutor.likeSource(pattern, escape)}$`, "s");
           if (SqlExecutor.likeCache.size >= SqlExecutor.LIKE_CACHE_MAX) {
             SqlExecutor.likeCache.clear();
           }
@@ -15925,9 +15964,11 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         return measure.alias || measure.expr;
       },
 
-      /** Key of a tuple of values; JSON keeps types and nulls apart. */
+      /** Key of a tuple of values for the PIVOT axes. It delegates to the SQL
+       *  executor so a number and an equal numeric text build one member,
+       *  exactly as =, GROUP BY and DISTINCT do. */
       keyOf(values) {
-        return JSON.stringify((values || []).map((value) => (value === undefined ? null : value)));
+        return SqlExecutor.keyOf(values || []);
       },
 
       /** Key of the first `level` values of a tuple. */
@@ -31118,7 +31159,8 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
       assertEqual(withNumber.result.rows.length, 1, "a string field does not touch the numbers");
       const withText = SqlEngine.runSafe("SELECT v FROM c WHERE v = '12'", project);
       assert(withText.ok, "valid query: " + (withText.error && withText.error.message));
-      assertEqual(withText.result.rows.length, 0, "and it still does not match the text «12»");
+      assertEqual(withText.result.rows.length, 1, "the text «12» compares equal to the number 12, like any numeric text");
+      assertEqual(typeof withText.result.rows[0][0], "number", "the stored value is still the number: the comparison does not convert it");
     });
 
     SelfTests.add("When_ParseProjectFieldType_Expect_ValidatedAndRespected", () => {
@@ -31565,10 +31607,129 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
       assertEqual(dos.result.rows.map((row) => row[0]), ["Luis"], "NULL does not satisfy <>");
     });
 
-    SelfTests.add("When_StrictEqualityNumberVsString_Expect_NoMatch", () => {
-      const result = SqlEngine.runSafe("SELECT name FROM employees WHERE age = '31'", buildSqlTestProject());
+    SelfTests.add("When_QuotedNumericTextComparedToNumber_Expect_Match", () => {
+      const project = buildSqlTestProject();
+      const result = SqlEngine.runSafe("SELECT name FROM employees WHERE age = '31'", project);
       assert(result.ok, "valid query: " + (result.error && result.error.message));
-      assertEqual(result.result.rows.length, 0, "quotes turn it into text");
+      assertEqual(
+        result.result.rows.map((row) => row[0]),
+        ["Ana"],
+        "a numeric text and a number are compared by value, as with < and >",
+      );
+      const reverse = SqlEngine.runSafe("SELECT '31' = age AS same FROM employees WHERE name = 'Ana'", project);
+      assert(reverse.ok, "valid query: " + (reverse.error && reverse.error.message));
+      assertEqual(reverse.result.rows, [[true]], "the coercion works in both directions");
+    });
+
+    SelfTests.add("When_EqualityAndOrderingCoerceNumericText_Expect_SameVerdict", () => {
+      const project = { name: "types", tables: [], queries: [] };
+      const result = SqlEngine.runSafe(
+        "SELECT '10' = 10 AS eq, '10' <> 10 AS neq, '10' <= 10 AS le, '10' >= 10 AS ge, "
+          + "'10' < 10 AS lt, '10' > 10 AS gt, '010' = 10 AS zeros, ' 10 ' = 10 AS spaces, "
+          + "'1e3' = 1000 AS scientific, ' 10 ' + 1 = 11 AS arithmetic",
+        project,
+      );
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(
+        result.result.rows[0],
+        [true, false, true, true, false, false, true, true, false, true],
+        "= and <> use the same numeric coercion as <, <=, > and >=",
+      );
+    });
+
+    SelfTests.add("When_InCaseAndNullifUseComparisonEquality_Expect_Consistent", () => {
+      const project = { name: "types", tables: [], queries: [] };
+      const result = SqlEngine.runSafe(
+        "SELECT 10 IN ('10', '20') AS in_number, '10' IN (10) AS in_text, "
+          + "CASE 10 WHEN '10' THEN 'yes' ELSE 'no' END AS simple_case, "
+          + "NULLIF('10', 10) IS NULL AS nullif, 10 BETWEEN '10' AND '20' AS between_ok",
+        project,
+      );
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(
+        result.result.rows[0],
+        [true, true, "yes", true, true],
+        "IN, CASE, NULLIF and BETWEEN share the equality of =",
+      );
+    });
+
+    SelfTests.add("When_MixedTypesCompared_Expect_TypeOrderAndNoEquality", () => {
+      const project = { name: "types", tables: [], queries: [] };
+      const result = SqlEngine.runSafe(
+        "SELECT true = 1 AS boolean_number, 'true' = true AS text_boolean, "
+          + "false < 0 AS boolean_before_number, 'abc' > 10 AS text_after_number, "
+          + "true < false AS false_first, 'A' = 'a' AS case_sensitive",
+        project,
+      );
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(
+        result.result.rows[0],
+        [false, false, true, true, false, false],
+        "booleans, numbers and texts only mix through the numeric-text rule",
+      );
+    });
+
+    SelfTests.add("When_GroupingAndDistinctUseComparisonKeys_Expect_NumericTextMerged", () => {
+      const table = Model.createTable("c", [{ name: "v" }]);
+      table.rows = [{ v: 10 }, { v: "10" }, { v: "010" }, { v: null }, { v: "x" }];
+      const other = Model.createTable("d", [{ name: "w" }]);
+      other.rows = [{ w: "10" }];
+      const project = { name: "types", tables: [table, other], queries: [] };
+      const distinct = SqlEngine.runSafe("SELECT COUNT(*) AS n FROM (SELECT DISTINCT v FROM c) AS d", project);
+      assert(distinct.ok, "valid query: " + (distinct.error && distinct.error.message));
+      assertEqual(distinct.result.rows, [[3]], "10, '10' and '010' are one DISTINCT value; null and 'x' are others");
+      const union = SqlEngine.runSafe("SELECT 10 AS v UNION SELECT '10'", project);
+      assert(union.ok, "valid query: " + (union.error && union.error.message));
+      assertEqual(union.result.rows, [[10]], "UNION also merges a number and an equal numeric text");
+      const join = SqlEngine.runSafe("SELECT COUNT(*) AS n FROM c JOIN d ON c.v = d.w", project);
+      assert(join.ok, "valid query: " + (join.error && join.error.message));
+      assertEqual(join.result.rows, [[3]], "the hash join matches 10, '10' and '010' with '10', as the = operator does");
+    });
+
+    SelfTests.add("When_TextCollationIsBinary_Expect_CaseAccentAndNyaSensitive", () => {
+      const project = { name: "types", tables: [], queries: [] };
+      const comparisons = SqlEngine.runSafe(
+        "SELECT 'Ana' = 'ana' AS case_equal, 'García' = 'Garcia' AS accent_equal, "
+          + "'Ibañez' = 'Ibanez' AS enye_equal, 'A' < 'a' AS upper_first, "
+          + "'z' < 'ñ' AS enye_after_z, 'n' < 'ñ' AS enye_after_n, 'ñ' < 'o' AS enye_before_o",
+        project,
+      );
+      assert(comparisons.ok, "valid query: " + (comparisons.error && comparisons.error.message));
+      assertEqual(
+        comparisons.result.rows[0],
+        [false, false, false, true, true, true, false],
+        "text is case- and accent-sensitive, and ñ is a different code point after z",
+      );
+      const table = Model.createTable("letters", [{ name: "v" }]);
+      table.rows = ["z", "ñ", "n", "á", "A", "a", "o", "b"].map((v) => ({ v }));
+      const ordered = SqlEngine.runSafe("SELECT v FROM letters ORDER BY v", { name: "types", tables: [table], queries: [] });
+      assert(ordered.ok, "valid query: " + (ordered.error && ordered.error.message));
+      assertEqual(
+        ordered.result.rows.map((row) => row[0]),
+        ["A", "a", "b", "n", "o", "z", "á", "ñ"],
+        "binary order by Unicode code point",
+      );
+    });
+
+    SelfTests.add("When_LikeUsesBinaryCollation_Expect_CaseAndAccentSensitive", () => {
+      const table = Model.createTable("names", [{ name: "v" }]);
+      table.rows = ["Ana", "ana", "Aña", "Ána", "Ane"].map((v) => ({ v }));
+      const project = { name: "types", tables: [table], queries: [] };
+      const names = (sql) => {
+        const result = SqlEngine.runSafe(sql, project);
+        assert(result.ok, "valid query: " + (result.error && result.error.message));
+        return result.result.rows.map((row) => row[0]);
+      };
+      assertEqual(names("SELECT v FROM names WHERE v LIKE 'A%' ORDER BY v"), ["Ana", "Ane", "Aña"], "LIKE is case-sensitive");
+      assertEqual(names("SELECT v FROM names WHERE v LIKE 'a%' ORDER BY v"), ["ana"], "a lower-case pattern only finds lower case");
+      assertEqual(names("SELECT v FROM names WHERE v LIKE '_na' ORDER BY v"), ["Ana", "ana", "Ána"], "underscore matches one character");
+      assertEqual(names("SELECT v FROM names WHERE v LIKE '%ña' ORDER BY v"), ["Aña"], "ñ is matched as itself, not as n");
+      assertEqual(names("SELECT v FROM names WHERE v LIKE '%Á%' ORDER BY v"), ["Ána"], "accents are significant");
+      assertEqual(
+        names("SELECT v FROM names WHERE LOWER(v) LIKE 'a%' ORDER BY v"),
+        ["Ana", "Ane", "Aña", "ana"],
+        "LOWER gives the explicit case-insensitive match",
+      );
     });
 
     SelfTests.add("When_LeftJoinNoMatch_Expect_NullRightColumns", () => {
@@ -31736,9 +31897,12 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
     });
 
     SelfTests.add("When_LikePercentUnderscore_Expect_Match", () => {
-      const porciento = SqlEngine.runSafe("SELECT name FROM employees WHERE name LIKE 'a%'", buildSqlTestProject());
+      const porciento = SqlEngine.runSafe("SELECT name FROM employees WHERE name LIKE 'A%'", buildSqlTestProject());
       assert(porciento.ok, "valid query: " + (porciento.error && porciento.error.message));
-      assertEqual(porciento.result.rows.map((row) => row[0]), ["Ana"], "LIKE without matching case");
+      assertEqual(porciento.result.rows.map((row) => row[0]), ["Ana"], "LIKE uses the same binary collation as =");
+      const minusculas = SqlEngine.runSafe("SELECT name FROM employees WHERE name LIKE 'a%'", buildSqlTestProject());
+      assert(minusculas.ok, "valid query: " + (minusculas.error && minusculas.error.message));
+      assertEqual(minusculas.result.rows.length, 0, "a lower-case pattern does not find «Ana»: LIKE is case-sensitive");
       const dash = SqlEngine.runSafe("SELECT name FROM employees WHERE name LIKE '_na'", buildSqlTestProject());
       assert(dash.ok, "valid query: " + (dash.error && dash.error.message));
       assertEqual(dash.result.rows.map((row) => row[0]), ["Ana"], "underscore = one character");
