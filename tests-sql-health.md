@@ -1,8 +1,8 @@
-# SQL tests · Health and hospitals (20 tables, 246 queries, 35 scripts)
+# SQL tests · Health and hospitals (20 tables, 251 queries, 35 scripts)
 
 Document generated from `tests-sql-health.json`.
 
-**Contents:** 20 tables · 246 queries · 35 scripts.
+**Contents:** 20 tables · 251 queries · 35 scripts.
 
 > Load `tests-sql-health.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -1978,7 +1978,7 @@ SELECT id_doctor, last_name FROM doctors WHERE years_experience > SOME (SELECT y
 
 {{query:F21 · Doctors with more experience than some Cardiology doctor (> SOME)}}
 
-#### G · Unions
+#### G · Set operations
 
 ##### G01 · Hospital and insurer names, without repeats
 
@@ -2039,6 +2039,66 @@ SELECT name AS item FROM hospitals UNION SELECT name AS item FROM insurers ORDER
 ```
 
 {{query:G05 · Union with output alias, ORDER BY and LIMIT}}
+
+##### G06 · Names shared by doctors and patients (INTERSECT)
+
+INTERSECT of two name columns: the names that are both a doctor name and a patient name, each one once and sorted by name.
+
+Keywords: `health`, `set-operations`, `intersect`, `doctors`, `patients`
+
+```sql
+SELECT name FROM doctors INTERSECT SELECT name FROM patients ORDER BY name
+```
+
+{{query:G06 · Names shared by doctors and patients (INTERSECT)}}
+
+##### G07 · The country of the hospitals, repeated as on one side (INTERSECT ALL)
+
+INTERSECT ALL against the Spanish hospitals: Spain appears five times, the count of the smaller side. Plain INTERSECT would leave it once.
+
+Keywords: `health`, `set-operations`, `intersect-all`, `hospitals`, `country`
+
+```sql
+SELECT country FROM hospitals INTERSECT ALL SELECT country FROM hospitals WHERE country = 'Spain' ORDER BY country
+```
+
+{{query:G07 · The country of the hospitals, repeated as on one side (INTERSECT ALL)}}
+
+##### G08 · Doctor names that no patient has (EXCEPT)
+
+EXCEPT of two name columns: the doctor names that do not appear among the patients, each one once and sorted by name.
+
+Keywords: `health`, `set-operations`, `except`, `doctors`, `patients`
+
+```sql
+SELECT name FROM doctors EXCEPT SELECT name FROM patients ORDER BY name
+```
+
+{{query:G08 · Doctor names that no patient has (EXCEPT)}}
+
+##### G09 · Countries left after subtracting one hospital (EXCEPT ALL)
+
+EXCEPT ALL subtracts occurrences one by one: the seven hospitals minus the Spanish one leave Colombia, Ecuador and Spain four times, so Spain is not collapsed to one row.
+
+Keywords: `health`, `set-operations`, `except-all`, `hospitals`, `country`
+
+```sql
+SELECT country FROM hospitals EXCEPT ALL SELECT country FROM hospitals WHERE id_hospital = 1 ORDER BY country
+```
+
+{{query:G09 · Countries left after subtracting one hospital (EXCEPT ALL)}}
+
+##### G10 · INTERSECT before UNION
+
+INTERSECT binds tighter than UNION: the result is the six insurer names plus the hospital «La Paz University Hospital», not just that hospital (the left-associative reading).
+
+Keywords: `health`, `set-operations`, `precedence`, `insurers`, `hospitals`
+
+```sql
+SELECT name AS item FROM insurers UNION SELECT name FROM hospitals INTERSECT SELECT DISTINCT 'La Paz University Hospital' AS name FROM hospitals ORDER BY item
+```
+
+{{query:G10 · INTERSECT before UNION}}
 
 #### J · PIVOT
 

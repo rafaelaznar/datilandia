@@ -1,14 +1,14 @@
 {
   "format": "datilandia",
   "version": 2,
-  "name": "SQL tests · Health and hospitals (20 tables, 246 queries, 35 scripts)",
+  "name": "SQL tests · Health and hospitals (20 tables, 251 queries, 35 scripts)",
   "folders": [
     "A · Basics and aggregation",
     "B · Joins",
     "Queries and analysis",
     "C · Related queries",
     "F · Subqueries",
-    "G · Unions",
+    "G · Set operations",
     "J · PIVOT",
     "K · CASE and IF",
     "L · Functions in SELECT and PIVOT",
@@ -21,7 +21,7 @@
   "folderParents": {
     "C · Related queries": "Queries and analysis",
     "F · Subqueries": "Queries and analysis",
-    "G · Unions": "Queries and analysis",
+    "G · Set operations": "Queries and analysis",
     "J · PIVOT": "Queries and analysis",
     "K · CASE and IF": "Queries and analysis",
     "L · Functions in SELECT and PIVOT": "Queries and analysis",
@@ -22623,7 +22623,7 @@
           ]
         ]
       },
-      "folder": "G · Unions",
+      "folder": "G · Set operations",
       "color": "#e8ddf7"
     },
     {
@@ -22685,7 +22685,7 @@
           ]
         ]
       },
-      "folder": "G · Unions",
+      "folder": "G · Set operations",
       "color": "#e8ddf7"
     },
     {
@@ -22714,7 +22714,7 @@
           ]
         ]
       },
-      "folder": "G · Unions",
+      "folder": "G · Set operations",
       "color": "#e8ddf7"
     },
     {
@@ -22740,7 +22740,7 @@
           ]
         ]
       },
-      "folder": "G · Unions",
+      "folder": "G · Set operations",
       "color": "#e8ddf7"
     },
     {
@@ -22776,7 +22776,244 @@
           ]
         ]
       },
-      "folder": "G · Unions",
+      "folder": "G · Set operations",
+      "color": "#e8ddf7"
+    },
+    {
+      "name": "G06 · Names shared by doctors and patients (INTERSECT)",
+      "description": "INTERSECT of two name columns: the names that are both a doctor name and a patient name, each one once and sorted by name.",
+      "keywords": [
+        "health",
+        "set-operations",
+        "intersect",
+        "doctors",
+        "patients"
+      ],
+      "sql": "SELECT name FROM doctors INTERSECT SELECT name FROM patients ORDER BY name",
+      "assert": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Alejandro"
+          ],
+          [
+            "Antonio"
+          ],
+          [
+            "Clara"
+          ],
+          [
+            "Diego"
+          ],
+          [
+            "Elena"
+          ],
+          [
+            "Eva"
+          ],
+          [
+            "Francisco"
+          ],
+          [
+            "Lucía"
+          ],
+          [
+            "Luis"
+          ],
+          [
+            "Manuel"
+          ],
+          [
+            "Pablo"
+          ],
+          [
+            "Patricia"
+          ],
+          [
+            "Pedro"
+          ],
+          [
+            "Pilar"
+          ]
+        ]
+      },
+      "folder": "G · Set operations",
+      "color": "#e8ddf7"
+    },
+    {
+      "name": "G07 · The country of the hospitals, repeated as on one side (INTERSECT ALL)",
+      "description": "INTERSECT ALL against the Spanish hospitals: Spain appears five times, the count of the smaller side. Plain INTERSECT would leave it once.",
+      "keywords": [
+        "health",
+        "set-operations",
+        "intersect-all",
+        "hospitals",
+        "country"
+      ],
+      "sql": "SELECT country FROM hospitals INTERSECT ALL SELECT country FROM hospitals WHERE country = 'Spain' ORDER BY country",
+      "assert": {
+        "columns": [
+          "country"
+        ],
+        "rows": [
+          [
+            "Spain"
+          ],
+          [
+            "Spain"
+          ],
+          [
+            "Spain"
+          ],
+          [
+            "Spain"
+          ],
+          [
+            "Spain"
+          ]
+        ]
+      },
+      "folder": "G · Set operations",
+      "color": "#e8ddf7"
+    },
+    {
+      "name": "G08 · Doctor names that no patient has (EXCEPT)",
+      "description": "EXCEPT of two name columns: the doctor names that do not appear among the patients, each one once and sorted by name.",
+      "keywords": [
+        "health",
+        "set-operations",
+        "except",
+        "doctors",
+        "patients"
+      ],
+      "sql": "SELECT name FROM doctors EXCEPT SELECT name FROM patients ORDER BY name",
+      "assert": {
+        "columns": [
+          "name"
+        ],
+        "rows": [
+          [
+            "Ana"
+          ],
+          [
+            "Andrea"
+          ],
+          [
+            "Carlos"
+          ],
+          [
+            "Daniel"
+          ],
+          [
+            "David"
+          ],
+          [
+            "Fernando"
+          ],
+          [
+            "José"
+          ],
+          [
+            "Juan"
+          ],
+          [
+            "Paula"
+          ],
+          [
+            "Rosa"
+          ],
+          [
+            "Silvia"
+          ],
+          [
+            "Ángel"
+          ]
+        ]
+      },
+      "folder": "G · Set operations",
+      "color": "#e8ddf7"
+    },
+    {
+      "name": "G09 · Countries left after subtracting one hospital (EXCEPT ALL)",
+      "description": "EXCEPT ALL subtracts occurrences one by one: the seven hospitals minus the Spanish one leave Colombia, Ecuador and Spain four times, so Spain is not collapsed to one row.",
+      "keywords": [
+        "health",
+        "set-operations",
+        "except-all",
+        "hospitals",
+        "country"
+      ],
+      "sql": "SELECT country FROM hospitals EXCEPT ALL SELECT country FROM hospitals WHERE id_hospital = 1 ORDER BY country",
+      "assert": {
+        "columns": [
+          "country"
+        ],
+        "rows": [
+          [
+            "Colombia"
+          ],
+          [
+            "Ecuador"
+          ],
+          [
+            "Spain"
+          ],
+          [
+            "Spain"
+          ],
+          [
+            "Spain"
+          ],
+          [
+            "Spain"
+          ]
+        ]
+      },
+      "folder": "G · Set operations",
+      "color": "#e8ddf7"
+    },
+    {
+      "name": "G10 · INTERSECT before UNION",
+      "description": "INTERSECT binds tighter than UNION: the result is the six insurer names plus the hospital «La Paz University Hospital», not just that hospital (the left-associative reading).",
+      "keywords": [
+        "health",
+        "set-operations",
+        "precedence",
+        "insurers",
+        "hospitals"
+      ],
+      "sql": "SELECT name AS item FROM insurers UNION SELECT name FROM hospitals INTERSECT SELECT DISTINCT 'La Paz University Hospital' AS name FROM hospitals ORDER BY item",
+      "assert": {
+        "columns": [
+          "item"
+        ],
+        "rows": [
+          [
+            "Andes Health"
+          ],
+          [
+            "Basic Coverage"
+          ],
+          [
+            "FullLife"
+          ],
+          [
+            "La Paz University Hospital"
+          ],
+          [
+            "Northern Medical Insurance"
+          ],
+          [
+            "Public Health"
+          ],
+          [
+            "Workers Mutual"
+          ]
+        ]
+      },
+      "folder": "G · Set operations",
       "color": "#e8ddf7"
     },
     {

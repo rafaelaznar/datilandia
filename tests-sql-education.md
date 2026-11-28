@@ -1,8 +1,8 @@
-# SQL tests · Education (8 tables, 190 queries, 32 scripts)
+# SQL tests · Education (8 tables, 195 queries, 32 scripts)
 
 Document generated from `tests-sql-education.json`.
 
-**Contents:** 8 tables · 190 queries · 32 scripts.
+**Contents:** 8 tables · 195 queries · 32 scripts.
 
 > Load `tests-sql-education.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -1379,7 +1379,7 @@ SELECT id_subject, name FROM subjects WHERE credits > SOME (SELECT credits FROM 
 
 {{query:F21 · Subjects with more credits than some Primary Education one (> SOME)}}
 
-#### G · Unions
+#### G · Set operations
 
 ##### G01 · Campus and degree names, without repeats
 
@@ -1440,6 +1440,66 @@ SELECT name AS item FROM buildings UNION SELECT code AS item FROM classrooms ORD
 ```
 
 {{query:G05 · Union with output alias, ORDER BY and LIMIT}}
+
+##### G06 · Names shared by teachers and students (INTERSECT)
+
+INTERSECT of two name columns: the names that are both a teacher name and a student name, each one once and sorted by name.
+
+Keywords: `education`, `set-operations`, `intersect`, `teachers`, `students`
+
+```sql
+SELECT name FROM teachers INTERSECT SELECT name FROM students ORDER BY name
+```
+
+{{query:G06 · Names shared by teachers and students (INTERSECT)}}
+
+##### G07 · The country of the campuses, repeated as on one side (INTERSECT ALL)
+
+INTERSECT ALL against the Spanish campuses: Spain appears three times, the count of the smaller side. Plain INTERSECT would leave it once.
+
+Keywords: `education`, `set-operations`, `intersect-all`, `campuses`, `country`
+
+```sql
+SELECT country FROM campuses INTERSECT ALL SELECT country FROM campuses WHERE country = 'Spain' ORDER BY country
+```
+
+{{query:G07 · The country of the campuses, repeated as on one side (INTERSECT ALL)}}
+
+##### G08 · Teacher names that no student has (EXCEPT)
+
+EXCEPT of two name columns: the teacher names that do not appear among the students, each one once and sorted by name.
+
+Keywords: `education`, `set-operations`, `except`, `teachers`, `students`
+
+```sql
+SELECT name FROM teachers EXCEPT SELECT name FROM students ORDER BY name
+```
+
+{{query:G08 · Teacher names that no student has (EXCEPT)}}
+
+##### G09 · Countries left after subtracting one campus (EXCEPT ALL)
+
+EXCEPT ALL subtracts occurrences one by one: the four campuses minus the Spanish one leave Colombia and Spain twice, so Spain is not collapsed to one row.
+
+Keywords: `education`, `set-operations`, `except-all`, `campuses`, `country`
+
+```sql
+SELECT country FROM campuses EXCEPT ALL SELECT country FROM campuses WHERE id_campus = 1 ORDER BY country
+```
+
+{{query:G09 · Countries left after subtracting one campus (EXCEPT ALL)}}
+
+##### G10 · INTERSECT before UNION
+
+INTERSECT binds tighter than UNION: the result is the six degree names plus the campus «North Campus», not just that campus (the left-associative reading).
+
+Keywords: `education`, `set-operations`, `precedence`, `degrees`, `campuses`
+
+```sql
+SELECT name AS item FROM degrees UNION SELECT name FROM campuses INTERSECT SELECT DISTINCT 'North Campus' AS name FROM campuses ORDER BY item
+```
+
+{{query:G10 · INTERSECT before UNION}}
 
 #### J · PIVOT
 

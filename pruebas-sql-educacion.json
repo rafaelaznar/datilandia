@@ -1,14 +1,14 @@
 {
   "format": "datilandia",
   "version": 2,
-  "name": "Pruebas SQL · Educación (8 tablas, 190 consultas, 32 scripts)",
+  "name": "Pruebas SQL · Educación (8 tablas, 195 consultas, 32 scripts)",
   "folders": [
     "A · Básicas y agregados",
     "B · Uniones (join)",
     "Consultas y análisis",
     "C · Consultas relacionadas",
     "F · Subconsultas",
-    "G · Uniones",
+    "G · Operaciones de conjuntos",
     "J · PIVOT",
     "K · CASE e IF",
     "L · Funciones en SELECT y PIVOT",
@@ -21,7 +21,7 @@
   "folderParents": {
     "C · Consultas relacionadas": "Consultas y análisis",
     "F · Subconsultas": "Consultas y análisis",
-    "G · Uniones": "Consultas y análisis",
+    "G · Operaciones de conjuntos": "Consultas y análisis",
     "J · PIVOT": "Consultas y análisis",
     "K · CASE e IF": "Consultas y análisis",
     "L · Funciones en SELECT y PIVOT": "Consultas y análisis",
@@ -8501,7 +8501,7 @@
           ]
         ]
       },
-      "folder": "G · Uniones",
+      "folder": "G · Operaciones de conjuntos",
       "color": "#e8ddf7"
     },
     {
@@ -8545,7 +8545,7 @@
           ]
         ]
       },
-      "folder": "G · Uniones",
+      "folder": "G · Operaciones de conjuntos",
       "color": "#e8ddf7"
     },
     {
@@ -8571,7 +8571,7 @@
           ]
         ]
       },
-      "folder": "G · Uniones",
+      "folder": "G · Operaciones de conjuntos",
       "color": "#e8ddf7"
     },
     {
@@ -8597,7 +8597,7 @@
           ]
         ]
       },
-      "folder": "G · Uniones",
+      "folder": "G · Operaciones de conjuntos",
       "color": "#e8ddf7"
     },
     {
@@ -8633,7 +8633,187 @@
           ]
         ]
       },
-      "folder": "G · Uniones",
+      "folder": "G · Operaciones de conjuntos",
+      "color": "#e8ddf7"
+    },
+    {
+      "name": "G06 · Nombres compartidos por docentes y estudiantes (INTERSECT)",
+      "description": "INTERSECT de dos columnas de nombres: los nombres que son a la vez de un docente y de un estudiante, cada uno una vez y ordenados por nombre.",
+      "keywords": [
+        "educacion",
+        "conjuntos",
+        "intersect",
+        "docentes",
+        "estudiantes"
+      ],
+      "sql": "SELECT nombre FROM docentes INTERSECT SELECT nombre FROM estudiantes ORDER BY nombre",
+      "assert": {
+        "columns": [
+          "nombre"
+        ],
+        "rows": [
+          [
+            "Carmen"
+          ],
+          [
+            "Elena"
+          ],
+          [
+            "Hugo"
+          ],
+          [
+            "Iván"
+          ],
+          [
+            "Lucía"
+          ],
+          [
+            "Marc"
+          ],
+          [
+            "Paula"
+          ],
+          [
+            "Sofía"
+          ]
+        ]
+      },
+      "folder": "G · Operaciones de conjuntos",
+      "color": "#e8ddf7"
+    },
+    {
+      "name": "G07 · El país de las sedes, repetido como en un lado (INTERSECT ALL)",
+      "description": "INTERSECT ALL contra las sedes españolas: España sale tres veces, la cuenta del lado menor. El INTERSECT normal la dejaría una sola vez.",
+      "keywords": [
+        "educacion",
+        "conjuntos",
+        "intersect-all",
+        "sedes",
+        "pais"
+      ],
+      "sql": "SELECT pais FROM sedes INTERSECT ALL SELECT pais FROM sedes WHERE pais = 'España' ORDER BY pais",
+      "assert": {
+        "columns": [
+          "pais"
+        ],
+        "rows": [
+          [
+            "España"
+          ],
+          [
+            "España"
+          ],
+          [
+            "España"
+          ]
+        ]
+      },
+      "folder": "G · Operaciones de conjuntos",
+      "color": "#e8ddf7"
+    },
+    {
+      "name": "G08 · Nombres de docentes que no tiene ningún estudiante (EXCEPT)",
+      "description": "EXCEPT de dos columnas de nombres: los nombres de docentes que no aparecen entre los estudiantes, cada uno una vez y ordenados por nombre.",
+      "keywords": [
+        "educacion",
+        "conjuntos",
+        "except",
+        "docentes",
+        "estudiantes"
+      ],
+      "sql": "SELECT nombre FROM docentes EXCEPT SELECT nombre FROM estudiantes ORDER BY nombre",
+      "assert": {
+        "columns": [
+          "nombre"
+        ],
+        "rows": [
+          [
+            "Andrés"
+          ],
+          [
+            "Nieves"
+          ],
+          [
+            "Tomás"
+          ],
+          [
+            "Youssef"
+          ]
+        ]
+      },
+      "folder": "G · Operaciones de conjuntos",
+      "color": "#e8ddf7"
+    },
+    {
+      "name": "G09 · Países que quedan al restar una sede (EXCEPT ALL)",
+      "description": "EXCEPT ALL resta las apariciones una a una: a las cuatro sedes se les quita la española y quedan Colombia y España dos veces, sin reducir España a una fila.",
+      "keywords": [
+        "educacion",
+        "conjuntos",
+        "except-all",
+        "sedes",
+        "pais"
+      ],
+      "sql": "SELECT pais FROM sedes EXCEPT ALL SELECT pais FROM sedes WHERE id_sede = 1 ORDER BY pais",
+      "assert": {
+        "columns": [
+          "pais"
+        ],
+        "rows": [
+          [
+            "Colombia"
+          ],
+          [
+            "España"
+          ],
+          [
+            "España"
+          ]
+        ]
+      },
+      "folder": "G · Operaciones de conjuntos",
+      "color": "#e8ddf7"
+    },
+    {
+      "name": "G10 · INTERSECT antes que UNION",
+      "description": "INTERSECT liga más que UNION: el resultado son los seis nombres de estudios más la sede «Campus Norte», no solo esa sede (la lectura asociativa por la izquierda).",
+      "keywords": [
+        "educacion",
+        "conjuntos",
+        "precedencia",
+        "estudios",
+        "sedes"
+      ],
+      "sql": "SELECT nombre AS item FROM estudios UNION SELECT nombre FROM sedes INTERSECT SELECT DISTINCT 'Campus Norte' AS nombre FROM sedes ORDER BY item",
+      "assert": {
+        "columns": [
+          "item"
+        ],
+        "rows": [
+          [
+            "Campus Norte"
+          ],
+          [
+            "Ciencia de Datos"
+          ],
+          [
+            "Derecho"
+          ],
+          [
+            "Educación Primaria"
+          ],
+          [
+            "Ingeniería Informática"
+          ],
+          [
+            "Ingeniería del Software"
+          ],
+          [
+            "Medicina"
+          ]
+        ]
+      },
+      "folder": "G · Operaciones de conjuntos",
       "color": "#e8ddf7"
     },
     {

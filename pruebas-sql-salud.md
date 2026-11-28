@@ -1,8 +1,8 @@
-# Pruebas SQL · Salud y hospitales (20 tablas, 246 consultas, 35 scripts)
+# Pruebas SQL · Salud y hospitales (20 tablas, 251 consultas, 35 scripts)
 
 Documento generado a partir de `pruebas-sql-salud.json`.
 
-**Contenido:** 20 tablas · 246 consultas · 35 scripts.
+**Contenido:** 20 tablas · 251 consultas · 35 scripts.
 
 > Carga `pruebas-sql-salud.json` con el botón **Datos** de markilandia para que las inserciones de este documento ejecuten cada consulta y cada script y muestren su resultado.
 
@@ -1978,7 +1978,7 @@ SELECT id_medico, apellidos FROM medicos WHERE anios_experiencia > SOME (SELECT 
 
 {{query:F21 · Médicos con más experiencia que algún médico de Cardiología (> SOME)}}
 
-#### G · Uniones
+#### G · Operaciones de conjuntos
 
 ##### G01 · Nombres de hospitales y de aseguradoras, sin repetir
 
@@ -2039,6 +2039,66 @@ SELECT nombre AS item FROM hospitales UNION SELECT nombre AS item FROM seguros O
 ```
 
 {{query:G05 · Unión con alias, ORDER BY y LIMIT}}
+
+##### G06 · Nombres compartidos por médicos y pacientes (INTERSECT)
+
+INTERSECT de dos columnas de nombres: los nombres que son a la vez de un médico y de un paciente, cada uno una vez y ordenados por nombre.
+
+Palabras clave: `salud`, `conjuntos`, `intersect`, `medicos`, `pacientes`
+
+```sql
+SELECT nombre FROM medicos INTERSECT SELECT nombre FROM pacientes ORDER BY nombre
+```
+
+{{query:G06 · Nombres compartidos por médicos y pacientes (INTERSECT)}}
+
+##### G07 · El país de los hospitales, repetido como en un lado (INTERSECT ALL)
+
+INTERSECT ALL contra los hospitales españoles: España sale cinco veces, la cuenta del lado menor. El INTERSECT normal la dejaría una sola vez.
+
+Palabras clave: `salud`, `conjuntos`, `intersect-all`, `hospitales`, `pais`
+
+```sql
+SELECT pais FROM hospitales INTERSECT ALL SELECT pais FROM hospitales WHERE pais = 'España' ORDER BY pais
+```
+
+{{query:G07 · El país de los hospitales, repetido como en un lado (INTERSECT ALL)}}
+
+##### G08 · Nombres de médicos que no tiene ningún paciente (EXCEPT)
+
+EXCEPT de dos columnas de nombres: los nombres de médicos que no aparecen entre los pacientes, cada uno una vez y ordenados por nombre.
+
+Palabras clave: `salud`, `conjuntos`, `except`, `medicos`, `pacientes`
+
+```sql
+SELECT nombre FROM medicos EXCEPT SELECT nombre FROM pacientes ORDER BY nombre
+```
+
+{{query:G08 · Nombres de médicos que no tiene ningún paciente (EXCEPT)}}
+
+##### G09 · Países que quedan al restar un hospital (EXCEPT ALL)
+
+EXCEPT ALL resta las apariciones una a una: a los siete hospitales se les quita el español y quedan Colombia, Ecuador y España cuatro veces, sin reducir España a una fila.
+
+Palabras clave: `salud`, `conjuntos`, `except-all`, `hospitales`, `pais`
+
+```sql
+SELECT pais FROM hospitales EXCEPT ALL SELECT pais FROM hospitales WHERE id_hospital = 1 ORDER BY pais
+```
+
+{{query:G09 · Países que quedan al restar un hospital (EXCEPT ALL)}}
+
+##### G10 · INTERSECT antes que UNION
+
+INTERSECT liga más que UNION: el resultado son los seis nombres de aseguradoras más el hospital «Hospital Universitario La Paz», no solo ese hospital (la lectura asociativa por la izquierda).
+
+Palabras clave: `salud`, `conjuntos`, `precedencia`, `seguros`, `hospitales`
+
+```sql
+SELECT nombre AS item FROM seguros UNION SELECT nombre FROM hospitales INTERSECT SELECT DISTINCT 'Hospital Universitario La Paz' AS nombre FROM hospitales ORDER BY item
+```
+
+{{query:G10 · INTERSECT antes que UNION}}
 
 #### J · PIVOT
 

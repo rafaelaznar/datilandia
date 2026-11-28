@@ -1,8 +1,8 @@
-# Pruebas SQL · Educación (8 tablas, 190 consultas, 32 scripts)
+# Pruebas SQL · Educación (8 tablas, 195 consultas, 32 scripts)
 
 Documento generado a partir de `pruebas-sql-educacion.json`.
 
-**Contenido:** 8 tablas · 190 consultas · 32 scripts.
+**Contenido:** 8 tablas · 195 consultas · 32 scripts.
 
 > Carga `pruebas-sql-educacion.json` con el botón **Datos** de markilandia para que las inserciones de este documento ejecuten cada consulta y cada script y muestren su resultado.
 
@@ -1379,7 +1379,7 @@ SELECT id_asignatura, nombre FROM asignaturas WHERE creditos > SOME (SELECT cred
 
 {{query:F21 · Asignaturas con más créditos que alguna de Educación Primaria (> SOME)}}
 
-#### G · Uniones
+#### G · Operaciones de conjuntos
 
 ##### G01 · Nombres de campus y de titulaciones, sin repetir
 
@@ -1440,6 +1440,66 @@ SELECT nombre AS item FROM edificios UNION SELECT codigo AS item FROM aulas ORDE
 ```
 
 {{query:G05 · Unión con alias, ORDER BY y LIMIT}}
+
+##### G06 · Nombres compartidos por docentes y estudiantes (INTERSECT)
+
+INTERSECT de dos columnas de nombres: los nombres que son a la vez de un docente y de un estudiante, cada uno una vez y ordenados por nombre.
+
+Palabras clave: `educacion`, `conjuntos`, `intersect`, `docentes`, `estudiantes`
+
+```sql
+SELECT nombre FROM docentes INTERSECT SELECT nombre FROM estudiantes ORDER BY nombre
+```
+
+{{query:G06 · Nombres compartidos por docentes y estudiantes (INTERSECT)}}
+
+##### G07 · El país de las sedes, repetido como en un lado (INTERSECT ALL)
+
+INTERSECT ALL contra las sedes españolas: España sale tres veces, la cuenta del lado menor. El INTERSECT normal la dejaría una sola vez.
+
+Palabras clave: `educacion`, `conjuntos`, `intersect-all`, `sedes`, `pais`
+
+```sql
+SELECT pais FROM sedes INTERSECT ALL SELECT pais FROM sedes WHERE pais = 'España' ORDER BY pais
+```
+
+{{query:G07 · El país de las sedes, repetido como en un lado (INTERSECT ALL)}}
+
+##### G08 · Nombres de docentes que no tiene ningún estudiante (EXCEPT)
+
+EXCEPT de dos columnas de nombres: los nombres de docentes que no aparecen entre los estudiantes, cada uno una vez y ordenados por nombre.
+
+Palabras clave: `educacion`, `conjuntos`, `except`, `docentes`, `estudiantes`
+
+```sql
+SELECT nombre FROM docentes EXCEPT SELECT nombre FROM estudiantes ORDER BY nombre
+```
+
+{{query:G08 · Nombres de docentes que no tiene ningún estudiante (EXCEPT)}}
+
+##### G09 · Países que quedan al restar una sede (EXCEPT ALL)
+
+EXCEPT ALL resta las apariciones una a una: a las cuatro sedes se les quita la española y quedan Colombia y España dos veces, sin reducir España a una fila.
+
+Palabras clave: `educacion`, `conjuntos`, `except-all`, `sedes`, `pais`
+
+```sql
+SELECT pais FROM sedes EXCEPT ALL SELECT pais FROM sedes WHERE id_sede = 1 ORDER BY pais
+```
+
+{{query:G09 · Países que quedan al restar una sede (EXCEPT ALL)}}
+
+##### G10 · INTERSECT antes que UNION
+
+INTERSECT liga más que UNION: el resultado son los seis nombres de estudios más la sede «Campus Norte», no solo esa sede (la lectura asociativa por la izquierda).
+
+Palabras clave: `educacion`, `conjuntos`, `precedencia`, `estudios`, `sedes`
+
+```sql
+SELECT nombre AS item FROM estudios UNION SELECT nombre FROM sedes INTERSECT SELECT DISTINCT 'Campus Norte' AS nombre FROM sedes ORDER BY item
+```
+
+{{query:G10 · INTERSECT antes que UNION}}
 
 #### J · PIVOT
 

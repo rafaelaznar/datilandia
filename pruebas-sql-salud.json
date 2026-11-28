@@ -1,14 +1,14 @@
 {
   "format": "datilandia",
   "version": 2,
-  "name": "Pruebas SQL · Salud y hospitales (20 tablas, 246 consultas, 35 scripts)",
+  "name": "Pruebas SQL · Salud y hospitales (20 tablas, 251 consultas, 35 scripts)",
   "folders": [
     "A · Básicas y agregados",
     "B · Uniones (join)",
     "Consultas y análisis",
     "C · Consultas relacionadas",
     "F · Subconsultas",
-    "G · Uniones",
+    "G · Operaciones de conjuntos",
     "J · PIVOT",
     "K · CASE e IF",
     "L · Funciones en SELECT y PIVOT",
@@ -21,7 +21,7 @@
   "folderParents": {
     "C · Consultas relacionadas": "Consultas y análisis",
     "F · Subconsultas": "Consultas y análisis",
-    "G · Uniones": "Consultas y análisis",
+    "G · Operaciones de conjuntos": "Consultas y análisis",
     "J · PIVOT": "Consultas y análisis",
     "K · CASE e IF": "Consultas y análisis",
     "L · Funciones en SELECT y PIVOT": "Consultas y análisis",
@@ -22623,7 +22623,7 @@
           ]
         ]
       },
-      "folder": "G · Uniones",
+      "folder": "G · Operaciones de conjuntos",
       "color": "#e8ddf7"
     },
     {
@@ -22685,7 +22685,7 @@
           ]
         ]
       },
-      "folder": "G · Uniones",
+      "folder": "G · Operaciones de conjuntos",
       "color": "#e8ddf7"
     },
     {
@@ -22714,7 +22714,7 @@
           ]
         ]
       },
-      "folder": "G · Uniones",
+      "folder": "G · Operaciones de conjuntos",
       "color": "#e8ddf7"
     },
     {
@@ -22740,7 +22740,7 @@
           ]
         ]
       },
-      "folder": "G · Uniones",
+      "folder": "G · Operaciones de conjuntos",
       "color": "#e8ddf7"
     },
     {
@@ -22776,7 +22776,244 @@
           ]
         ]
       },
-      "folder": "G · Uniones",
+      "folder": "G · Operaciones de conjuntos",
+      "color": "#e8ddf7"
+    },
+    {
+      "name": "G06 · Nombres compartidos por médicos y pacientes (INTERSECT)",
+      "description": "INTERSECT de dos columnas de nombres: los nombres que son a la vez de un médico y de un paciente, cada uno una vez y ordenados por nombre.",
+      "keywords": [
+        "salud",
+        "conjuntos",
+        "intersect",
+        "medicos",
+        "pacientes"
+      ],
+      "sql": "SELECT nombre FROM medicos INTERSECT SELECT nombre FROM pacientes ORDER BY nombre",
+      "assert": {
+        "columns": [
+          "nombre"
+        ],
+        "rows": [
+          [
+            "Alejandro"
+          ],
+          [
+            "Antonio"
+          ],
+          [
+            "Clara"
+          ],
+          [
+            "Diego"
+          ],
+          [
+            "Elena"
+          ],
+          [
+            "Eva"
+          ],
+          [
+            "Francisco"
+          ],
+          [
+            "Lucía"
+          ],
+          [
+            "Luis"
+          ],
+          [
+            "Manuel"
+          ],
+          [
+            "Pablo"
+          ],
+          [
+            "Patricia"
+          ],
+          [
+            "Pedro"
+          ],
+          [
+            "Pilar"
+          ]
+        ]
+      },
+      "folder": "G · Operaciones de conjuntos",
+      "color": "#e8ddf7"
+    },
+    {
+      "name": "G07 · El país de los hospitales, repetido como en un lado (INTERSECT ALL)",
+      "description": "INTERSECT ALL contra los hospitales españoles: España sale cinco veces, la cuenta del lado menor. El INTERSECT normal la dejaría una sola vez.",
+      "keywords": [
+        "salud",
+        "conjuntos",
+        "intersect-all",
+        "hospitales",
+        "pais"
+      ],
+      "sql": "SELECT pais FROM hospitales INTERSECT ALL SELECT pais FROM hospitales WHERE pais = 'España' ORDER BY pais",
+      "assert": {
+        "columns": [
+          "pais"
+        ],
+        "rows": [
+          [
+            "España"
+          ],
+          [
+            "España"
+          ],
+          [
+            "España"
+          ],
+          [
+            "España"
+          ],
+          [
+            "España"
+          ]
+        ]
+      },
+      "folder": "G · Operaciones de conjuntos",
+      "color": "#e8ddf7"
+    },
+    {
+      "name": "G08 · Nombres de médicos que no tiene ningún paciente (EXCEPT)",
+      "description": "EXCEPT de dos columnas de nombres: los nombres de médicos que no aparecen entre los pacientes, cada uno una vez y ordenados por nombre.",
+      "keywords": [
+        "salud",
+        "conjuntos",
+        "except",
+        "medicos",
+        "pacientes"
+      ],
+      "sql": "SELECT nombre FROM medicos EXCEPT SELECT nombre FROM pacientes ORDER BY nombre",
+      "assert": {
+        "columns": [
+          "nombre"
+        ],
+        "rows": [
+          [
+            "Ana"
+          ],
+          [
+            "Andrea"
+          ],
+          [
+            "Carlos"
+          ],
+          [
+            "Daniel"
+          ],
+          [
+            "David"
+          ],
+          [
+            "Fernando"
+          ],
+          [
+            "José"
+          ],
+          [
+            "Juan"
+          ],
+          [
+            "Paula"
+          ],
+          [
+            "Rosa"
+          ],
+          [
+            "Silvia"
+          ],
+          [
+            "Ángel"
+          ]
+        ]
+      },
+      "folder": "G · Operaciones de conjuntos",
+      "color": "#e8ddf7"
+    },
+    {
+      "name": "G09 · Países que quedan al restar un hospital (EXCEPT ALL)",
+      "description": "EXCEPT ALL resta las apariciones una a una: a los siete hospitales se les quita el español y quedan Colombia, Ecuador y España cuatro veces, sin reducir España a una fila.",
+      "keywords": [
+        "salud",
+        "conjuntos",
+        "except-all",
+        "hospitales",
+        "pais"
+      ],
+      "sql": "SELECT pais FROM hospitales EXCEPT ALL SELECT pais FROM hospitales WHERE id_hospital = 1 ORDER BY pais",
+      "assert": {
+        "columns": [
+          "pais"
+        ],
+        "rows": [
+          [
+            "Colombia"
+          ],
+          [
+            "Ecuador"
+          ],
+          [
+            "España"
+          ],
+          [
+            "España"
+          ],
+          [
+            "España"
+          ],
+          [
+            "España"
+          ]
+        ]
+      },
+      "folder": "G · Operaciones de conjuntos",
+      "color": "#e8ddf7"
+    },
+    {
+      "name": "G10 · INTERSECT antes que UNION",
+      "description": "INTERSECT liga más que UNION: el resultado son los seis nombres de aseguradoras más el hospital «Hospital Universitario La Paz», no solo ese hospital (la lectura asociativa por la izquierda).",
+      "keywords": [
+        "salud",
+        "conjuntos",
+        "precedencia",
+        "seguros",
+        "hospitales"
+      ],
+      "sql": "SELECT nombre AS item FROM seguros UNION SELECT nombre FROM hospitales INTERSECT SELECT DISTINCT 'Hospital Universitario La Paz' AS nombre FROM hospitales ORDER BY item",
+      "assert": {
+        "columns": [
+          "item"
+        ],
+        "rows": [
+          [
+            "Andes Salud"
+          ],
+          [
+            "Cobertura Básica"
+          ],
+          [
+            "Hospital Universitario La Paz"
+          ],
+          [
+            "Mutua Laboral"
+          ],
+          [
+            "Salud Pública"
+          ],
+          [
+            "Seguros Médicos del Norte"
+          ],
+          [
+            "VidaPlena"
+          ]
+        ]
+      },
+      "folder": "G · Operaciones de conjuntos",
       "color": "#e8ddf7"
     },
     {

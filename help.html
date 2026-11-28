@@ -550,6 +550,8 @@ return summary.map((row, index) =&gt; {
 [WHERE condición]
 [GROUP BY expresión [, …]] [HAVING condición]
 [UNION [ALL] SELECT …]
+[INTERSECT [ALL] SELECT …]
+[EXCEPT [ALL] SELECT …]
 [ORDER BY expresión [ASC|DESC] [NULLS FIRST|LAST] [, …]]
 [LIMIT n [OFFSET m]]
 
@@ -563,9 +565,10 @@ VALUES (expresión [, …]) [, (expresión [, …])]…</pre>
 <p><code>DISTINCT</code> quita las filas repetidas comparando el conjunto de columnas seleccionadas.</p>
 </section>
 <section>
-<h4>Unir consultas: UNION y UNION ALL</h4>
-<p><code>UNION</code> <b>pega las filas</b> de dos consultas una debajo de otra: las dos tienen que devolver <b>el mismo número de columnas</b>, en el mismo orden. <code>UNION</code> quita las filas repetidas; <code>UNION ALL</code> las deja todas. Se pueden encadenar más de dos consultas.</p>
-<p>El <code>ORDER BY</code> y el <code>LIMIT</code> que van <b>al final</b> ordenan y cortan el resultado entero de la unión; ahí solo valen las columnas del resultado, por su nombre (<code>AS</code>) o por su posición (<code>ORDER BY 2</code>).</p>
+<h4>Combinar consultas: UNION, INTERSECT y EXCEPT</h4>
+<p>Los tres operadores combinan el resultado de dos consultas, que deben devolver <b>el mismo número de columnas</b>, en el mismo orden. <code>UNION</code> apila las filas; <code>INTERSECT</code> deja las que están en los dos lados; <code>EXCEPT</code> deja las del lado izquierdo que no están en el derecho. Sin <code>ALL</code> cada fila sale una sola vez; con <code>ALL</code> se cuentan las repeticiones: <code>INTERSECT ALL</code> deja cada fila el mínimo de veces que aparece en los dos lados y <code>EXCEPT ALL</code> la deja las veces del izquierdo menos las del derecho (nunca menos de cero). <code>DISTINCT</code> equivale a no escribir <code>ALL</code>.</p>
+<p>Al comparar filas completas, <code>null</code> es igual a <code>null</code> (a diferencia de <code>=</code>), y un número y un texto numérico equivalentes cuentan como la misma fila, igual que en <code>UNION</code> y <code>DISTINCT</code>. Los operadores se pueden encadenar: <code>INTERSECT</code> liga más que <code>UNION</code> y <code>EXCEPT</code>, que comparten nivel y se asocian por la izquierda, como en SQL estándar.</p>
+<p>El <code>ORDER BY</code> y el <code>LIMIT</code> que van <b>al final</b> ordenan y cortan el resultado entero de la combinación; ahí solo valen las columnas del resultado, por su nombre (<code>AS</code>) o por su posición (<code>ORDER BY 2</code>). Los nombres de columna salen del lado izquierdo.</p>
 </section>
 </div>
 <div class="help-sql-code">
@@ -601,6 +604,26 @@ ORDER BY nombre;</pre>
 UNION ALL
 SELECT curso FROM alumnos_2026
 ORDER BY 1;</pre>
+<h4>Filas comunes: INTERSECT</h4>
+<pre class="sql-ejemplo mono">SELECT nombre FROM alumnos_2025
+INTERSECT
+SELECT nombre FROM alumnos_2026
+ORDER BY nombre;</pre>
+<h4>Filas que solo están a la izquierda: EXCEPT</h4>
+<pre class="sql-ejemplo mono">SELECT nombre FROM alumnos_2025
+EXCEPT
+SELECT nombre FROM alumnos_2026
+ORDER BY nombre;</pre>
+<h4>Con repetidos: INTERSECT ALL y EXCEPT ALL</h4>
+<pre class="sql-ejemplo mono">SELECT curso FROM alumnos_2025
+INTERSECT ALL
+SELECT curso FROM alumnos_2026
+ORDER BY 1;
+
+SELECT curso FROM alumnos_2025
+EXCEPT ALL
+SELECT curso FROM alumnos_2026
+ORDER BY 1;</pre>
 </div>
 </div>
 <h4 class="help-sql-subtitulo">Lo que admite el dialecto</h4>
@@ -619,8 +642,8 @@ ORDER BY 1;</pre>
 <dd><code>=</code> <code>==</code> <code>&lt;&gt;</code> <code>!=</code> <code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code>, <code>AND</code>, <code>OR</code>, <code>NOT</code>; <code>IS [NOT] NULL</code>; <code>[NOT] LIKE … [ESCAPE …]</code>; <code>[NOT] IN (…)</code>; <code>[NOT] BETWEEN … AND …</code>; <code>[NOT] IN (SELECT …)</code>, <code>[NOT] EXISTS (SELECT …)</code>, <code>= ANY (SELECT …)</code>, <code>&gt;= ALL (SELECT …)</code>.</dd>
 <dt>Subconsultas</dt>
 <dd>Un <code>SELECT</code> entre paréntesis dentro de otro: con <code>IN</code> y <code>NOT IN</code>, con un comparador y <code>ANY</code>/<code>SOME</code> o <code>ALL</code>, y con <code>[NOT] EXISTS</code> (<code>WHERE id IN (SELECT id FROM otra)</code>). La subconsulta puede leer una <b>consulta como tabla</b>, y también va en el <code>FROM</code> con alias (<b>tabla derivada</b>): <code>FROM (SELECT …) AS t</code>. Si por dentro nombra columnas de fuera es <b>correlacionada</b> y se evalúa fila a fila. Como valor (en el <code>SELECT</code> o comparada) tiene que devolver <b>una sola columna</b> y una sola fila.</dd>
-<dt>UNION</dt>
-<dd><code>UNION</code> y <code>UNION ALL</code> ponen debajo las filas de dos <code>SELECT</code> (y de más, encadenados): las dos partes devuelven el mismo número de columnas y <code>UNION</code> quita las filas repetidas, mientras que <code>UNION ALL</code> las conserva. El <code>ORDER BY</code> y el <code>LIMIT</code> finales valen para el resultado entero.</dd>
+<dt>UNION / INTERSECT / EXCEPT</dt>
+<dd><code>UNION</code> apila las filas de dos <code>SELECT</code> (y de más, encadenados), <code>INTERSECT</code> deja las que están en los dos lados y <code>EXCEPT</code> las del izquierdo que no están en el derecho. Las dos partes devuelven el mismo número de columnas; sin <code>ALL</code> cada fila sale una vez y con <code>ALL</code> se cuentan las repeticiones (<code>INTERSECT ALL</code>: el mínimo de los dos lados; <code>EXCEPT ALL</code>: izquierdo menos derecho). El <code>ORDER BY</code> y el <code>LIMIT</code> finales valen para el resultado entero.</dd>
 <dt>GROUP BY / HAVING</dt>
 <dd>Agregados <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code> y <code>MAX</code>, con <code>DISTINCT</code> dentro: <code>COUNT(DISTINCT puesto)</code>. <code>HAVING</code> filtra los grupos ya calculados.</dd>
 <dt>ORDER BY</dt>
@@ -772,7 +795,7 @@ ORDER BY v.capacidad DESC;</pre>
 <ul>
 <li>Devuelve <b>una sola fila</b>. Cada expresión se evalúa una vez y se devuelve con su alias (<code>AS</code>) o con su propio texto como cabecera.</li>
 <li>No se puede usar <code>*</code> ni el nombre de una columna: sin <code>FROM</code> no hay columnas que expandir o leer, y el motor da un error explicativo.</li>
-<li>Admite <code>WHERE</code>, <code>ORDER BY</code>, <code>LIMIT</code>/<code>OFFSET</code>, <code>DISTINCT</code> y <code>UNION</code>, igual que cualquier otra consulta. El <code>WHERE</code> puede dejar la fila fuera (0 filas).</li>
+<li>Admite <code>WHERE</code>, <code>ORDER BY</code>, <code>LIMIT</code>/<code>OFFSET</code>, <code>DISTINCT</code>, <code>UNION</code>, <code>INTERSECT</code> y <code>EXCEPT</code>, igual que cualquier otra consulta. El <code>WHERE</code> puede dejar la fila fuera (0 filas).</li>
 <li>Los <b>agregados</b> ven esa fila: <code>COUNT(*)</code> da 1 y <code>SUM(2)</code> da 2. También valen subconsultas escalares y <code>EXISTS</code>.</li>
 <li>Sirve para generar series con <code>UNION ALL</code> y para <b>usarse como vista</b> desde otra consulta.</li>
 </ul>
@@ -789,7 +812,7 @@ LIMIT 2;</pre>
 <h4>VALUES: filas escritas a mano</h4>
 <p><code>VALUES</code> construye filas con expresiones: <code>VALUES (1, 'uno'), (2, 'dos')</code>. Cada fila es un paréntesis y todas deben llevar <b>el mismo número de columnas</b>. Los valores pueden ser literales, cuentas, funciones, parámetros <code>{{ … }}</code> o subconsultas.</p>
 <ul>
-<li><b>Como consulta propia</b> admite <code>ORDER BY</code>, <code>LIMIT</code> y <code>UNION</code>. Las columnas se llaman <code>column1</code>, <code>column2</code>… si no se declaran.</li>
+<li><b>Como consulta propia</b> admite <code>ORDER BY</code>, <code>LIMIT</code>, <code>UNION</code>, <code>INTERSECT</code> y <code>EXCEPT</code>. Las columnas se llaman <code>column1</code>, <code>column2</code>… si no se declaran.</li>
 <li><b>Como fuente del <code>FROM</code></b> es una tabla derivada y exige alias. El alias puede declarar los nombres de las columnas entre paréntesis: <code>FROM (VALUES …) AS t (n, nombre)</code>.</li>
 <li>Funciona sola, unida con <code>JOIN</code>, <code>LEFT JOIN</code> o <code>RIGHT JOIN</code>, separada por comas y dentro de subconsultas (<code>IN (VALUES …)</code>, <code>(VALUES …)</code> como valor).</li>
 <li>Se validan el número de columnas de cada fila, el número de nombres del alias, los nombres repetidos y los agregados dentro de <code>VALUES</code>.</li>
@@ -1162,7 +1185,7 @@ TOTALS ROWS GRAND
 <section>
 <h4>Errores, plan y límites</h4>
 <p>Si algo está mal escrito, el mensaje indica <b>línea y columna</b>, enseña el fragmento y sugiere el nombre más parecido. Al ejecutar, el <b>plan</b> muestra cada paso con su tiempo.</p>
-<p>Las consultas son de solo lectura: no existen <code>INSERT</code>, <code>UPDATE</code> ni <code>DELETE</code>. Para cruzar tablas se usan joins y subconsultas; para juntar resultados, <code>UNION</code>; para elegir valores según condiciones, <code>CASE</code> e <code>IF</code>.</p>
+<p>Las consultas son de solo lectura: no existen <code>INSERT</code>, <code>UPDATE</code> ni <code>DELETE</code>. Para cruzar tablas se usan joins y subconsultas; para combinar resultados, <code>UNION</code>, <code>INTERSECT</code> y <code>EXCEPT</code>; para elegir valores según condiciones, <code>CASE</code> e <code>IF</code>.</p>
 <p>Se ejecuta <b>una sola sentencia</b>: el <code>;</code> final se acepta, pero no encadenes varias consultas separadas por <code>;</code> (todo lo que vaya después se considera un error de sobra).</p>
 </section>
 <section>
@@ -1218,7 +1241,7 @@ ORDER BY edificios DESC, sede;</pre>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Volver arriba</a></div></section>
 <section class="help-bloque" id="es-sql-ebnf">
 <h3>Gramática EBNF de las consultas</h3>
-<p>Esta sección reúne en una gramática EBNF el texto que puede ejecutar el editor de consultas: las consultas <code>SELECT</code> (también con <code>UNION</code>, subconsultas y parámetros), las consultas <code>VALUES</code> y las consultas <code>PIVOT</code>. La gramática describe la <b>forma</b>; las <b>reglas de comportamiento</b> del apartado 5 dicen qué hace al ejecutarse, y el validador comprueba que las tablas y columnas existan, que las funciones sean las admitidas y que se cumplan las restricciones de cada cláusula (apartado «<a href="#es-sql-limites">Límites, errores y pruebas</a>»).</p>
+<p>Esta sección reúne en una gramática EBNF el texto que puede ejecutar el editor de consultas: las consultas <code>SELECT</code> (también con <code>UNION</code>, <code>INTERSECT</code> y <code>EXCEPT</code>, subconsultas y parámetros), las consultas <code>VALUES</code> y las consultas <code>PIVOT</code>. La gramática describe la <b>forma</b>; las <b>reglas de comportamiento</b> del apartado 5 dicen qué hace al ejecutarse, y el validador comprueba que las tablas y columnas existan, que las funciones sean las admitidas y que se cumplan las restricciones de cada cláusula (apartado «<a href="#es-sql-limites">Límites, errores y pruebas</a>»).</p>
 <div class="help-callout">
 <p><b>Notación.</b> <code>=</code> define una regla; <code>"…"</code> es un terminal (las palabras no distinguen mayúsculas de minúsculas); <code>[ … ]</code> es opcional; <code>{ … }</code> se repite cero o más veces; <code>( … | … )</code> agrupa alternativas; <code>(* … *)</code> es un comentario. Los espacios, los saltos de línea y los comentarios <code>--</code> y <code>/* … */</code> pueden aparecer entre tokens.</p>
 </div>
@@ -1228,7 +1251,7 @@ ORDER BY edificios DESC, sede;</pre>
 
 identifier   = word | "[" { any char except "]" } "]" ;
 word         = ( letter | "_" ) { letter | digit | "_" } ;   (* no reservada *)
-keyword      = "SELECT" | "DISTINCT" | "UNION" | "FROM" | "AS" | "INNER"
+keyword      = "SELECT" | "DISTINCT" | "UNION" | "INTERSECT" | "EXCEPT" | "FROM" | "AS" | "INNER"
              | "LEFT" | "RIGHT" | "OUTER" | "JOIN" | "ON" | "WHERE" | "GROUP"
              | "BY" | "HAVING" | "ORDER" | "ASC" | "DESC" | "NULLS"
              | "FIRST" | "LAST" | "LIMIT" | "OFFSET" | "AND" | "OR"
@@ -1258,10 +1281,13 @@ comment      = "--" { any char except newline } newline
 </ul>
 
 <h4>2 · Consultas SELECT y VALUES</h4>
-<pre class="sql-ejemplo mono">select_query = ( select_block | values_block )
-               { "UNION" [ "ALL" | "DISTINCT" ] ( select_block | values_block ) }
+<pre class="sql-ejemplo mono">select_query = set_term
+               { ( "UNION" | "EXCEPT" ) [ "ALL" | "DISTINCT" ] set_term }
                [ "ORDER" "BY" order_item { "," order_item } ]
                [ "LIMIT" integer [ "OFFSET" integer | "," integer ] ] ;
+
+set_term     = ( select_block | values_block )
+               { "INTERSECT" [ "ALL" | "DISTINCT" ] ( select_block | values_block ) } ;
 
 select_block = "SELECT" [ "DISTINCT" ] select_item { "," select_item }
                [ "FROM" table_ref { "," table_ref } { join } ]
@@ -1291,8 +1317,8 @@ order_item   = expression [ "ASC" | "DESC" ]
 <li><code>FROM</code> es <b>opcional</b>: sin él la consulta trabaja sobre una fila sin columnas y solo admite expresiones (números, textos, funciones, subconsultas), no columnas ni <code>*</code>. Detrás de <code>FROM</code> va una referencia y, si quieres, más separadas por comas y uniones; cada referencia admite alias <b>solo con <code>AS</code></b>. Una tabla derivada, <code>(SELECT …) AS t</code> o <code>(VALUES …) AS t</code>, también exige alias.</li>
 <li><code>VALUES</code> construye filas y sustituye a un <code>select_block</code> en cualquier sitio donde valga una consulta: sola, en un <code>UNION</code>, como subconsulta y como tabla derivada del <code>FROM</code>. Sus filas deben tener el mismo número de columnas; los nombres son <code>column1</code>, <code>column2</code>… salvo que el alias de la tabla derivada los declare entre paréntesis. <code>VALUES</code> no es una palabra reservada: solo se interpreta así al empezar una consulta o dentro de esos paréntesis.</li>
 <li>Los cruces son <code>[INNER] JOIN … ON …</code>, <code>LEFT [OUTER] JOIN … ON …</code> y <code>RIGHT [OUTER] JOIN … ON …</code>. No hay <code>FULL</code>, <code>CROSS</code> ni <code>NATURAL</code>, y <code>ON</code> es obligatorio (no hay <code>USING</code>).</li>
-<li><code>ORDER BY</code> y <code>LIMIT</code> pertenecen al <code>select_query</code> completo: en una unión ordenan y cortan el resultado entero, y dentro de una subconsulta van entre sus paréntesis. <code>LIMIT n, m</code> es el estilo MySQL: primero <code>n</code> filas de salto y después <code>m</code> filas; <code>LIMIT m OFFSET n</code> dice lo mismo. Los dos números son enteros sin signo.</li>
-<li><code>UNION</code> apila los resultados; <code>UNION ALL</code> conserva los repetidos y <code>UNION DISTINCT</code> es equivalente a <code>UNION</code>. Las dos partes deben devolver el mismo número de columnas (eso lo comprueba el validador).</li>
+<li><code>ORDER BY</code> y <code>LIMIT</code> pertenecen al <code>select_query</code> completo: en una operación de conjuntos ordenan y cortan el resultado entero, y dentro de una subconsulta van entre sus paréntesis. <code>LIMIT n, m</code> es el estilo MySQL: primero <code>n</code> filas de salto y después <code>m</code> filas; <code>LIMIT m OFFSET n</code> dice lo mismo. Los dos números son enteros sin signo.</li>
+<li><code>UNION</code> apila los resultados, <code>INTERSECT</code> deja los comunes y <code>EXCEPT</code> los del lado izquierdo que no están en el derecho; <code>ALL</code> conserva las repeticiones y <code>DISTINCT</code> equivale a no ponerlo. <code>INTERSECT</code> liga más que <code>UNION</code> y <code>EXCEPT</code>, que comparten nivel y se asocian por la izquierda. Las dos partes deben devolver el mismo número de columnas (eso lo comprueba el validador).</li>
 <li>En el <code>FROM</code> vale el nombre de una tabla, de una consulta o de un script; si coincide una tabla y una consulta, gana la tabla. Una consulta leída así se comporta como una vista y no puede formar un círculo.</li>
 </ul>
 
@@ -1409,15 +1435,16 @@ hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
 
 <h4>Orden de evaluación de un SELECT</h4>
 <pre class="sql-ejemplo mono">FROM / JOIN → WHERE → GROUP BY / agregados → HAVING
-            → SELECT (proyección) → DISTINCT → UNION → ORDER BY → LIMIT / OFFSET</pre>
+            → SELECT (proyección) → DISTINCT → INTERSECT → UNION / EXCEPT
+            → ORDER BY → LIMIT / OFFSET</pre>
 <ul>
 <li><b>FROM / JOIN.</b> Se leen las fuentes y se cruzan. Las referencias separadas por comas forman el producto cartesiano; <code>INNER JOIN</code> descarta las parejas que no cumplen <code>ON</code>, <code>LEFT JOIN</code> conserva la fila izquierda y <code>RIGHT JOIN</code> conserva la derecha, rellenando con <code>null</code> las columnas del otro lado cuando no hay pareja. Una clave <code>null</code> no casa con nada y, si hay varias parejas, la fila se repite.</li>
 <li><b>WHERE.</b> Se aplica antes de agrupar y solo pasan las filas cuya condición da <code>true</code>; <code>false</code> y <code>null</code> se descartan. No puede usar agregados.</li>
 <li><b>GROUP BY / agregados.</b> Se forman los grupos y se calculan los agregados. Sin <code>GROUP BY</code> hay un único grupo global; si no hay un <code>HAVING</code> que lo descarte, la consulta devuelve una fila aunque el origen esté vacío (<code>COUNT</code> 0 y el resto <code>null</code>).</li>
 <li><b>HAVING.</b> Filtra los grupos ya calculados. Puede usar agregados, pero no los alias del <code>SELECT</code>.</li>
 <li><b>SELECT y DISTINCT.</b> El <code>SELECT</code> calcula las expresiones y asigna los alias; los alias solo se ven en <code>ORDER BY</code>, no en <code>WHERE</code>, <code>GROUP BY</code> ni <code>HAVING</code>. <code>DISTINCT</code> quita filas repetidas comparando la fila proyectada completa, con sus tipos y sus <code>null</code>.</li>
-<li><b>UNION.</b> Apila los resultados; <code>UNION</code> quita los repetidos y <code>UNION ALL</code> los conserva. Los nombres de columna salen del lado izquierdo y el <code>ORDER BY</code>/<code>LIMIT</code> finales valen para el resultado entero.</li>
-<li><b>ORDER BY.</b> Ordena después de proyectar. Puede usar un alias o la posición de una columna del resultado; en una unión, solo columnas o posiciones del resultado. Sin <code>ORDER BY</code> no hay un orden garantizado. Los <code>null</code> van primero en <code>ASC</code> y al final en <code>DESC</code> salvo que <code>NULLS FIRST/LAST</code> diga otra cosa, y esa indicación manda aunque la clave sea <code>DESC</code>.</li>
+<li><b>UNION, INTERSECT y EXCEPT.</b> Combinan dos resultados ya proyectados. <code>UNION</code> apila; <code>INTERSECT</code> deja las filas que están en los dos lados; <code>EXCEPT</code> las del izquierdo que no están en el derecho. Sin <code>ALL</code> cada fila sale una vez; con <code>ALL</code> se cuentan las repeticiones (<code>INTERSECT ALL</code>: el mínimo; <code>EXCEPT ALL</code>: izquierdo menos derecho). Las filas se comparan completas, con <code>null = null</code> y la misma equivalencia número/texto numérico que <code>=</code>. <code>INTERSECT</code> liga más que <code>UNION</code> y <code>EXCEPT</code>, que se asocian por la izquierda. Los nombres de columna salen del lado izquierdo y el <code>ORDER BY</code>/<code>LIMIT</code> finales valen para el resultado entero.</li>
+<li><b>ORDER BY.</b> Ordena después de proyectar. Puede usar un alias o la posición de una columna del resultado; en una operación de conjuntos, solo columnas o posiciones del resultado. Sin <code>ORDER BY</code> no hay un orden garantizado. Los <code>null</code> van primero en <code>ASC</code> y al final en <code>DESC</code> salvo que <code>NULLS FIRST/LAST</code> diga otra cosa, y esa indicación manda aunque la clave sea <code>DESC</code>.</li>
 <li><b>LIMIT / OFFSET.</b> Corta al final. <code>LIMIT n</code> deja <code>n</code> filas; <code>LIMIT n OFFSET m</code> salta <code>m</code> y deja <code>n</code>; <code>LIMIT n, m</code> es <code>LIMIT m OFFSET n</code>. Un límite 0 no devuelve filas y un salto mayor que el resultado devuelve una lista vacía.</li>
 </ul>
 
@@ -1495,6 +1522,7 @@ hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
 <dt>Campo ID</dt><dd>Campo autonumérico que identifica cada fila. No se edita a mano y no se reutiliza al borrar filas.</dd>
 <dt>Clave ajena</dt><dd>Campo que apunta al campo ID de otra tabla (o de la misma). Sirve para expresar relaciones y para generar consultas de cruce.</dd>
 <dt>Consulta</dt><dd>Una sentencia SQL guardada con nombre. Devuelve una tabla de resultado y es de solo lectura.</dd>
+<dt>Operación de conjuntos</dt><dd>Combinación de dos resultados completos con <code>UNION</code> (apila), <code>INTERSECT</code> (deja los comunes) o <code>EXCEPT</code> (deja los del izquierdo que no están en el derecho). Con <code>ALL</code> se cuentan las repeticiones.</dd>
 <dt>Vista</dt><dd>Una consulta que otra consulta lee como si fuera una tabla. Se materializa antes de leerla.</dd>
 <dt>Carpeta</dt><dd>Agrupación de consultas y scripts, con hasta dos niveles (carpeta y subcarpeta). Las carpetas de tablas son de un solo nivel.</dd>
 <dt>Script</dt><dd>Código JavaScript guardado con nombre. Lee tablas, consultas y otros scripts y devuelve filas.</dd>
@@ -1967,6 +1995,8 @@ return summary.map((row, index) =&gt; {
 [WHERE condición]
 [GROUP BY expresión [, …]] [HAVING condición]
 [UNION [ALL] SELECT …]
+[INTERSECT [ALL] SELECT …]
+[EXCEPT [ALL] SELECT …]
 [ORDER BY expresión [ASC|DESC] [NULLS FIRST|LAST] [, …]]
 [LIMIT n [OFFSET m]]
 
@@ -1980,9 +2010,10 @@ VALUES (expresión [, …]) [, (expresión [, …])]…</pre>
 <p><code>DISTINCT</code> removes the repeated rows comparing the set of selected columns.</p>
 </section>
 <section>
-<h4>Combining queries: UNION and UNION ALL</h4>
-<p><code>UNION</code> <b>glues the rows</b> of two queries one under the other: both must return <b>the same number of columns</b>, in the same order. <code>UNION</code> drops the repeated rows; <code>UNION ALL</code> keeps them all. More than two queries can be chained.</p>
-<p>The <code>ORDER BY</code> and <code>LIMIT</code> written <b>at the end</b> sort and cut the whole result of the union; there only the columns of the result count, by their name (<code>AS</code>) or by their position (<code>ORDER BY 2</code>).</p>
+<h4>Combining queries: UNION, INTERSECT and EXCEPT</h4>
+<p>The three operators combine the result of two queries, which must return <b>the same number of columns</b>, in the same order. <code>UNION</code> stacks the rows; <code>INTERSECT</code> keeps those present on both sides; <code>EXCEPT</code> keeps those of the left side that are not on the right. Without <code>ALL</code> every row comes out once; with <code>ALL</code> the repeats count: <code>INTERSECT ALL</code> keeps each row the minimum number of times it appears on both sides and <code>EXCEPT ALL</code> keeps it the left count minus the right count (never below zero). <code>DISTINCT</code> is the same as writing no <code>ALL</code>.</p>
+<p>When whole rows are compared, <code>null</code> equals <code>null</code> (unlike <code>=</code>), and a number and an equivalent numeric text count as the same row, just as in <code>UNION</code> and <code>DISTINCT</code>. The operators can be chained: <code>INTERSECT</code> binds tighter than <code>UNION</code> and <code>EXCEPT</code>, which share one level and associate from the left, as in standard SQL.</p>
+<p>The <code>ORDER BY</code> and <code>LIMIT</code> written <b>at the end</b> sort and cut the whole result of the combination; there only the columns of the result count, by their name (<code>AS</code>) or by their position (<code>ORDER BY 2</code>). The column names come from the left side.</p>
 </section>
 </div>
 <div class="help-sql-code">
@@ -2018,6 +2049,26 @@ ORDER BY nombre;</pre>
 UNION ALL
 SELECT curso FROM alumnos_2026
 ORDER BY 1;</pre>
+<h4>Common rows: INTERSECT</h4>
+<pre class="sql-ejemplo mono">SELECT nombre FROM alumnos_2025
+INTERSECT
+SELECT nombre FROM alumnos_2026
+ORDER BY nombre;</pre>
+<h4>Rows only on the left: EXCEPT</h4>
+<pre class="sql-ejemplo mono">SELECT nombre FROM alumnos_2025
+EXCEPT
+SELECT nombre FROM alumnos_2026
+ORDER BY nombre;</pre>
+<h4>With repeats: INTERSECT ALL and EXCEPT ALL</h4>
+<pre class="sql-ejemplo mono">SELECT curso FROM alumnos_2025
+INTERSECT ALL
+SELECT curso FROM alumnos_2026
+ORDER BY 1;
+
+SELECT curso FROM alumnos_2025
+EXCEPT ALL
+SELECT curso FROM alumnos_2026
+ORDER BY 1;</pre>
 </div>
 </div>
 <h4 class="help-sql-subtitulo">What the dialect supports</h4>
@@ -2036,8 +2087,8 @@ ORDER BY 1;</pre>
 <dd><code>=</code> <code>==</code> <code>&lt;&gt;</code> <code>!=</code> <code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code>, <code>AND</code>, <code>OR</code>, <code>NOT</code>; <code>IS [NOT] NULL</code>; <code>[NOT] LIKE … [ESCAPE …]</code>; <code>[NOT] IN (…)</code>; <code>[NOT] BETWEEN … AND …</code>; <code>[NOT] IN (SELECT …)</code>, <code>[NOT] EXISTS (SELECT …)</code>, <code>= ANY (SELECT …)</code>, <code>&gt;= ALL (SELECT …)</code>.</dd>
 <dt>Subqueries</dt>
 <dd>A <code>SELECT</code> in brackets inside another one: with <code>IN</code> and <code>NOT IN</code>, with a comparison and <code>ANY</code>/<code>SOME</code> or <code>ALL</code>, and with <code>[NOT] EXISTS</code> (<code>WHERE id IN (SELECT id FROM another)</code>). The subquery can read a <b>query as a table</b>, and it can also go in the <code>FROM</code> with an alias (<b>derived table</b>): <code>FROM (SELECT …) AS t</code>. If it names outer columns inside it is <b>correlated</b> and runs row by row. Used as a value (in the <code>SELECT</code> or compared) it must return <b>a single column</b> and a single row.</dd>
-<dt>UNION</dt>
-<dd><code>UNION</code> and <code>UNION ALL</code> stack the rows of two <code>SELECT</code>s (and of more, chained): both sides return the same number of columns and <code>UNION</code> drops the repeated rows, while <code>UNION ALL</code> keeps them. The final <code>ORDER BY</code> and <code>LIMIT</code> apply to the whole result.</dd>
+<dt>UNION / INTERSECT / EXCEPT</dt>
+<dd><code>UNION</code> stacks the rows of two <code>SELECT</code>s (and of more, chained), <code>INTERSECT</code> keeps those present on both sides and <code>EXCEPT</code> those of the left that are not on the right. Both sides return the same number of columns; without <code>ALL</code> every row appears once and with <code>ALL</code> the repetitions count (<code>INTERSECT ALL</code>: the minimum of both sides; <code>EXCEPT ALL</code>: left minus right). The final <code>ORDER BY</code> and <code>LIMIT</code> apply to the whole result.</dd>
 <dt>GROUP BY / HAVING</dt>
 <dd>Aggregates <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code> and <code>MAX</code>, with <code>DISTINCT</code> inside: <code>COUNT(DISTINCT position)</code>. <code>HAVING</code> filters the groups already computed.</dd>
 <dt>ORDER BY</dt>
@@ -2189,7 +2240,7 @@ ORDER BY v.capacidad DESC;</pre>
 <ul>
 <li>It returns <b>a single row</b>. Every expression is evaluated once and returned with its alias (<code>AS</code>) or with its own text as the header.</li>
 <li><code>*</code> and bare column names cannot be used: without <code>FROM</code> there are no columns to expand or read, and the engine gives a clear error.</li>
-<li>It accepts <code>WHERE</code>, <code>ORDER BY</code>, <code>LIMIT</code>/<code>OFFSET</code>, <code>DISTINCT</code> and <code>UNION</code> like any other query. The <code>WHERE</code> can drop the row (0 rows).</li>
+<li>It accepts <code>WHERE</code>, <code>ORDER BY</code>, <code>LIMIT</code>/<code>OFFSET</code>, <code>DISTINCT</code>, <code>UNION</code>, <code>INTERSECT</code> and <code>EXCEPT</code> like any other query. The <code>WHERE</code> can drop the row (0 rows).</li>
 <li><b>Aggregates</b> see that row: <code>COUNT(*)</code> gives 1 and <code>SUM(2)</code> gives 2. Scalar subqueries and <code>EXISTS</code> also work.</li>
 <li>It can generate series with <code>UNION ALL</code> and can be <b>used as a view</b> from another query.</li>
 </ul>
@@ -2206,7 +2257,7 @@ LIMIT 2;</pre>
 <h4>VALUES: rows written by hand</h4>
 <p><code>VALUES</code> builds rows from expressions: <code>VALUES (1, 'uno'), (2, 'dos')</code>. Every row is a parenthesised list and all must carry <b>the same number of columns</b>. The values may be literals, arithmetic, functions, parameters <code>{{ … }}</code> or subqueries.</p>
 <ul>
-<li><b>As a query of its own</b> it accepts <code>ORDER BY</code>, <code>LIMIT</code> and <code>UNION</code>. The columns are named <code>column1</code>, <code>column2</code>… unless declared.</li>
+<li><b>As a query of its own</b> it accepts <code>ORDER BY</code>, <code>LIMIT</code>, <code>UNION</code>, <code>INTERSECT</code> and <code>EXCEPT</code>. The columns are named <code>column1</code>, <code>column2</code>… unless declared.</li>
 <li><b>As a source of the <code>FROM</code></b> it is a derived table and requires an alias. The alias may declare the column names in parentheses: <code>FROM (VALUES …) AS t (n, nombre)</code>.</li>
 <li>It works alone, joined with <code>JOIN</code>, <code>LEFT JOIN</code> or <code>RIGHT JOIN</code>, separated by commas and inside subqueries (<code>IN (VALUES …)</code>, <code>(VALUES …)</code> as a value).</li>
 <li>The number of columns of every row, the number of names in the alias, repeated names and aggregates inside <code>VALUES</code> are validated.</li>
@@ -2579,7 +2630,7 @@ TOTALS ROWS GRAND
 <section>
 <h4>Errors, plan and limits</h4>
 <p>If something is badly written, the message gives <b>line and column</b>, shows the fragment and suggests the closest name. When running, the <b>plan</b> shows every step with its time.</p>
-<p>Queries are read-only: there is no <code>INSERT</code>, <code>UPDATE</code> or <code>DELETE</code>. Joins and subqueries are used to cross tables; <code>UNION</code> to stack results; <code>CASE</code> and <code>IF</code> to choose values according to conditions.</p>
+<p>Queries are read-only: there is no <code>INSERT</code>, <code>UPDATE</code> or <code>DELETE</code>. Joins and subqueries are used to cross tables; <code>UNION</code>, <code>INTERSECT</code> and <code>EXCEPT</code> to combine results; <code>CASE</code> and <code>IF</code> to choose values according to conditions.</p>
 <p><b>One single statement</b> runs: the final <code>;</code> is accepted, but do not chain several queries separated by <code>;</code> (everything after it is treated as a spurious error).</p>
 </section>
 <section>
@@ -2635,7 +2686,7 @@ ORDER BY edificios DESC, sede;</pre>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Back to top</a></div></section>
 <section class="help-bloque" id="en-sql-ebnf">
 <h3>EBNF grammar of queries</h3>
-<p>This section gathers in one EBNF grammar the text the query editor can run: <code>SELECT</code> queries (also with <code>UNION</code>, subqueries and parameters), <code>VALUES</code> queries and <code>PIVOT</code> queries. The grammar describes the <b>shape</b>; the <b>behaviour rules</b> in section 5 say what it does when it runs, and the validator checks that tables and columns exist, that functions are supported and that every clause meets its restrictions (see “<a href="#en-sql-limites">Limits, errors and tests</a>”).</p>
+<p>This section gathers in one EBNF grammar the text the query editor can run: <code>SELECT</code> queries (also with <code>UNION</code>, <code>INTERSECT</code> and <code>EXCEPT</code>, subqueries and parameters), <code>VALUES</code> queries and <code>PIVOT</code> queries. The grammar describes the <b>shape</b>; the <b>behaviour rules</b> in section 5 say what it does when it runs, and the validator checks that tables and columns exist, that functions are supported and that every clause meets its restrictions (see “<a href="#en-sql-limites">Limits, errors and tests</a>”).</p>
 <div class="help-callout">
 <p><b>Notation.</b> <code>=</code> defines a rule; <code>"…"</code> is a terminal (words are case-insensitive); <code>[ … ]</code> is optional; <code>{ … }</code> repeats zero or more times; <code>( … | … )</code> groups alternatives; <code>(* … *)</code> is a comment. Spaces, line breaks and <code>--</code> and <code>/* … */</code> comments may appear between tokens.</p>
 </div>
@@ -2645,7 +2696,7 @@ ORDER BY edificios DESC, sede;</pre>
 
 identifier   = word | "[" { any char except "]" } "]" ;
 word         = ( letter | "_" ) { letter | digit | "_" } ;   (* not reserved *)
-keyword      = "SELECT" | "DISTINCT" | "UNION" | "FROM" | "AS" | "INNER"
+keyword      = "SELECT" | "DISTINCT" | "UNION" | "INTERSECT" | "EXCEPT" | "FROM" | "AS" | "INNER"
              | "LEFT" | "RIGHT" | "OUTER" | "JOIN" | "ON" | "WHERE" | "GROUP"
              | "BY" | "HAVING" | "ORDER" | "ASC" | "DESC" | "NULLS"
              | "FIRST" | "LAST" | "LIMIT" | "OFFSET" | "AND" | "OR"
@@ -2675,10 +2726,13 @@ comment      = "--" { any char except newline } newline
 </ul>
 
 <h4>2 · SELECT and VALUES queries</h4>
-<pre class="sql-ejemplo mono">select_query = ( select_block | values_block )
-               { "UNION" [ "ALL" | "DISTINCT" ] ( select_block | values_block ) }
+<pre class="sql-ejemplo mono">select_query = set_term
+               { ( "UNION" | "EXCEPT" ) [ "ALL" | "DISTINCT" ] set_term }
                [ "ORDER" "BY" order_item { "," order_item } ]
                [ "LIMIT" integer [ "OFFSET" integer | "," integer ] ] ;
+
+set_term     = ( select_block | values_block )
+               { "INTERSECT" [ "ALL" | "DISTINCT" ] ( select_block | values_block ) } ;
 
 select_block = "SELECT" [ "DISTINCT" ] select_item { "," select_item }
                [ "FROM" table_ref { "," table_ref } { join } ]
@@ -2708,8 +2762,8 @@ order_item   = expression [ "ASC" | "DESC" ]
 <li><code>FROM</code> is <b>optional</b>: without it the query works over a row with no columns and only accepts expressions (numbers, text, functions, subqueries), not columns or <code>*</code>. After <code>FROM</code> comes one reference and, if you want, more separated by commas and joins; every reference takes an alias <b>only with <code>AS</code></b>. A derived table, <code>(SELECT …) AS t</code> or <code>(VALUES …) AS t</code>, also requires an alias.</li>
 <li><code>VALUES</code> builds rows and replaces a <code>select_block</code> wherever a query is valid: alone, in a <code>UNION</code>, as a subquery and as a derived table of the <code>FROM</code>. Its rows must have the same number of columns; the names are <code>column1</code>, <code>column2</code>… unless the alias of the derived table declares them in parentheses. <code>VALUES</code> is not a reserved word: it is only read that way at the start of a query or inside those parentheses.</li>
 <li>The joins are <code>[INNER] JOIN … ON …</code>, <code>LEFT [OUTER] JOIN … ON …</code> and <code>RIGHT [OUTER] JOIN … ON …</code>. There is no <code>FULL</code>, <code>CROSS</code> or <code>NATURAL</code>, and <code>ON</code> is compulsory (there is no <code>USING</code>).</li>
-<li><code>ORDER BY</code> and <code>LIMIT</code> belong to the whole <code>select_query</code>: in a union they sort and cut the combined result, and inside a subquery they go between its brackets. <code>LIMIT n, m</code> is the MySQL style: first <code>n</code> rows skipped, then <code>m</code> rows; <code>LIMIT m OFFSET n</code> says the same. Both numbers are unsigned integers.</li>
-<li><code>UNION</code> stacks the results; <code>UNION ALL</code> keeps duplicates and <code>UNION DISTINCT</code> is equivalent to <code>UNION</code>. Both sides must return the same number of columns (the validator checks that).</li>
+<li><code>ORDER BY</code> and <code>LIMIT</code> belong to the whole <code>select_query</code>: in a set operation they sort and cut the combined result, and inside a subquery they go between its brackets. <code>LIMIT n, m</code> is the MySQL style: first <code>n</code> rows skipped, then <code>m</code> rows; <code>LIMIT m OFFSET n</code> says the same. Both numbers are unsigned integers.</li>
+<li><code>UNION</code> stacks the results, <code>INTERSECT</code> keeps the common ones and <code>EXCEPT</code> the left ones that are not on the right; <code>ALL</code> keeps the repetitions and <code>DISTINCT</code> is the same as not writing it. <code>INTERSECT</code> binds tighter than <code>UNION</code> and <code>EXCEPT</code>, which share one level and associate from the left. Both sides must return the same number of columns (the validator checks that).</li>
 <li>In <code>FROM</code> the name of a table, a query or a script is valid; if a table and a query share the name, the table wins. A query read that way behaves as a view and cannot form a cycle.</li>
 </ul>
 
@@ -2826,15 +2880,16 @@ hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
 
 <h4>Evaluation order of a SELECT</h4>
 <pre class="sql-ejemplo mono">FROM / JOIN → WHERE → GROUP BY / aggregates → HAVING
-            → SELECT (projection) → DISTINCT → UNION → ORDER BY → LIMIT / OFFSET</pre>
+            → SELECT (projection) → DISTINCT → INTERSECT → UNION / EXCEPT
+            → ORDER BY → LIMIT / OFFSET</pre>
 <ul>
 <li><b>FROM / JOIN.</b> The sources are read and joined. References separated by commas form the Cartesian product; <code>INNER JOIN</code> drops the pairs that do not satisfy <code>ON</code>, <code>LEFT JOIN</code> keeps the left row and <code>RIGHT JOIN</code> keeps the right one, filling the columns of the other side with <code>null</code> when there is no pair. A <code>null</code> key matches nothing, and if there are several pairs the row is repeated.</li>
 <li><b>WHERE.</b> It runs before grouping and only the rows whose condition is <code>true</code> pass; <code>false</code> and <code>null</code> are discarded. It cannot use aggregates.</li>
 <li><b>GROUP BY / aggregates.</b> The groups are formed and the aggregates are computed. Without <code>GROUP BY</code> there is a single global group; unless a <code>HAVING</code> discards it, the query returns one row even when the source is empty (<code>COUNT</code> 0 and the rest <code>null</code>).</li>
 <li><b>HAVING.</b> It filters the groups already computed. It can use aggregates, but not the aliases of the <code>SELECT</code>.</li>
 <li><b>SELECT and DISTINCT.</b> The <code>SELECT</code> computes the expressions and assigns the aliases; aliases are only visible in <code>ORDER BY</code>, not in <code>WHERE</code>, <code>GROUP BY</code> or <code>HAVING</code>. <code>DISTINCT</code> drops repeated rows by comparing the whole projected row, with its types and its <code>null</code> values.</li>
-<li><b>UNION.</b> It stacks the results; <code>UNION</code> drops duplicates and <code>UNION ALL</code> keeps them. Column names come from the left side, and the final <code>ORDER BY</code>/<code>LIMIT</code> apply to the whole result.</li>
-<li><b>ORDER BY.</b> It sorts after projection. It can use an alias or the position of a result column; in a union, only result columns or positions. Without <code>ORDER BY</code> there is no guaranteed order. <code>null</code> values go first in <code>ASC</code> and last in <code>DESC</code> unless <code>NULLS FIRST/LAST</code> says otherwise, and that instruction wins even when the key is <code>DESC</code>.</li>
+<li><b>UNION, INTERSECT and EXCEPT.</b> They combine two already projected results. <code>UNION</code> stacks them; <code>INTERSECT</code> keeps the rows present on both sides; <code>EXCEPT</code> keeps the left rows that are not on the right. Without <code>ALL</code> every row appears once; with <code>ALL</code> the repetitions count (<code>INTERSECT ALL</code>: the minimum; <code>EXCEPT ALL</code>: left minus right). Rows are compared whole, with <code>null = null</code> and the same number/numeric-text equivalence as <code>=</code>. <code>INTERSECT</code> binds tighter than <code>UNION</code> and <code>EXCEPT</code>, which associate from the left. Column names come from the left side, and the final <code>ORDER BY</code>/<code>LIMIT</code> apply to the whole result.</li>
+<li><b>ORDER BY.</b> It sorts after projection. It can use an alias or the position of a result column; in a set operation, only result columns or positions. Without <code>ORDER BY</code> there is no guaranteed order. <code>null</code> values go first in <code>ASC</code> and last in <code>DESC</code> unless <code>NULLS FIRST/LAST</code> says otherwise, and that instruction wins even when the key is <code>DESC</code>.</li>
 <li><b>LIMIT / OFFSET.</b> It cuts at the end. <code>LIMIT n</code> leaves <code>n</code> rows; <code>LIMIT n OFFSET m</code> skips <code>m</code> and leaves <code>n</code>; <code>LIMIT n, m</code> is <code>LIMIT m OFFSET n</code>. A limit of 0 returns no rows and a skip beyond the result returns an empty list.</li>
 </ul>
 
@@ -2912,6 +2967,7 @@ hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
 <dt>ID field</dt><dd>Auto-numbered field that identifies each row. It is not edited by hand and is not reused when rows are deleted.</dd>
 <dt>Foreign key</dt><dd>A field pointing to the ID field of another table (or the same one). It expresses relationships and generates cross queries.</dd>
 <dt>Query</dt><dd>A named, saved SQL statement. It returns a result table and is read-only.</dd>
+<dt>Set operation</dt><dd>A combination of two whole results with <code>UNION</code> (stacks), <code>INTERSECT</code> (keeps the common rows) or <code>EXCEPT</code> (keeps the left rows that are not on the right). With <code>ALL</code> the repetitions count.</dd>
 <dt>View</dt><dd>A query that another query reads as if it were a table. It is materialised before being read.</dd>
 <dt>Folder</dt><dd>A group of queries and scripts, with up to two levels (folder and subfolder). Table folders have a single level.</dd>
 <dt>Script</dt><dd>Named JavaScript code. It reads tables, queries and other scripts and returns rows.</dd>

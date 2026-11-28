@@ -4410,6 +4410,10 @@
         "sqlPlanner.scanSubquery": "Scan “{alias}” (subquery of the FROM)",
         "sqlPlanner.sortKeys": "Sort by {count} key(s)",
         "sqlPlanner.subqueryColumn": "(subquery)",
+        "sqlPlanner.except": "EXCEPT of both results",
+        "sqlPlanner.exceptAll": "EXCEPT ALL of both results",
+        "sqlPlanner.intersect": "INTERSECT of both results",
+        "sqlPlanner.intersectAll": "INTERSECT ALL of both results",
         "sqlPlanner.union": "UNION of both results",
         "sqlPlanner.unionAll": "UNION ALL of both results",
         "sqlRename.andMore": "{visibles} and {remaining} more",
@@ -4449,9 +4453,9 @@
         "sqlValidator.subqueryOneColumnHint": "Write one expression in the SELECT of the subquery, or pick one of its columns.",
         "sqlValidator.tableNotFoundNoTables": "Table “{tableName}” does not exist in the project, which has no tables yet.",
         "sqlValidator.tableNotFoundWithList": "Table “{tableName}” does not exist in the project. Available tables: {tables}.",
-        "sqlValidator.unionColumnCount": "The two sides of the UNION return a different number of columns: {left} and {right}.",
+        "sqlValidator.unionColumnCount": "The two sides of the {operator} return a different number of columns: {left} and {right}.",
         "sqlValidator.unionColumnCountHint": "Give both SELECTs the same number of columns, in the same order.",
-        "sqlValidator.unionOrderBy": "In a UNION, ORDER BY can only name a column of the result.",
+        "sqlValidator.unionOrderBy": "With {operator}, ORDER BY can only name a column of the result.",
         "sqlValidator.unionOrderByHint": "Use the name of an output column (with AS) or its position: ORDER BY 2.",
         "sqlValidator.unsupportedExpression": "Unsupported expression: “{type}”.",
         "sqlValidator.usageHint": "Usage: {doc}.",
@@ -5628,6 +5632,10 @@
         "sqlPlanner.scanSubquery": "Escaneo «{alias}» (subconsulta del FROM)",
         "sqlPlanner.sortKeys": "Orden por {count} clave(s)",
         "sqlPlanner.subqueryColumn": "(subconsulta)",
+        "sqlPlanner.except": "EXCEPT de ambos resultados",
+        "sqlPlanner.exceptAll": "EXCEPT ALL de ambos resultados",
+        "sqlPlanner.intersect": "INTERSECT de ambos resultados",
+        "sqlPlanner.intersectAll": "INTERSECT ALL de ambos resultados",
         "sqlPlanner.union": "UNION de ambos resultados",
         "sqlPlanner.unionAll": "UNION ALL de ambos resultados",
         "sqlRename.andMore": "{visibles} y {remaining} más",
@@ -5667,9 +5675,9 @@
         "sqlValidator.subqueryOneColumnHint": "Escribe una única expresión en el SELECT de la subconsulta, o elige una de sus columnas.",
         "sqlValidator.tableNotFoundNoTables": "La tabla «{tableName}» no existe en el proyecto, que todavía no tiene tablas.",
         "sqlValidator.tableNotFoundWithList": "La tabla «{tableName}» no existe en el proyecto. Tablas disponibles: {tables}.",
-        "sqlValidator.unionColumnCount": "Los dos lados del UNION devuelven distinto número de columnas: {left} y {right}.",
+        "sqlValidator.unionColumnCount": "Los dos lados del {operator} devuelven distinto número de columnas: {left} y {right}.",
         "sqlValidator.unionColumnCountHint": "Da a los dos SELECT el mismo número de columnas, en el mismo orden.",
-        "sqlValidator.unionOrderBy": "En un UNION, ORDER BY solo puede nombrar una columna del resultado.",
+        "sqlValidator.unionOrderBy": "Con {operator}, ORDER BY solo puede nombrar una columna del resultado.",
         "sqlValidator.unionOrderByHint": "Usa el nombre de una columna de salida (con AS) o su posición: ORDER BY 2.",
         "sqlValidator.unsupportedExpression": "Expresión no soportada: «{type}».",
         "sqlValidator.usageHint": "Uso: {doc}.",
@@ -10220,9 +10228,11 @@
 
     /* --- 5.2 Lexer ------------------------------------------------------- */
 
-    /** Reserved words of the dialect (compared in upper case). */
+    /** Reserved words of the dialect (compared in upper case).
+     *  INTERSECT and EXCEPT are reserved because they separate full queries,
+     *  just like UNION: they cannot be used as bare names (write [intersect]). */
     const SQL_KEYWORDS = [
-      "SELECT", "DISTINCT", "UNION", "FROM", "AS", "INNER", "LEFT", "RIGHT", "OUTER", "JOIN", "ON",
+      "SELECT", "DISTINCT", "UNION", "INTERSECT", "EXCEPT", "FROM", "AS", "INNER", "LEFT", "RIGHT", "OUTER", "JOIN", "ON",
       "WHERE", "GROUP", "BY", "HAVING", "ORDER", "ASC", "DESC", "NULLS", "FIRST",
       "LAST", "LIMIT", "OFFSET", "AND", "OR", "NOT", "NULL", "TRUE", "FALSE",
       "IS", "IN", "BETWEEN", "LIKE", "ESCAPE", "EXISTS", "ANY", "SOME", "ALL",
@@ -10472,9 +10482,9 @@
     /** Rewrites in the SQL the references to a column or a table that has
      *  been renamed, so the queries of the project keep working. */
     const SqlRename = {
-      /** Words that close the table block of the FROM/JOIN. UNION closes it
-       *  too: the SELECT that follows brings its own FROM. */
-      SOURCE_END_KEYWORDS: ["ON", "WHERE", "GROUP", "HAVING", "ORDER", "LIMIT", "OFFSET", "UNION"],
+      /** Words that close the table block of the FROM/JOIN. UNION, INTERSECT
+       *  and EXCEPT close it too: the SELECT that follows brings its own FROM. */
+      SOURCE_END_KEYWORDS: ["ON", "WHERE", "GROUP", "HAVING", "ORDER", "LIMIT", "OFFSET", "UNION", "INTERSECT", "EXCEPT"],
 
       /** Parses the SQL and works out what each identifier is: table name
        *  positions, identifiers of the FROM/JOIN block, declared aliases (of
@@ -10842,18 +10852,17 @@
         return ast;
       }
 
-      /** Parses a SELECT or the SELECTs joined by UNION [ALL], plus the
-       *  ORDER BY and LIMIT of the whole result. */
+      /** Parses a SELECT or a chain of set operations (UNION, INTERSECT and
+       *  EXCEPT, each with an optional ALL/DISTINCT quantifier), plus the
+       *  ORDER BY and LIMIT of the whole result.
+       *
+       *  Set operators bind by precedence, as in the SQL standard: INTERSECT
+       *  binds tighter than UNION and EXCEPT, and UNION and EXCEPT share one
+       *  level and associate from the left. Thus
+       *      A UNION B INTERSECT C EXCEPT D
+       *  is read as (A UNION (B INTERSECT C)) EXCEPT D. */
       parseQuery() {
-        let query = this.parseSelect();
-        while (this.matchKeyword("UNION")) {
-          const all = this.matchKeyword("ALL") !== null;
-          if (!all) {
-            this.matchKeyword("DISTINCT");
-          }
-          const right = this.parseSelect();
-          query = { type: "union", all, left: query, right, orderBy: [], limit: null, offset: null };
-        }
+        let query = this.parseUnionExceptChain();
         const orderBy = [];
         if (this.matchKeyword("ORDER")) {
           this.expectKeyword("BY");
@@ -10873,12 +10882,74 @@
             }
           }
         }
-        // In a union they order and cut the combined result; in a single
-        // SELECT, that same result.
+        // In a set operation they order and cut the combined result; in a
+        // single SELECT, that same result.
         query.orderBy = orderBy;
         query.limit = limit;
         query.offset = offset;
         return query;
+      }
+
+      /** UNION and EXCEPT chain: both have the same precedence and associate
+       *  from the left. Every operand is an INTERSECT chain, which binds
+       *  tighter, so the parser builds the tree the standard prescribes. */
+      parseUnionExceptChain() {
+        let query = this.parseIntersectChain();
+        while (true) {
+          const operator = this.parseSetOperator(["UNION", "EXCEPT"]);
+          if (!operator) {
+            return query;
+          }
+          const right = this.parseIntersectChain();
+          query = SqlParser.setOperationNode(operator, query, right);
+        }
+      }
+
+      /** INTERSECT chain: the tightest-binding set operator, also left
+       *  associative. Its operands are plain SELECT blocks. */
+      parseIntersectChain() {
+        let query = this.parseSelect();
+        while (true) {
+          const operator = this.parseSetOperator(["INTERSECT"]);
+          if (!operator) {
+            return query;
+          }
+          const right = this.parseSelect();
+          query = SqlParser.setOperationNode(operator, query, right);
+        }
+      }
+
+      /** Reads one set operator (UNION, INTERSECT or EXCEPT) and its optional
+       *  ALL/DISTINCT quantifier. It returns null without consuming anything
+       *  when the next token is not one of `operators`. The node is always of
+       *  type "setop": `operator` ("union", "intersect" or "except") chooses
+       *  the semantics and `all` keeps or removes the repeated rows. */
+      parseSetOperator(operators) {
+        const token = this.peek();
+        if (token.type !== "keyword" || !operators.includes(token.value)) {
+          return null;
+        }
+        this.next();
+        const all = this.matchKeyword("ALL") !== null;
+        if (!all) {
+          this.matchKeyword("DISTINCT");
+        }
+        return { name: token.value.toLowerCase(), all };
+      }
+
+      /** AST node shared by every set operation. ORDER BY and LIMIT are
+       *  filled in by parseQuery once the whole chain has been read. */
+      static setOperationNode(operator, left, right) {
+        return {
+          type: "setop",
+          operator: operator.name,
+          all: operator.all,
+          left,
+          right,
+          orderBy: [],
+          limit: null,
+          offset: null,
+        };
       }
 
       /** One SELECT block: everything up to HAVING (ORDER BY and LIMIT belong
@@ -12090,21 +12161,23 @@
         return SqlValidator.validateQuery(ast, project, state, []);
       },
 
-      /** Validates a SELECT or a UNION of SELECTs. `outerSources` are the
-       *  sources of the enclosing queries, so a correlated subquery can point
-       *  at them. */
+      /** Validates a SELECT or a set operation (UNION, INTERSECT or EXCEPT).
+       *  `outerSources` are the sources of the enclosing queries, so a
+       *  correlated subquery can point at them. */
       validateQuery(ast, project, state, outerSources) {
-        if (ast.type !== "union") {
+        if (ast.type !== "setop") {
           return SqlValidator.validateSelect(ast, project, state, outerSources);
         }
-        return SqlValidator.validateUnion(ast, project, state, outerSources);
+        return SqlValidator.validateSetOperation(ast, project, state, outerSources);
       },
 
-      /** Validates a UNION [ALL]: both sides are full queries and must return
-       *  the same number of columns. The notes each side needs to be planned
-       *  are kept in the node (left.resolved, right.resolved), together with
-       *  the output columns, which its ORDER BY can name. */
-      validateUnion(ast, project, state, outerSources) {
+      /** Validates a set operation (UNION, INTERSECT or EXCEPT, with or without
+       *  ALL): both sides are full queries and must return the same number of
+       *  columns. The notes each side needs to be planned are kept in the node
+       *  (left.resolved, right.resolved), together with the output columns,
+       *  which its ORDER BY can name. The operator only changes the rows the
+       *  executor returns, never the shape of the result. */
+      validateSetOperation(ast, project, state, outerSources) {
         const ejecucion = state || SqlViews.newState();
         const izquierda = SqlValidator.validateQuery(ast.left, project, ejecucion, outerSources);
         const derecha = SqlValidator.validateQuery(ast.right, project, ejecucion, outerSources);
@@ -12112,24 +12185,28 @@
         ast.right.resolved = derecha;
         const columnasIzquierda = SqlValidator.outputColumnCount(ast.left, izquierda.sources);
         const columnasDerecha = SqlValidator.outputColumnCount(ast.right, derecha.sources);
+        // The message names the operator that failed (UNION, INTERSECT…), so
+        // the user knows which of the chained operations is wrong.
+        const operador = ast.operator.toUpperCase();
         if (columnasIzquierda !== columnasDerecha) {
           throw new SqlValidationError(
-            I18n.t("sqlValidator.unionColumnCount", { left: columnasIzquierda, right: columnasDerecha }),
+            I18n.t("sqlValidator.unionColumnCount", { operator: operador, left: columnasIzquierda, right: columnasDerecha }),
             { hint: I18n.t("sqlValidator.unionColumnCountHint") },
           );
         }
         ast.columnCount = columnasIzquierda;
-        ast.columnLabels = ast.left.type === "union"
+        ast.columnLabels = ast.left.type === "setop"
           ? ast.left.columnLabels
           : SqlPlanner.buildProjectItems(ast.left, izquierda).map((item) => item.label);
-        SqlValidator.validateUnionOrder(ast);
+        SqlValidator.validateSetOperationOrder(ast);
         const outerRefs = new Set([...izquierda.outerRefs, ...derecha.outerRefs]);
         return { sources: [], outer: outerSources || [], hasAggregates: false, outerRefs };
       },
 
-      /** ORDER BY of a union: it can only point at the columns of the result,
-       *  by their position or by their name. */
-      validateUnionOrder(ast) {
+      /** ORDER BY of a set operation: it can only point at the columns of the
+       *  result, by their position or by their name. The names come from the
+       *  left side (the standard rule, shared by UNION, INTERSECT and EXCEPT). */
+      validateSetOperationOrder(ast) {
         ast.orderBy.forEach((item) => {
           const expr = item.expr;
           if (expr.type === "literal" && Number.isInteger(expr.value)) {
@@ -12150,7 +12227,7 @@
             return;
           }
           throw new SqlValidationError(
-            I18n.t("sqlValidator.unionOrderBy"),
+            I18n.t("sqlValidator.unionOrderBy", { operator: ast.operator.toUpperCase() }),
             { hint: I18n.t("sqlValidator.unionOrderByHint") },
           );
         });
@@ -12302,8 +12379,9 @@
       },
 
       /** Direct subexpressions of a node (for generic walks). The AST of a
-       *  subquery (a whole SELECT) and a union are not expressions: they are
-       *  left out so walks do not reach into another query. */
+       *  subquery (a whole SELECT) and of a set operation (UNION, INTERSECT or
+       *  EXCEPT) are not expressions: they are left out so walks do not reach
+       *  into another query. */
       childExpressions(expr) {
         const children = [];
         // CASE keeps its branches in { when, then } objects: walk them by hand
@@ -12323,7 +12401,7 @@
           return children;
         }
         const isExpression = (value) => value && typeof value === "object"
-          && typeof value.type === "string" && value.type !== "select" && value.type !== "union";
+          && typeof value.type === "string" && value.type !== "select" && value.type !== "setop";
         Object.values(expr).forEach((value) => {
           if (Array.isArray(value)) {
             value.forEach((item) => {
@@ -12530,9 +12608,10 @@
 
       /** Number of columns of the result: each asterisk counts the fields of
        *  the sources it refers to (all of them, or the one of the `alias.*`).
-       *  A union returns the columns of its sides (already checked to match). */
+       *  A set operation (UNION, INTERSECT, EXCEPT) returns the columns of its
+       *  sides, which the validator has already checked to match. */
       outputColumnCount(ast, sources) {
-        if (ast.type === "union") {
+        if (ast.type === "setop") {
           return ast.columnCount;
         }
         let total = 0;
@@ -12882,8 +12961,8 @@
 
       /** Returns { root, columns } from the validated AST. */
       build(ast, resolved) {
-        if (ast.type === "union") {
-          return SqlPlanner.buildUnion(ast);
+        if (ast.type === "setop") {
+          return SqlPlanner.buildSetOperation(ast);
         }
         SqlPlanner.prepareSubqueries(ast);
         const fromSource = resolved.sources[0];
@@ -12952,18 +13031,20 @@
         return { root: SqlPlanner.withLimit(op, ast), columns: items.map((item) => item.label) };
       },
 
-      /** Plan of a UNION [ALL]: both sides run and their rows are concatenated
-       *  (plain UNION drops the repeated ones). ORDER BY and LIMIT apply to
-       *  the combined result and can only name its columns. */
-      buildUnion(ast) {
+      /** Plan of a set operation (UNION, INTERSECT or EXCEPT, with or without
+       *  ALL): both sides run and the executor combines their rows according
+       *  to `operator` and `all`. ORDER BY and LIMIT apply to the combined
+       *  result and can only name its columns. */
+      buildSetOperation(ast) {
         const izquierda = SqlPlanner.build(ast.left, ast.left.resolved);
         const derecha = SqlPlanner.build(ast.right, ast.right.resolved);
         let op = {
-          op: "union",
+          op: "setop",
+          operator: ast.operator,
+          all: ast.all,
           left: izquierda.root,
           right: derecha.root,
-          all: ast.all,
-          label: I18n.t(ast.all ? "sqlPlanner.unionAll" : "sqlPlanner.union"),
+          label: SqlPlanner.setOperationLabel(ast),
         };
         if (ast.orderBy.length > 0) {
           const items = izquierda.columns.map((label) => ({ label }));
@@ -12971,6 +13052,18 @@
           op = { op: "sort", input: op, keys, label: I18n.t("sqlPlanner.sortKeys", { count: keys.length }) };
         }
         return { root: SqlPlanner.withLimit(op, ast), columns: izquierda.columns };
+      },
+
+      /** Label of the step shown in the plan: the operator and, when it is
+       *  written, ALL. The i18n key pairs keep the text translated as a whole. */
+      setOperationLabel(ast) {
+        const labels = {
+          union: ["sqlPlanner.union", "sqlPlanner.unionAll"],
+          intersect: ["sqlPlanner.intersect", "sqlPlanner.intersectAll"],
+          except: ["sqlPlanner.except", "sqlPlanner.exceptAll"],
+        };
+        const pair = labels[ast.operator] || labels.union;
+        return I18n.t(ast.all ? pair[1] : pair[0]);
       },
 
       /** LIMIT/OFFSET step of the query, or the same plan when it has none. */
@@ -13210,8 +13303,8 @@
             return SqlExecutor.evalProject(op, steps, outer);
           case "distinct":
             return SqlExecutor.evalDistinct(op, steps, outer);
-          case "union":
-            return SqlExecutor.evalUnion(op, steps, outer);
+          case "setop":
+            return SqlExecutor.evalSetOperation(op, steps, outer);
           case "sort":
             return SqlExecutor.evalSort(op, steps, outer);
           case "limit":
@@ -13484,15 +13577,99 @@
         });
       },
 
-      /** Runs both sides and concatenates their rows; UNION (not ALL) also
-       *  drops the repeated ones, comparing the whole row of values. */
-      evalUnion(op, steps, outer) {
+      /** Runs both sides and combines their rows according to the set
+       *  operator:
+       *  · UNION [ALL]: concatenation; plain UNION drops the repeated rows.
+       *  · INTERSECT [ALL]: rows of the left that also appear on the right;
+       *    plain INTERSECT returns each one once and INTERSECT ALL returns it
+       *    min(count on the left, count on the right) times.
+       *  · EXCEPT [ALL]: rows of the left that do not appear on the right;
+       *    plain EXCEPT returns each one once and EXCEPT ALL returns it
+       *    max(0, count on the left - count on the right) times.
+       *  Rows are compared by value with the same rules as = (keyOf), but
+       *  null is equal to null here: a set operation works with whole rows,
+       *  not with the three-valued logic of comparisons. The order is the one
+       *  of the left side; UNION ALL then adds the right rows. */
+      evalSetOperation(op, steps, outer) {
         const izquierda = SqlExecutor.evalOp(op.left, steps, outer);
         const derecha = SqlExecutor.evalOp(op.right, steps, outer);
         const startedAt = performance.now();
-        const todas = izquierda.concat(derecha);
-        const output = op.all ? todas : SqlExecutor.dropRepeated(todas);
+        let output;
+        if (op.operator === "intersect") {
+          output = SqlExecutor.intersectRows(izquierda, derecha, op.all);
+        } else if (op.operator === "except") {
+          output = SqlExecutor.exceptRows(izquierda, derecha, op.all);
+        } else {
+          // UNION (and, defensively, any other operator) stacks both sides.
+          const todas = izquierda.concat(derecha);
+          output = op.all ? todas : SqlExecutor.dropRepeated(todas);
+        }
         SqlExecutor.recordStep(steps, op.label, output.length, startedAt);
+        return output;
+      },
+
+      /** Number of times each whole row appears, with the key that DISTINCT,
+       *  UNION, GROUP BY and hash joins already use. */
+      rowCounts(items) {
+        const counts = new Map();
+        items.forEach((item) => {
+          const key = SqlExecutor.keyOf(item.values);
+          counts.set(key, (counts.get(key) || 0) + 1);
+        });
+        return counts;
+      },
+
+      /** INTERSECT [ALL]. Without ALL each common row appears once; with ALL
+       *  it appears min(left count, right count) times. The left order is
+       *  kept, which is also the order the standard leaves unspecified. */
+      intersectRows(izquierda, derecha, all) {
+        const rightCounts = SqlExecutor.rowCounts(derecha);
+        const seen = new Set();
+        const output = [];
+        izquierda.forEach((item) => {
+          const key = SqlExecutor.keyOf(item.values);
+          const remaining = rightCounts.get(key) || 0;
+          if (remaining === 0) {
+            return;
+          }
+          if (all) {
+            // Every emitted left row consumes one occurrence from the right:
+            // that is exactly the multiset intersection.
+            rightCounts.set(key, remaining - 1);
+            output.push(item);
+            return;
+          }
+          if (!seen.has(key)) {
+            seen.add(key);
+            output.push(item);
+          }
+        });
+        return output;
+      },
+
+      /** EXCEPT [ALL]. Without ALL each left row appears once when no equal
+       *  row is on the right; with ALL every right occurrence cancels one left
+       *  occurrence, so each row appears max(0, left - right) times. */
+      exceptRows(izquierda, derecha, all) {
+        const rightCounts = SqlExecutor.rowCounts(derecha);
+        const seen = new Set();
+        const output = [];
+        izquierda.forEach((item) => {
+          const key = SqlExecutor.keyOf(item.values);
+          const remaining = rightCounts.get(key) || 0;
+          if (all) {
+            if (remaining > 0) {
+              rightCounts.set(key, remaining - 1);
+              return;
+            }
+            output.push(item);
+            return;
+          }
+          if (remaining === 0 && !seen.has(key)) {
+            seen.add(key);
+            output.push(item);
+          }
+        });
         return output;
       },
 
@@ -29657,6 +29834,134 @@
       assertEqual(SqlRename.queriesUsingTable(project, "departments"), ["combined"], "the tables of the second SELECT are found");
     });
 
+    /* --- Set operations: INTERSECT and EXCEPT (with their ALL variants) --- */
+
+    SelfTests.add("When_Intersect_Expect_CommonRowsOnce", () => {
+      const result = SqlEngine.runSafe(
+        "SELECT department FROM employees INTERSECT SELECT name FROM departments",
+        buildSqlTestProject(),
+      );
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(result.result.columns, ["department"], "the columns of the left SELECT");
+      assertEqual(result.result.rows.map((row) => row[0]), ["Sales", "IT"], "the rows of the left that also appear on the right, once each");
+      assert(
+        result.result.steps.some((step) => step.label.includes("INTERSECT")),
+        "the plan shows the intersection: " + JSON.stringify(result.result.steps.map((s) => s.label)),
+      );
+    });
+
+    SelfTests.add("When_IntersectAll_Expect_MinMultiplicity", () => {
+      const result = SqlEngine.runSafe(
+        "SELECT department FROM employees INTERSECT ALL SELECT department FROM employees",
+        buildSqlTestProject(),
+      );
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(result.result.rows.map((row) => row[0]), ["Sales", "IT", "Sales", null], "each row min(left, right) times, in left order");
+      assert(
+        result.result.steps.some((step) => step.label.includes("INTERSECT ALL")),
+        "the plan says ALL: " + JSON.stringify(result.result.steps.map((s) => s.label)),
+      );
+
+      const distinct = SqlEngine.runSafe(
+        "SELECT department FROM employees INTERSECT DISTINCT SELECT department FROM employees",
+        buildSqlTestProject(),
+      );
+      assert(distinct.ok, "INTERSECT DISTINCT runs: " + (distinct.error && distinct.error.message));
+      assertEqual(distinct.result.rows.map((row) => row[0]), ["Sales", "IT", null], "DISTINCT is the same as the default");
+    });
+
+    SelfTests.add("When_Except_Expect_LeftRowsNotOnRight", () => {
+      const result = SqlEngine.runSafe(
+        "SELECT department FROM employees EXCEPT SELECT name FROM departments",
+        buildSqlTestProject(),
+      );
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(result.result.rows, [[null]], "only the left row that has no equal on the right (NULL included)");
+      assert(
+        result.result.steps.some((step) => step.label.includes("EXCEPT")),
+        "the plan shows the difference: " + JSON.stringify(result.result.steps.map((s) => s.label)),
+      );
+    });
+
+    SelfTests.add("When_ExceptAll_Expect_MultiplicitySubtracted", () => {
+      const result = SqlEngine.runSafe(
+        "SELECT department FROM employees EXCEPT ALL SELECT name FROM departments",
+        buildSqlTestProject(),
+      );
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(result.result.rows.map((row) => row[0]), ["Sales", null], "left count minus right count: Sales twice minus once");
+      assert(
+        result.result.steps.some((step) => step.label.includes("EXCEPT ALL")),
+        "the plan says ALL: " + JSON.stringify(result.result.steps.map((s) => s.label)),
+      );
+    });
+
+    SelfTests.add("When_SetOperationPrecedence_Expect_IntersectBeforeExcept", () => {
+      const result = SqlEngine.runSafe(
+        "SELECT department AS v FROM employees EXCEPT SELECT name FROM departments INTERSECT SELECT name FROM employees ORDER BY v",
+        buildSqlTestProject(),
+      );
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(
+        result.result.rows.map((row) => row[0]),
+        [null, "IT", "Sales"],
+        "INTERSECT binds tighter: A EXCEPT (B INTERSECT C), not (A EXCEPT B) INTERSECT C",
+      );
+    });
+
+    SelfTests.add("When_SetOperationSidesDifferentColumns_Expect_ErrorNamingOperator", () => {
+      const intersect = SqlEngine.runSafe(
+        "SELECT name, age FROM employees INTERSECT SELECT name FROM departments",
+        buildSqlTestProject(),
+      );
+      assert(!intersect.ok, "INTERSECT rejects sides with a different number of columns");
+      assert(intersect.error.message.includes("INTERSECT"), "the error names INTERSECT: " + intersect.error.message);
+
+      const except = SqlEngine.runSafe(
+        "SELECT name, age FROM employees EXCEPT SELECT name FROM departments",
+        buildSqlTestProject(),
+      );
+      assert(!except.ok, "EXCEPT rejects sides with a different number of columns");
+      assert(except.error.message.includes("EXCEPT"), "the error names EXCEPT: " + except.error.message);
+    });
+
+    SelfTests.add("When_SetOperationOrderByNotInResult_Expect_Error", () => {
+      const result = SqlEngine.runSafe(
+        "SELECT name FROM employees EXCEPT SELECT name FROM departments ORDER BY age",
+        buildSqlTestProject(),
+      );
+      assert(!result.ok, "ORDER BY can only name a column of the set result");
+      assert(result.error.message.includes("ORDER BY"), "the error explains it: " + result.error.message);
+      assert(result.error.message.includes("EXCEPT"), "and names the operator: " + result.error.message);
+    });
+
+    SelfTests.add("When_SetOperationInDerivedTableAndView_Expect_Works", () => {
+      const derived = SqlEngine.runSafe(
+        "SELECT COUNT(*) AS n FROM (SELECT department FROM employees EXCEPT SELECT name FROM departments) AS t",
+        buildSqlTestProject(),
+      );
+      assert(derived.ok, "a set operation works as a derived table: " + (derived.error && derived.error.message));
+      assertEqual(derived.result.rows, [[1]], "the NULL department survives the difference");
+
+      const project = buildSqlTestProject();
+      project.queries = [{
+        name: "only_employees",
+        sql: "SELECT department FROM employees EXCEPT SELECT name FROM departments",
+      }];
+      const view = SqlEngine.runSafe("SELECT COUNT(*) AS n FROM only_employees", project);
+      assert(view.ok, "and as a query read as a table: " + (view.error && view.error.message));
+      assertEqual(view.result.rows, [[1]], "a set operation also works as a view");
+    });
+
+    SelfTests.add("When_SetOperationSecondSelect_Expect_TablesFoundForRenaming", () => {
+      const project = buildSqlTestProject();
+      project.queries = [{
+        name: "difference",
+        sql: "SELECT name FROM employees EXCEPT SELECT name FROM departments",
+      }];
+      assertEqual(SqlRename.queriesUsingTable(project, "departments"), ["difference"], "the tables after EXCEPT are found for renaming");
+    });
+
     SelfTests.add("When_DivisionByZero_Expect_Null", () => {
       const result = SqlEngine.runSafe("SELECT name, age / 0 AS r FROM employees LIMIT 1", buildSqlTestProject());
       assert(result.ok, "valid query: " + (result.error && result.error.message));
@@ -31449,6 +31754,32 @@
       assert(
         document.getElementById("query-plan").textContent.includes("UNION"),
         "the plan shows the union: " + document.getElementById("query-plan").textContent,
+      );
+      restoreMiniProject(antes);
+      UiQueries.refreshEditor();
+    });
+
+    SelfTests.add("When_ExecuteIntersectQuery_Expect_CommonRowsAndPlan", () => {
+      const antes = {
+        project: Utils.cloneJson(Store.project),
+        dirty: Store.dirty,
+        view: Ui.state.view,
+        table: Ui.state.activeTable,
+        query: Ui.state.activeQuery,
+      };
+      Store.replaceProject(buildConvertProject([
+        { name: "common_codes", description: "", sql: "SELECT code FROM classrooms INTERSECT SELECT code FROM classrooms" },
+      ]));
+      UiQueries.select("common_codes");
+      UiQueries.execute();
+      const cabeceras = Array.from(document.querySelectorAll("#query-result thead th")).map((th) => th.textContent);
+      assertEqual(cabeceras, ["code"], "the columns of the intersection");
+      const filas = Array.from(document.querySelectorAll("#query-result tbody tr"));
+      assertEqual(filas.length, 2, "both codes, once each");
+      assertEqual(document.getElementById("query-error").hidden, true, "without errors on screen");
+      assert(
+        document.getElementById("query-plan").textContent.includes("INTERSECT"),
+        "the plan shows the intersection: " + document.getElementById("query-plan").textContent,
       );
       restoreMiniProject(antes);
       UiQueries.refreshEditor();
