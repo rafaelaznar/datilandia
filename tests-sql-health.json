@@ -1,21 +1,33 @@
 {
   "format": "datilandia",
-  "version": 1,
+  "version": 2,
   "name": "SQL tests · Health and hospitals (20 tables, 246 queries, 35 scripts)",
   "folders": [
     "A · Basics and aggregation",
     "B · Joins",
+    "Queries and analysis",
     "C · Related queries",
-    "D · Integrity",
-    "E · Views",
     "F · Subqueries",
     "G · Unions",
-    "H · Scripts as tables",
-    "I · Parameters",
     "J · PIVOT",
     "K · CASE and IF",
-    "L · Functions in SELECT and PIVOT"
+    "L · Functions in SELECT and PIVOT",
+    "Integrity and views",
+    "D · Integrity",
+    "E · Views",
+    "H · Scripts as tables",
+    "I · Parameters"
   ],
+  "folderParents": {
+    "C · Related queries": "Queries and analysis",
+    "F · Subqueries": "Queries and analysis",
+    "G · Unions": "Queries and analysis",
+    "J · PIVOT": "Queries and analysis",
+    "K · CASE and IF": "Queries and analysis",
+    "L · Functions in SELECT and PIVOT": "Queries and analysis",
+    "D · Integrity": "Integrity and views",
+    "E · Views": "Integrity and views"
+  },
   "tableFolders": [
     "Hospital",
     "Catalogues",

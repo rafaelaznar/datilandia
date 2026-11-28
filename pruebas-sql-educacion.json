@@ -1,21 +1,33 @@
 {
   "format": "datilandia",
-  "version": 1,
+  "version": 2,
   "name": "Pruebas SQL · Educación (8 tablas, 190 consultas, 32 scripts)",
   "folders": [
     "A · Básicas y agregados",
     "B · Uniones (join)",
+    "Consultas y análisis",
     "C · Consultas relacionadas",
-    "D · Integridad",
-    "E · Vistas",
     "F · Subconsultas",
     "G · Uniones",
-    "H · Scripts como tablas",
-    "I · Parámetros",
     "J · PIVOT",
     "K · CASE e IF",
-    "L · Funciones en SELECT y PIVOT"
+    "L · Funciones en SELECT y PIVOT",
+    "Integridad y vistas",
+    "D · Integridad",
+    "E · Vistas",
+    "H · Scripts como tablas",
+    "I · Parámetros"
   ],
+  "folderParents": {
+    "C · Consultas relacionadas": "Consultas y análisis",
+    "F · Subconsultas": "Consultas y análisis",
+    "G · Uniones": "Consultas y análisis",
+    "J · PIVOT": "Consultas y análisis",
+    "K · CASE e IF": "Consultas y análisis",
+    "L · Funciones en SELECT y PIVOT": "Consultas y análisis",
+    "D · Integridad": "Integridad y vistas",
+    "E · Vistas": "Integridad y vistas"
+  },
   "tableFolders": [
     "Estructura",
     "Personas",

@@ -1300,9 +1300,11 @@ SELECT d.nombre AS diagnostico, d.gravedad, COUNT(t.id_tratamiento) AS tratamien
 
 {{query:B45 · Diagnósticos graves con tratamientos}}
 
-### C · Consultas relacionadas
+### Consultas y análisis
 
-#### C01 · Historial de un paciente
+#### C · Consultas relacionadas
+
+##### C01 · Historial de un paciente
 
 Reúne ingresos, citas y visitas de un paciente con conteos distintos.
 
@@ -1314,7 +1316,7 @@ SELECT p.apellidos AS paciente, COUNT(DISTINCT i.id_ingreso) AS ingresos, COUNT(
 
 {{query:C01 · Historial de un paciente}}
 
-#### C02 · Visitas con dos o más diagnósticos
+##### C02 · Visitas con dos o más diagnósticos
 
 GROUP BY sobre la relación N:M con HAVING.
 
@@ -1326,7 +1328,7 @@ SELECT v.id_visita, v.motivo, COUNT(vd.id_diagnostico) AS diagnosticos FROM visi
 
 {{query:C02 · Visitas con dos o más diagnósticos}}
 
-#### C03 · Diagnósticos más frecuentes
+##### C03 · Diagnósticos más frecuentes
 
 Cuenta apariciones en la tabla puente.
 
@@ -1338,7 +1340,7 @@ SELECT d.nombre AS diagnostico, COUNT(*) AS veces FROM visita_diagnosticos AS vd
 
 {{query:C03 · Diagnósticos más frecuentes}}
 
-#### C04 · Tratamientos con más de dos medicamentos
+##### C04 · Tratamientos con más de dos medicamentos
 
 HAVING sobre la N:M de prescripciones.
 
@@ -1350,7 +1352,7 @@ SELECT t.id_tratamiento, COUNT(pr.id_medicamento) AS medicamentos FROM tratamien
 
 {{query:C04 · Tratamientos con más de dos medicamentos}}
 
-#### C05 · Medicamentos más prescritos
+##### C05 · Medicamentos más prescritos
 
 Ranking desde la tabla puente.
 
@@ -1362,7 +1364,7 @@ SELECT med.nombre AS medicamento, COUNT(*) AS prescripciones FROM prescripciones
 
 {{query:C05 · Medicamentos más prescritos}}
 
-#### C06 · Pacientes con más facturas
+##### C06 · Pacientes con más facturas
 
 JOIN y ORDER BY de un agregado con LIMIT.
 
@@ -1374,7 +1376,7 @@ SELECT p.apellidos AS paciente, COUNT(f.id_factura) AS facturas, SUM(f.importe) 
 
 {{query:C06 · Pacientes con más facturas}}
 
-#### C07 · Pacientes que nunca han tenido cita
+##### C07 · Pacientes que nunca han tenido cita
 
 LEFT JOIN y comprobación de null.
 
@@ -1386,7 +1388,7 @@ SELECT p.apellidos AS paciente FROM pacientes AS p LEFT JOIN citas AS c ON c.id_
 
 {{query:C07 · Pacientes que nunca han tenido cita}}
 
-#### C08 · Médicos sin ninguna cita
+##### C08 · Médicos sin ninguna cita
 
 Los contactados que no aparecen en la agenda.
 
@@ -1398,7 +1400,7 @@ SELECT m.apellidos AS medico FROM medicos AS m LEFT JOIN citas AS c ON c.id_medi
 
 {{query:C08 · Médicos sin ninguna cita}}
 
-#### C09 · Habitaciones sin ingresos
+##### C09 · Habitaciones sin ingresos
 
 LEFT JOIN desde habitaciones.
 
@@ -1410,7 +1412,7 @@ SELECT ha.codigo, ha.tipo FROM habitaciones AS ha LEFT JOIN ingresos AS i ON i.i
 
 {{query:C09 · Habitaciones sin ingresos}}
 
-#### C10 · Nadie tiene dos seguros (rowCount)
+##### C10 · Nadie tiene dos seguros (rowCount)
 
 Comprobación de integridad: el resultado debe estar vacío.
 
@@ -1422,7 +1424,7 @@ SELECT id_paciente, COUNT(DISTINCT id_seguro) AS seguros FROM pacientes WHERE id
 
 {{query:C10 · Nadie tiene dos seguros (rowCount)}}
 
-#### C11 · Pacientes sin analíticas
+##### C11 · Pacientes sin analíticas
 
 LEFT JOIN sobre laboratorio.
 
@@ -1434,7 +1436,7 @@ SELECT p.apellidos AS paciente FROM pacientes AS p LEFT JOIN analiticas AS a ON 
 
 {{query:C11 · Pacientes sin analíticas}}
 
-#### C12 · Visitas de un paciente sin importar el orden
+##### C12 · Visitas de un paciente sin importar el orden
 
 Assert con ignoreOrder: se compara el conjunto.
 
@@ -1446,7 +1448,7 @@ SELECT v.motivo FROM visitas AS v WHERE v.id_paciente = 5
 
 {{query:C12 · Visitas de un paciente sin importar el orden}}
 
-#### C13 · Especialidad con más ingresos
+##### C13 · Especialidad con más ingresos
 
 Cadena ingreso → médico → especialidad.
 
@@ -1458,7 +1460,7 @@ SELECT e.nombre AS especialidad, COUNT(*) AS ingresos FROM ingresos AS i INNER J
 
 {{query:C13 · Especialidad con más ingresos}}
 
-#### C14 · Medicamentos con más alergias
+##### C14 · Medicamentos con más alergias
 
 Tabla puente alergias-medicamento.
 
@@ -1470,7 +1472,7 @@ SELECT med.nombre AS medicamento, COUNT(*) AS alergias FROM alergias AS al INNER
 
 {{query:C14 · Medicamentos con más alergias}}
 
-#### C15 · Diagnósticos sin tratamientos
+##### C15 · Diagnósticos sin tratamientos
 
 LEFT JOIN desde el catálogo.
 
@@ -1482,7 +1484,7 @@ SELECT d.nombre AS diagnostico FROM diagnosticos AS d LEFT JOIN tratamientos AS 
 
 {{query:C15 · Diagnósticos sin tratamientos}}
 
-#### C16 · Médicos con más intervenciones
+##### C16 · Médicos con más intervenciones
 
 Ranking de cirujanos.
 
@@ -1494,7 +1496,7 @@ SELECT m.apellidos AS medico, COUNT(*) AS intervenciones, SUM(iv.coste) AS coste
 
 {{query:C16 · Médicos con más intervenciones}}
 
-#### C17 · Tratamientos sin prescripciones
+##### C17 · Tratamientos sin prescripciones
 
 LEFT JOIN sobre la N:M.
 
@@ -1506,7 +1508,7 @@ SELECT t.id_tratamiento FROM tratamientos AS t LEFT JOIN prescripciones AS pr ON
 
 {{query:C17 · Tratamientos sin prescripciones}}
 
-#### C18 · Prescripciones de un tratamiento
+##### C18 · Prescripciones de un tratamiento
 
 Filtro concreto sobre la tabla puente.
 
@@ -1518,7 +1520,7 @@ SELECT med.nombre AS medicamento, pr.dosis, pr.duracion_dias FROM prescripciones
 
 {{query:C18 · Prescripciones de un tratamiento}}
 
-#### C19 · Seguros con sus pacientes
+##### C19 · Seguros con sus pacientes
 
 LEFT JOIN para incluir seguros sin pacientes.
 
@@ -1530,7 +1532,7 @@ SELECT s.nombre AS seguro, COUNT(p.id_paciente) AS pacientes FROM seguros AS s L
 
 {{query:C19 · Seguros con sus pacientes}}
 
-#### C20 · Supervisores de enfermería por servicio
+##### C20 · Supervisores de enfermería por servicio
 
 Filtro booleano y join.
 
@@ -1542,7 +1544,7 @@ SELECT s.nombre AS servicio, COUNT(*) AS supervisores FROM enfermeros AS en INNE
 
 {{query:C20 · Supervisores de enfermería por servicio}}
 
-#### C21 · Pacientes con más de cinco visitas
+##### C21 · Pacientes con más de cinco visitas
 
 Conteo sobre visitas con HAVING.
 
@@ -1554,7 +1556,7 @@ SELECT p.apellidos AS paciente, COUNT(*) AS visitas FROM visitas AS v INNER JOIN
 
 {{query:C21 · Pacientes con más de cinco visitas}}
 
-#### C22 · Hospitales con más ingresos
+##### C22 · Hospitales con más ingresos
 
 Cadena hospital → habitación → ingreso.
 
@@ -1566,7 +1568,7 @@ SELECT h.nombre AS hospital, COUNT(*) AS ingresos FROM ingresos AS i INNER JOIN 
 
 {{query:C22 · Hospitales con más ingresos}}
 
-#### C23 · Especialidades con más médicos
+##### C23 · Especialidades con más médicos
 
 Ranking de dotación.
 
@@ -1578,7 +1580,7 @@ SELECT e.nombre AS especialidad, COUNT(*) AS medicos FROM medicos AS m INNER JOI
 
 {{query:C23 · Especialidades con más médicos}}
 
-#### C24 · Facturas que superan el 75% de cobertura
+##### C24 · Facturas que superan el 75% de cobertura
 
 Compara importe con un cálculo sobre el seguro.
 
@@ -1590,7 +1592,7 @@ SELECT f.id_factura, f.importe, s.cobertura_porcentaje FROM facturas AS f INNER 
 
 {{query:C24 · Facturas que superan el 75% de cobertura}}
 
-#### C25 · Citas de un día concreto
+##### C25 · Citas de un día concreto
 
 Filtro exacto de fecha con join (fecha existente en los datos).
 
@@ -1602,7 +1604,7 @@ SELECT c.hora, p.apellidos AS paciente, m.apellidos AS medico, c.estado FROM cit
 
 {{query:C25 · Citas de un día concreto}}
 
-#### C26 · Intervenciones sin ingreso asociado
+##### C26 · Intervenciones sin ingreso asociado
 
 Filtro IS NULL en la clave ajena.
 
@@ -1614,7 +1616,7 @@ SELECT iv.nombre, iv.fecha, iv.coste FROM intervenciones AS iv WHERE iv.id_ingre
 
 {{query:C26 · Intervenciones sin ingreso asociado}}
 
-#### C27 · Pacientes alérgicos a un medicamento que toman
+##### C27 · Pacientes alérgicos a un medicamento que toman
 
 Cruza alergias y prescripciones del mismo paciente.
 
@@ -1626,7 +1628,7 @@ SELECT DISTINCT p.apellidos AS paciente, med.nombre AS medicamento FROM alergias
 
 {{query:C27 · Pacientes alérgicos a un medicamento que toman}}
 
-#### C28 · Ingresos por especialidad del médico
+##### C28 · Ingresos por especialidad del médico
 
 Agrupa por la especialidad del responsable.
 
@@ -1638,7 +1640,7 @@ SELECT e.nombre AS especialidad, COUNT(*) AS ingresos, ROUND(AVG(i.coste_dia), 0
 
 {{query:C28 · Ingresos por especialidad del médico}}
 
-#### C29 · Facturación por tipo de seguro
+##### C29 · Facturación por tipo de seguro
 
 SUM y COUNT agrupados por el tipo.
 
@@ -1650,7 +1652,7 @@ SELECT s.tipo, COUNT(f.id_factura) AS facturas, SUM(f.importe) AS total FROM fac
 
 {{query:C29 · Facturación por tipo de seguro}}
 
-#### C30 · Diagnóstico principal más frecuente por gravedad
+##### C30 · Diagnóstico principal más frecuente por gravedad
 
 Filtro de principal y GROUP BY de gravedad.
 
@@ -1662,7 +1664,7 @@ SELECT d.gravedad, d.nombre AS diagnostico, COUNT(*) AS veces FROM visita_diagno
 
 {{query:C30 · Diagnóstico principal más frecuente por gravedad}}
 
-#### C31 · Pacientes con más de un diagnóstico distinto
+##### C31 · Pacientes con más de un diagnóstico distinto
 
 COUNT DISTINCT sobre la N:M.
 
@@ -1674,7 +1676,7 @@ SELECT p.apellidos AS paciente, COUNT(DISTINCT d.id_diagnostico) AS diagnosticos
 
 {{query:C31 · Pacientes con más de un diagnóstico distinto}}
 
-#### C32 · Hospitales con analíticas anormales
+##### C32 · Hospitales con analíticas anormales
 
 Cadena hospital → servicio → médico → analítica.
 
@@ -1686,7 +1688,7 @@ SELECT h.nombre AS hospital, COUNT(*) AS anormales FROM analiticas AS a INNER JO
 
 {{query:C32 · Hospitales con analíticas anormales}}
 
-#### C33 · Media de coste por tipo de visita
+##### C33 · Media de coste por tipo de visita
 
 Agrupa visitas con/sin seguimiento.
 
@@ -1698,7 +1700,7 @@ SELECT requiere_seguimiento, COUNT(*) AS visitas, ROUND(AVG(coste), 2) AS coste_
 
 {{query:C33 · Media de coste por tipo de visita}}
 
-#### C34 · Stock total por vía de administración
+##### C34 · Stock total por vía de administración
 
 SUM y COUNT agrupados.
 
@@ -1710,7 +1712,7 @@ SELECT via, COUNT(*) AS medicamentos, SUM(stock) AS stock_total FROM medicamento
 
 {{query:C34 · Stock total por vía de administración}}
 
-#### C35 · Ranking de pacientes por gasto en tratamientos
+##### C35 · Ranking de pacientes por gasto en tratamientos
 
 SUM agrupado con HAVING y LIMIT.
 
@@ -1722,541 +1724,9 @@ SELECT p.apellidos AS paciente, SUM(t.coste) AS gasto FROM tratamientos AS t INN
 
 {{query:C35 · Ranking de pacientes por gasto en tratamientos}}
 
-### D · Integridad
+#### F · Subconsultas
 
-#### D01 · Ingresos sin paciente
-
-Clave ajena rota: no encuentra la fila de pacientes.
-
-Palabras clave: `salud`, `integridad`, `ingresos`, `pacientes`, `join`, `null`
-
-```sql
-SELECT i.id_ingreso, i.id_paciente FROM ingresos AS i LEFT JOIN pacientes AS p ON p.id_paciente = i.id_paciente WHERE p.id_paciente IS NULL ORDER BY i.id_ingreso
-```
-
-{{query:D01 · Ingresos sin paciente}}
-
-#### D02 · Ingresos sin médico
-
-La clave del médico no encuentra fila.
-
-Palabras clave: `salud`, `integridad`, `ingresos`, `medicos`, `join`, `null`
-
-```sql
-SELECT i.id_ingreso, i.id_medico FROM ingresos AS i LEFT JOIN medicos AS m ON m.id_medico = i.id_medico WHERE m.id_medico IS NULL ORDER BY i.id_ingreso
-```
-
-{{query:D02 · Ingresos sin médico}}
-
-#### D03 · Citas sin paciente
-
-Referencia rota en la agenda.
-
-Palabras clave: `salud`, `integridad`, `citas`, `pacientes`, `join`, `null`
-
-```sql
-SELECT c.id_cita, c.id_paciente FROM citas AS c LEFT JOIN pacientes AS p ON p.id_paciente = c.id_paciente WHERE p.id_paciente IS NULL ORDER BY c.id_cita
-```
-
-{{query:D03 · Citas sin paciente}}
-
-#### D04 · Citas sin médico
-
-Referencia rota al facultativo.
-
-Palabras clave: `salud`, `integridad`, `citas`, `medicos`, `join`, `null`
-
-```sql
-SELECT c.id_cita, c.id_medico FROM citas AS c LEFT JOIN medicos AS m ON m.id_medico = c.id_medico WHERE m.id_medico IS NULL ORDER BY c.id_cita
-```
-
-{{query:D04 · Citas sin médico}}
-
-#### D05 · Pacientes con seguro inexistente
-
-La clave apunta a un seguro que no existe.
-
-Palabras clave: `salud`, `integridad`, `pacientes`, `seguros`, `join`, `null`
-
-```sql
-SELECT p.id_paciente, p.id_seguro FROM pacientes AS p LEFT JOIN seguros AS s ON s.id_seguro = p.id_seguro WHERE p.id_seguro IS NOT NULL AND s.id_seguro IS NULL ORDER BY p.id_paciente
-```
-
-{{query:D05 · Pacientes con seguro inexistente}}
-
-#### D06 · Prescripciones sin medicamento
-
-Línea de prescripción huérfana.
-
-Palabras clave: `salud`, `integridad`, `prescripciones`, `medicamentos`, `join`, `null`
-
-```sql
-SELECT pr.id_prescripcion, pr.id_medicamento FROM prescripciones AS pr LEFT JOIN medicamentos AS med ON med.id_medicamento = pr.id_medicamento WHERE med.id_medicamento IS NULL ORDER BY pr.id_prescripcion
-```
-
-{{query:D06 · Prescripciones sin medicamento}}
-
-#### D07 · Tratamientos sin paciente
-
-Referencia rota al paciente.
-
-Palabras clave: `salud`, `integridad`, `tratamientos`, `pacientes`, `join`, `null`
-
-```sql
-SELECT t.id_tratamiento, t.id_paciente FROM tratamientos AS t LEFT JOIN pacientes AS p ON p.id_paciente = t.id_paciente WHERE p.id_paciente IS NULL ORDER BY t.id_tratamiento
-```
-
-{{query:D07 · Tratamientos sin paciente}}
-
-#### D08 · Visitas espontáneas sin cita
-
-No es un error: son visitas que no vienen de la agenda.
-
-Palabras clave: `salud`, `integridad`, `visitas`, `null`
-
-```sql
-SELECT v.id_visita, v.fecha, v.motivo FROM visitas AS v WHERE v.id_cita IS NULL ORDER BY v.id_visita
-```
-
-{{query:D08 · Visitas espontáneas sin cita}}
-
-#### D09 · Pacientes sin seguro
-
-Dato opcional que falta.
-
-Palabras clave: `salud`, `integridad`, `pacientes`, `null`
-
-```sql
-SELECT id_paciente, nombre, apellidos FROM pacientes WHERE id_seguro IS NULL ORDER BY id_paciente
-```
-
-{{query:D09 · Pacientes sin seguro}}
-
-#### D10 · Diagnósticos sin especialidad
-
-Catálogo incompleto.
-
-Palabras clave: `salud`, `integridad`, `diagnosticos`, `especialidades`, `join`, `null`
-
-```sql
-SELECT d.id_diagnostico, d.nombre FROM diagnosticos AS d LEFT JOIN especialidades AS e ON e.id_especialidad = d.id_especialidad WHERE e.id_especialidad IS NULL ORDER BY d.id_diagnostico
-```
-
-{{query:D10 · Diagnósticos sin especialidad}}
-
-#### D11 · Facturas pagadas sin método de pago
-
-Incoherencia: cobrada pero sin forma de pago.
-
-Palabras clave: `salud`, `integridad`, `facturas`, `null`
-
-```sql
-SELECT id_factura, importe, pagada, metodo_pago FROM facturas WHERE pagada = true AND metodo_pago IS NULL ORDER BY id_factura
-```
-
-{{query:D11 · Facturas pagadas sin método de pago}}
-
-#### D12 · Facturas sin pagar con método de pago
-
-Incoherencia simétrica a la anterior.
-
-Palabras clave: `salud`, `integridad`, `facturas`, `null`
-
-```sql
-SELECT id_factura, importe, pagada, metodo_pago FROM facturas WHERE pagada = false AND metodo_pago IS NOT NULL ORDER BY id_factura
-```
-
-{{query:D12 · Facturas sin pagar con método de pago}}
-
-#### D13 · Relaciones visita-diagnóstico huérfanas
-
-La tabla puente cita una visita que no existe.
-
-Palabras clave: `salud`, `integridad`, `visita_diagnosticos`, `visitas`, `join`, `null`
-
-```sql
-SELECT vd.id_vd, vd.id_visita FROM visita_diagnosticos AS vd LEFT JOIN visitas AS v ON v.id_visita = vd.id_visita WHERE v.id_visita IS NULL ORDER BY vd.id_vd
-```
-
-{{query:D13 · Relaciones visita-diagnóstico huérfanas}}
-
-#### D14 · Habitaciones sin camas
-
-Habitación dada de alta con aforo cero.
-
-Palabras clave: `salud`, `integridad`, `habitaciones`
-
-```sql
-SELECT id_habitacion, codigo, tipo, num_camas FROM habitaciones WHERE num_camas <= 0 ORDER BY codigo
-```
-
-{{query:D14 · Habitaciones sin camas}}
-
-#### D15 · Citas atendidas sin visita registrada
-
-El estado dice atendida pero no hay visita.
-
-Palabras clave: `salud`, `integridad`, `citas`, `visitas`, `join`, `null`
-
-```sql
-SELECT c.id_cita, c.fecha FROM citas AS c LEFT JOIN visitas AS v ON v.id_cita = c.id_cita WHERE c.estado = 'Atendida' AND v.id_visita IS NULL ORDER BY c.id_cita
-```
-
-{{query:D15 · Citas atendidas sin visita registrada}}
-
-#### D16 · Diagnósticos secundarios marcados como principales
-
-Solo puede haber un principal por visita.
-
-Palabras clave: `salud`, `integridad`, `visita_diagnosticos`, `agrupacion`, `having`, `agregado`
-
-```sql
-SELECT vd.id_visita, COUNT(*) AS principales FROM visita_diagnosticos AS vd WHERE vd.es_principal = true GROUP BY vd.id_visita HAVING COUNT(*) > 1 ORDER BY vd.id_visita
-```
-
-{{query:D16 · Diagnósticos secundarios marcados como principales}}
-
-#### D17 · Intervenciones sin ingreso previo
-
-Operadas sin constar estancia.
-
-Palabras clave: `salud`, `integridad`, `intervenciones`, `null`
-
-```sql
-SELECT id_intervencion, nombre, fecha FROM intervenciones WHERE id_ingreso IS NULL ORDER BY id_intervencion
-```
-
-{{query:D17 · Intervenciones sin ingreso previo}}
-
-#### D18 · Costes de tratamiento nulos o negativos
-
-Valores fuera de rango.
-
-Palabras clave: `salud`, `integridad`, `tratamientos`, `null`
-
-```sql
-SELECT id_tratamiento, coste FROM tratamientos WHERE coste IS NULL OR coste < 0 ORDER BY id_tratamiento
-```
-
-{{query:D18 · Costes de tratamiento nulos o negativos}}
-
-#### D19 · Duración de intervención fuera de rango
-
-Más de cinco horas es sospechoso.
-
-Palabras clave: `salud`, `integridad`, `intervenciones`
-
-```sql
-SELECT id_intervencion, nombre, duracion_min FROM intervenciones WHERE duracion_min > 300 ORDER BY duracion_min DESC
-```
-
-{{query:D19 · Duración de intervención fuera de rango}}
-
-#### D20 · Prescripciones con dosis sospechosa
-
-Frecuencia y duración fuera de los rangos razonables.
-
-Palabras clave: `salud`, `integridad`, `prescripciones`
-
-```sql
-SELECT id_prescripcion, dosis, frecuencia_horas, duracion_dias FROM prescripciones WHERE frecuencia_horas <= 0 OR duracion_dias > 90 ORDER BY id_prescripcion
-```
-
-{{query:D20 · Prescripciones con dosis sospechosa}}
-
-### E · Vistas
-
-#### E01 · Vista sencilla: SELECT * de otra consulta
-
-El resultado de A03 se lee como tabla: los 3 hospitales grandes con sus tres columnas (nombre, num_camas, nivel).
-
-Palabras clave: `salud`, `vistas`, `todas-las-columnas`
-
-```sql
-SELECT * FROM [A03 · Hospitales grandes (>= 800 camas)] ORDER BY num_camas DESC, nombre
-```
-
-{{query:E01 · Vista sencilla: SELECT * de otra consulta}}
-
-#### E02 · Aritmética sobre columnas de una vista
-
-num_camas sigue siendo un número después de pasar por la vista A03: se puede dividir entre 100 y calcular el resto.
-
-Palabras clave: `salud`, `vistas`
-
-```sql
-SELECT nombre AS hospital, num_camas, num_camas / 100 AS centenas, num_camas % 100 AS resto FROM [A03 · Hospitales grandes (>= 800 camas)] ORDER BY num_camas DESC, nombre
-```
-
-{{query:E02 · Aritmética sobre columnas de una vista}}
-
-#### E03 · WHERE y DISTINCT sobre una vista
-
-Filtra la vista A03 por num_camas >= 900 y deja los niveles distintos: los tres hospitales grandes son de nivel 4.
-
-Palabras clave: `salud`, `vistas`, `distinct`
-
-```sql
-SELECT DISTINCT nivel FROM [A03 · Hospitales grandes (>= 800 camas)] WHERE num_camas >= 900 ORDER BY nivel
-```
-
-{{query:E03 · WHERE y DISTINCT sobre una vista}}
-
-#### E04 · Agregados sobre una vista
-
-Cinco agregados en una fila sobre el resultado de A03: 3 hospitales, 3450 camas, de 900 a 1350 y media 1150.
-
-Palabras clave: `salud`, `vistas`, `agregado`
-
-```sql
-SELECT COUNT(*) AS hospitales, SUM(num_camas) AS camas, MIN(num_camas) AS minima, MAX(num_camas) AS maxima, ROUND(AVG(num_camas), 2) AS media FROM [A03 · Hospitales grandes (>= 800 camas)]
-```
-
-{{query:E04 · Agregados sobre una vista}}
-
-#### E05 · Niveles con dos o más hospitales grandes
-
-Agrupa la vista A03 por nivel y se queda con los niveles con dos o más hospitales: solo el nivel 4, con tres.
-
-Palabras clave: `salud`, `vistas`, `agrupacion`, `having`, `agregado`
-
-```sql
-SELECT nivel, COUNT(*) AS hospitales, SUM(num_camas) AS camas FROM [A03 · Hospitales grandes (>= 800 camas)] GROUP BY nivel HAVING COUNT(*) >= 2 ORDER BY nivel
-```
-
-{{query:E05 · Niveles con dos o más hospitales grandes}}
-
-#### E06 · Vista unida a una tabla base (INNER JOIN)
-
-La vista B07 unida a la tabla especialidades por el nombre: las 5 especialidades con tres o más médicos, con su área y si requieren UCI.
-
-Palabras clave: `salud`, `vistas`, `especialidades`, `join`
-
-```sql
-SELECT b.especialidad, b.medicos, e.area, e.requiere_uci FROM [B07 · Especialidades con al menos tres médicos] AS b INNER JOIN especialidades AS e ON e.nombre = b.especialidad ORDER BY b.medicos DESC, b.especialidad
-```
-
-{{query:E06 · Vista unida a una tabla base (INNER JOIN)}}
-
-#### E07 · Dos vistas unidas por especialidad
-
-Las vistas C13 y C23 unidas por especialidad: las 5 especialidades del top de ingresos que además aparecen en el ranking de médicos.
-
-Palabras clave: `salud`, `vistas`, `join`
-
-```sql
-SELECT c.especialidad, c.ingresos, m.medicos FROM [C13 · Especialidad con más ingresos] AS c INNER JOIN [C23 · Especialidades con más médicos] AS m ON m.especialidad = c.especialidad ORDER BY c.ingresos DESC, c.especialidad
-```
-
-{{query:E07 · Dos vistas unidas por especialidad}}
-
-#### E08 · Tabla LEFT JOIN vista con IS NULL
-
-LEFT JOIN de la tabla hospitales contra la vista B30 más IS NULL: el único hospital sin habitaciones, el Hospital San José.
-
-Palabras clave: `salud`, `vistas`, `hospitales`, `join`, `null`
-
-```sql
-SELECT h.nombre AS hospital FROM hospitales AS h LEFT JOIN [B30 · Camas por hospital (solo con habitaciones)] AS b ON b.hospital = h.nombre WHERE b.camas IS NULL ORDER BY h.nombre
-```
-
-{{query:E08 · Tabla LEFT JOIN vista con IS NULL}}
-
-#### E09 · Vista de vista (dos niveles de consulta)
-
-Lee la vista E05, que a su vez lee la vista A03: tres niveles de consulta encadenados y una sola fila (nivel 4, 3450 camas).
-
-Palabras clave: `salud`, `vistas`
-
-```sql
-SELECT nivel, hospitales, camas FROM [E05 · Niveles con dos o más hospitales grandes] WHERE camas >= 2000 ORDER BY camas DESC
-```
-
-{{query:E09 · Vista de vista (dos niveles de consulta)}}
-
-#### E10 · La misma vista dos veces (auto-unión)
-
-La vista C05 aparece dos veces con alias distintos y se une consigo misma por número de prescripciones: las 7 parejas de medicamentos empatados.
-
-Palabras clave: `salud`, `vistas`, `join`
-
-```sql
-SELECT a.medicamento AS uno, b.medicamento AS otro, a.prescripciones FROM [C05 · Medicamentos más prescritos] AS a INNER JOIN [C05 · Medicamentos más prescritos] AS b ON b.prescripciones = a.prescripciones AND b.medicamento > a.medicamento ORDER BY a.prescripciones DESC, a.medicamento, b.medicamento
-```
-
-{{query:E10 · La misma vista dos veces (auto-unión)}}
-
-#### E11 · Join implícito por comas con una vista
-
-Producto cartesiano de la vista C19 con la tabla seguros, filtrado por cobertura >= 80: los 2 seguros con la cobertura más alta.
-
-Palabras clave: `salud`, `vistas`
-
-```sql
-SELECT s.nombre AS seguro, s.cobertura_porcentaje, c.pacientes FROM [C19 · Seguros con sus pacientes] AS c, seguros AS s WHERE s.nombre = c.seguro AND s.cobertura_porcentaje >= 80 ORDER BY c.pacientes DESC, s.nombre
-```
-
-{{query:E11 · Join implícito por comas con una vista}}
-
-#### E12 · ORDER BY por alias y LIMIT sobre una vista
-
-Ordena por el alias cobertura y recorta a 3 filas la vista C19: los tres seguros con más pacientes.
-
-Palabras clave: `salud`, `vistas`
-
-```sql
-SELECT seguro AS cobertura, pacientes FROM [C19 · Seguros con sus pacientes] ORDER BY pacientes DESC, seguro LIMIT 3
-```
-
-{{query:E12 · ORDER BY por alias y LIMIT sobre una vista}}
-
-#### E13 · Booleano a través de una vista
-
-El booleano es_anormal viaja intacto desde la tabla analiticas hasta la vista B44: solo los tipos Orina y Sangre lo activan.
-
-Palabras clave: `salud`, `vistas`
-
-```sql
-SELECT tipo, es_anormal, analiticas FROM [B44 · Analíticas por tipo y resultado] WHERE es_anormal = true ORDER BY tipo
-```
-
-{{query:E13 · Booleano a través de una vista}}
-
-#### E14 · Nulos a través de una vista (COALESCE)
-
-El teléfono ausente de «Andes Salud» sigue siendo nulo tras leer la vista A27, y COALESCE lo sustituye por «sin teléfono».
-
-Palabras clave: `salud`, `vistas`
-
-```sql
-SELECT nombre AS seguro, COALESCE(telefono, 'sin teléfono') AS contacto FROM [A27 · Teléfono de seguro normalizado] ORDER BY nombre
-```
-
-{{query:E14 · Nulos a través de una vista (COALESCE)}}
-
-#### E15 · Agregados sobre una vista ya agregada
-
-Resume la vista ya agregada B08 (una fila por seguro): 6 seguros, 35 pacientes y entre 2 y 9 por seguro.
-
-Palabras clave: `salud`, `vistas`, `agregado`
-
-```sql
-SELECT COUNT(*) AS seguros, SUM(pacientes) AS pacientes, MIN(pacientes) AS minimo, MAX(pacientes) AS maximo FROM [B08 · Pacientes por seguro]
-```
-
-{{query:E15 · Agregados sobre una vista ya agregada}}
-
-#### E16 · Vista que lee una consulta con LIMIT
-
-La vista C05 lleva LIMIT 10: al leerla como tabla llegan solo esas 10 filas (72 prescripciones en total).
-
-Palabras clave: `salud`, `vistas`, `agregado`
-
-```sql
-SELECT COUNT(*) AS medicamentos, SUM(prescripciones) AS prescripciones FROM [C05 · Medicamentos más prescritos]
-```
-
-{{query:E16 · Vista que lee una consulta con LIMIT}}
-
-#### E17 · Vista de un resultado vacío
-
-La vista C10 no devuelve filas: leerla como tabla da una tabla vacía, y COUNT(*) devuelve 0 en lugar de un error.
-
-Palabras clave: `salud`, `vistas`, `agregado`
-
-```sql
-SELECT COUNT(*) AS filas FROM [C10 · Nadie tiene dos seguros (rowCount)]
-```
-
-{{query:E17 · Vista de un resultado vacío}}
-
-#### E18 · LIMIT y OFFSET sobre una vista
-
-LIMIT 3 OFFSET 2 sobre las 8 filas de la vista A41: los diagnósticos cuarto, quinto y sexto por longitud del nombre.
-
-Palabras clave: `salud`, `vistas`
-
-```sql
-SELECT codigo, nombre, letras FROM [A41 · Nombres de diagnóstico más largos] ORDER BY letras DESC, codigo LIMIT 3 OFFSET 2
-```
-
-{{query:E18 · LIMIT y OFFSET sobre una vista}}
-
-#### E19 · Filtro con LIKE sobre una vista
-
-LIKE sobre una columna de la vista A37: los 2 medicamentos con stock bajo cuyo nombre empieza por A.
-
-Palabras clave: `salud`, `vistas`, `like`
-
-```sql
-SELECT nombre, stock, precio FROM [A37 · Medicamentos con stock bajo] WHERE nombre LIKE 'A%' ORDER BY nombre
-```
-
-{{query:E19 · Filtro con LIKE sobre una vista}}
-
-#### E20 · Vista de una vista que une dos vistas
-
-Lee la vista E07 (que une C13 y C23) y se queda con las especialidades con tres médicos o más: 4 filas.
-
-Palabras clave: `salud`, `vistas`
-
-```sql
-SELECT especialidad, ingresos, medicos FROM [E07 · Dos vistas unidas por especialidad] WHERE medicos >= 3 ORDER BY medicos DESC, especialidad
-```
-
-{{query:E20 · Vista de una vista que une dos vistas}}
-
-#### E21 · LEFT JOIN entre dos vistas
-
-C13 LEFT JOIN C23: las 5 especialidades del top de ingresos con el número de médicos de cada una, de menos a más.
-
-Palabras clave: `salud`, `vistas`, `join`
-
-```sql
-SELECT c.especialidad, c.ingresos, m.medicos FROM [C13 · Especialidad con más ingresos] AS c LEFT JOIN [C23 · Especialidades con más médicos] AS m ON m.especialidad = c.especialidad ORDER BY m.medicos ASC NULLS FIRST, c.especialidad
-```
-
-{{query:E21 · LEFT JOIN entre dos vistas}}
-
-#### E22 · Proyección con alias y asterisco sobre una vista
-
-El asterisco del alias (v.*) sobre la vista A37: los 6 medicamentos con stock bajo, de menor a mayor stock.
-
-Palabras clave: `salud`, `vistas`
-
-```sql
-SELECT v.* FROM [A37 · Medicamentos con stock bajo] AS v ORDER BY v.stock
-```
-
-{{query:E22 · Proyección con alias y asterisco sobre una vista}}
-
-#### E23 · Vista que lee una consulta con varias tablas
-
-La vista B10 une cuatro tablas por dentro (ingresos, pacientes, habitaciones y médicos): al leerla como tabla llegan sus 25 filas.
-
-Palabras clave: `salud`, `vistas`, `agregado`
-
-```sql
-SELECT COUNT(*) AS filas FROM [B10 · Ingresos con paciente, habitación y médico]
-```
-
-{{query:E23 · Vista que lee una consulta con varias tablas}}
-
-#### E24 · Agrupar por un booleano de una vista
-
-GROUP BY sobre el booleano requiere_seguimiento que llega de la vista C33: las visitas con y sin seguimiento.
-
-Palabras clave: `salud`, `vistas`, `agrupacion`, `agregado`
-
-```sql
-SELECT requiere_seguimiento, COUNT(*) AS tramos, SUM(visitas) AS visitas FROM [C33 · Media de coste por tipo de visita] GROUP BY requiere_seguimiento ORDER BY requiere_seguimiento
-```
-
-{{query:E24 · Agrupar por un booleano de una vista}}
-
-### F · Subconsultas
-
-#### F01 · Seguros de los pacientes de Madrid (IN con subconsulta)
+##### F01 · Seguros de los pacientes de Madrid (IN con subconsulta)
 
 IN con subconsulta: los seguros cuyo identificador usa algún paciente de Madrid.
 
@@ -2268,7 +1738,7 @@ SELECT id_seguro, nombre FROM seguros WHERE id_seguro IN (SELECT id_seguro FROM 
 
 {{query:F01 · Seguros de los pacientes de Madrid (IN con subconsulta)}}
 
-#### F02 · Medicamentos sin ninguna prescripción (NOT IN con subconsulta)
+##### F02 · Medicamentos sin ninguna prescripción (NOT IN con subconsulta)
 
 NOT IN con subconsulta: los medicamentos que no usa ninguna prescripción.
 
@@ -2280,7 +1750,7 @@ SELECT id_medicamento, nombre FROM medicamentos WHERE id_medicamento NOT IN (SEL
 
 {{query:F02 · Medicamentos sin ninguna prescripción (NOT IN con subconsulta)}}
 
-#### F03 · Especialidades sin ningún diagnóstico (NOT IN con subconsulta)
+##### F03 · Especialidades sin ningún diagnóstico (NOT IN con subconsulta)
 
 Las especialidades a las que no está ligado ningún diagnóstico.
 
@@ -2292,7 +1762,7 @@ SELECT id_especialidad, nombre FROM especialidades WHERE id_especialidad NOT IN 
 
 {{query:F03 · Especialidades sin ningún diagnóstico (NOT IN con subconsulta)}}
 
-#### F04 · Hospitales con una habitación UCI (EXISTS)
+##### F04 · Hospitales con una habitación UCI (EXISTS)
 
 EXISTS con subconsulta correlacionada: se comprueba otra vez para cada hospital.
 
@@ -2304,7 +1774,7 @@ SELECT h.id_hospital, h.nombre FROM hospitales AS h WHERE EXISTS (SELECT 1 FROM 
 
 {{query:F04 · Hospitales con una habitación UCI (EXISTS)}}
 
-#### F05 · Hospitales sin ninguna habitación UCI (NOT EXISTS)
+##### F05 · Hospitales sin ninguna habitación UCI (NOT EXISTS)
 
 La otra cara del ejemplo anterior: NOT EXISTS se queda con los hospitales sin coincidencia.
 
@@ -2316,7 +1786,7 @@ SELECT h.id_hospital, h.nombre FROM hospitales AS h WHERE NOT EXISTS (SELECT 1 F
 
 {{query:F05 · Hospitales sin ninguna habitación UCI (NOT EXISTS)}}
 
-#### F06 · Pacientes con una intervención de riesgo alto (EXISTS correlacionada)
+##### F06 · Pacientes con una intervención de riesgo alto (EXISTS correlacionada)
 
 La subconsulta apunta al paciente de fuera (p.id_paciente): una EXISTS correlacionada.
 
@@ -2328,7 +1798,7 @@ SELECT p.id_paciente, p.apellidos FROM pacientes AS p WHERE EXISTS (SELECT 1 FRO
 
 {{query:F06 · Pacientes con una intervención de riesgo alto (EXISTS correlacionada)}}
 
-#### F07 · Médicos de Dermatología con más experiencia que algún médico de Cardiología (> ANY)
+##### F07 · Médicos de Dermatología con más experiencia que algún médico de Cardiología (> ANY)
 
 x > ANY (…) es cierto cuando la experiencia supera al menos uno de los valores internos.
 
@@ -2340,7 +1810,7 @@ SELECT id_medico, apellidos, anios_experiencia FROM medicos WHERE id_especialida
 
 {{query:F07 · Médicos de Dermatología con más experiencia que algún médico de Cardiología (> ANY)}}
 
-#### F08 · El médico con más experiencia de cada especialidad (>= ALL correlacionada)
+##### F08 · El médico con más experiencia de cada especialidad (>= ALL correlacionada)
 
 x >= ALL (…) exige que la comparación se cumpla con todos los valores internos: solo pasa el máximo de cada especialidad.
 
@@ -2352,7 +1822,7 @@ SELECT m.id_medico, m.apellidos, m.anios_experiencia FROM medicos AS m WHERE m.a
 
 {{query:F08 · El médico con más experiencia de cada especialidad (>= ALL correlacionada)}}
 
-#### F09 · Crónicos de una ciudad con seguro privado (<> ALL)
+##### F09 · Crónicos de una ciudad con seguro privado (<> ALL)
 
 x <> ALL (…) es lo mismo que x NOT IN (…): deja los valores distintos de todos ellos.
 
@@ -2364,7 +1834,7 @@ SELECT id_paciente, apellidos FROM pacientes WHERE es_cronico = TRUE AND id_segu
 
 {{query:F09 · Crónicos de una ciudad con seguro privado (<> ALL)}}
 
-#### F10 · Hospitales universitarios
+##### F10 · Hospitales universitarios
 
 Esta consulta no es un test por sí sola: es la vista que leen las subconsultas siguientes.
 
@@ -2376,7 +1846,7 @@ SELECT id_hospital, nombre, ciudad FROM hospitales WHERE es_universitario = TRUE
 
 {{query:F10 · Hospitales universitarios}}
 
-#### F11 · Habitaciones de los hospitales universitarios leídas desde la vista (subconsulta sobre una vista)
+##### F11 · Habitaciones de los hospitales universitarios leídas desde la vista (subconsulta sobre una vista)
 
 La subconsulta lee la vista F10 como si fuera una tabla: [F10 · …] dentro del IN.
 
@@ -2388,7 +1858,7 @@ SELECT r.id_habitacion, r.codigo FROM habitaciones AS r WHERE r.id_hospital IN (
 
 {{query:F11 · Habitaciones de los hospitales universitarios leídas desde la vista (subconsulta sobre una vista)}}
 
-#### F12 · Coste medio por día de los ingresos de 700 o más (tabla derivada)
+##### F12 · Coste medio por día de los ingresos de 700 o más (tabla derivada)
 
 Una subconsulta en el FROM con alias (t) es una tabla derivada: se consulta como cualquier otra.
 
@@ -2400,7 +1870,7 @@ SELECT t.id_hospital, t.coste_medio FROM (SELECT r.id_hospital, AVG(i.coste_dia)
 
 {{query:F12 · Coste medio por día de los ingresos de 700 o más (tabla derivada)}}
 
-#### F13 · Hospitales con diez ingresos o más (tabla derivada y JOIN)
+##### F13 · Hospitales con diez ingresos o más (tabla derivada y JOIN)
 
 La tabla derivada se une a la tabla hospitales y se filtra por su columna total.
 
@@ -2412,7 +1882,7 @@ SELECT t.id_hospital, h.nombre, t.total FROM (SELECT r.id_hospital, COUNT(*) AS 
 
 {{query:F13 · Hospitales con diez ingresos o más (tabla derivada y JOIN)}}
 
-#### F14 · Visitas de cada paciente de una ciudad (subconsulta escalar en el SELECT)
+##### F14 · Visitas de cada paciente de una ciudad (subconsulta escalar en el SELECT)
 
 La subconsulta de la lista de columnas devuelve un valor por fila: las visitas de ese paciente.
 
@@ -2424,7 +1894,7 @@ SELECT p.id_paciente, p.apellidos, (SELECT COUNT(*) FROM visitas AS v WHERE v.id
 
 {{query:F14 · Visitas de cada paciente de una ciudad (subconsulta escalar en el SELECT)}}
 
-#### F15 · Ingresos más caros que la media (subconsulta escalar en el WHERE)
+##### F15 · Ingresos más caros que la media (subconsulta escalar en el WHERE)
 
 La subconsulta devuelve un solo valor (la media) con el que compara el WHERE.
 
@@ -2436,7 +1906,7 @@ SELECT id_ingreso, coste_dia FROM ingresos WHERE coste_dia > (SELECT AVG(coste_d
 
 {{query:F15 · Ingresos más caros que la media (subconsulta escalar en el WHERE)}}
 
-#### F16 · Especialidades con tres o más diagnósticos
+##### F16 · Especialidades con tres o más diagnósticos
 
 Una consulta con subconsulta también sirve de vista: esta usa una EXISTS correlacionada con HAVING.
 
@@ -2448,7 +1918,7 @@ SELECT s.id_especialidad, s.nombre FROM especialidades AS s WHERE EXISTS (SELECT
 
 {{query:F16 · Especialidades con tres o más diagnósticos}}
 
-#### F17 · La vista anterior leída como tabla
+##### F17 · La vista anterior leída como tabla
 
 F16 se lee desde el FROM como una tabla, aunque por dentro lleve una subconsulta.
 
@@ -2460,7 +1930,7 @@ SELECT id_especialidad, nombre FROM [F16 · Especialidades con tres o más diagn
 
 {{query:F17 · La vista anterior leída como tabla}}
 
-#### F18 · Médicos de las especialidades con algún diagnóstico grave (subconsultas anidadas)
+##### F18 · Médicos de las especialidades con algún diagnóstico grave (subconsultas anidadas)
 
 Una subconsulta dentro de otra: la interna elige las especialidades y la externa los médicos.
 
@@ -2472,7 +1942,7 @@ SELECT DISTINCT m.id_medico, m.apellidos FROM medicos AS m WHERE m.id_especialid
 
 {{query:F18 · Médicos de las especialidades con algún diagnóstico grave (subconsultas anidadas)}}
 
-#### F19 · Médicos de Oncología menos el más experto (NOT con ALL)
+##### F19 · Médicos de Oncología menos el más experto (NOT con ALL)
 
 NOT (… >= ALL (…)) es la negación del predicado ALL: toda la especialidad menos su médico más experto.
 
@@ -2484,7 +1954,7 @@ SELECT m.id_medico, m.apellidos, m.anios_experiencia FROM medicos AS m WHERE m.i
 
 {{query:F19 · Médicos de Oncología menos el más experto (NOT con ALL)}}
 
-#### F20 · Habitaciones de los hospitales universitarios (= ANY)
+##### F20 · Habitaciones de los hospitales universitarios (= ANY)
 
 x = ANY (…) es lo mismo que x IN (…): se incluye para completar los cuantificadores.
 
@@ -2496,7 +1966,7 @@ SELECT DISTINCT r.id_hospital FROM habitaciones AS r WHERE r.id_hospital = ANY (
 
 {{query:F20 · Habitaciones de los hospitales universitarios (= ANY)}}
 
-#### F21 · Médicos con más experiencia que algún médico de Cardiología (> SOME)
+##### F21 · Médicos con más experiencia que algún médico de Cardiología (> SOME)
 
 SOME es sinónimo de ANY: la comparación debe cumplirse al menos con un valor interno.
 
@@ -2508,9 +1978,9 @@ SELECT id_medico, apellidos FROM medicos WHERE anios_experiencia > SOME (SELECT 
 
 {{query:F21 · Médicos con más experiencia que algún médico de Cardiología (> SOME)}}
 
-### G · Uniones
+#### G · Uniones
 
-#### G01 · Nombres de hospitales y de aseguradoras, sin repetir
+##### G01 · Nombres de hospitales y de aseguradoras, sin repetir
 
 UNION de dos tablas de una columna: los nombres de los hospitales y los de las aseguradoras, cada uno una vez y ordenados por nombre.
 
@@ -2522,7 +1992,7 @@ SELECT nombre FROM hospitales UNION SELECT nombre FROM seguros ORDER BY nombre
 
 {{query:G01 · Nombres de hospitales y de aseguradoras, sin repetir}}
 
-#### G02 · El país de cada hospital, dos veces (UNION ALL)
+##### G02 · El país de cada hospital, dos veces (UNION ALL)
 
 El mismo SELECT a los dos lados de UNION ALL: las filas se ponen una debajo de otra sin quitar repetidos, así que salen 14.
 
@@ -2534,7 +2004,7 @@ SELECT pais FROM hospitales UNION ALL SELECT pais FROM hospitales ORDER BY pais
 
 {{query:G02 · El país de cada hospital, dos veces (UNION ALL)}}
 
-#### G03 · Cada país una vez (UNION)
+##### G03 · Cada país una vez (UNION)
 
 La misma unión sin ALL: UNION quita las filas repetidas, así que cada país sale una sola vez.
 
@@ -2546,7 +2016,7 @@ SELECT pais FROM hospitales UNION SELECT pais FROM hospitales ORDER BY pais
 
 {{query:G03 · Cada país una vez (UNION)}}
 
-#### G04 · Una unión leída como tabla
+##### G04 · Una unión leída como tabla
 
 La unión va en el FROM con alias (tabla derivada): se cuentan los identificadores de médico de la plantilla y de las citas, sin repetir.
 
@@ -2558,7 +2028,7 @@ SELECT COUNT(*) AS n FROM (SELECT id_medico FROM medicos UNION SELECT id_medico 
 
 {{query:G04 · Una unión leída como tabla}}
 
-#### G05 · Unión con alias, ORDER BY y LIMIT
+##### G05 · Unión con alias, ORDER BY y LIMIT
 
 Los dos lados llaman item a su columna: el ORDER BY de la unión ordena el resultado combinado por ese nombre y el LIMIT deja los 5 primeros.
 
@@ -2569,6 +2039,762 @@ SELECT nombre AS item FROM hospitales UNION SELECT nombre AS item FROM seguros O
 ```
 
 {{query:G05 · Unión con alias, ORDER BY y LIMIT}}
+
+#### J · PIVOT
+
+##### P01 · Citas por estado y tipo
+
+PIVOT con estados en filas, tipos de cita en columnas y COUNT(*), con totales.
+
+Palabras clave: `pivot`, `tabla dinámica`, `recuento`, `media`, `porcentaje`
+
+```sql
+PIVOT (SELECT estado) BY (SELECT tipo) FROM citas VALUES COUNT(*) AS citas TOTALS ROWS GRAND COLUMNS GRAND;
+```
+
+{{query:P01 · Citas por estado y tipo}}
+
+##### P02 · Facturación por método de pago y cobro
+
+Importe facturado y descuento medio por método de pago y cobro.
+
+Palabras clave: `pivot`, `tabla dinámica`, `recuento`, `media`, `porcentaje`
+
+```sql
+PIVOT (SELECT metodo_pago NULLS AS '(sin método)') BY (SELECT pagada) FROM facturas VALUES SUM(importe) AS facturado, AVG(descuento) AS descuento_medio TOTALS ROWS GRAND COLUMNS GRAND;
+```
+
+{{query:P02 · Facturación por método de pago y cobro}}
+
+##### P03 · Intervenciones por riesgo y éxito
+
+Intervenciones y coste medio por riesgo y éxito.
+
+Palabras clave: `pivot`, `tabla dinámica`, `recuento`, `media`, `porcentaje`
+
+```sql
+PIVOT (SELECT riesgo) BY (SELECT exitosa) FROM intervenciones VALUES COUNT(*) AS intervenciones, AVG(coste) AS coste_medio TOTALS ROWS GRAND COLUMNS GRAND;
+```
+
+{{query:P03 · Intervenciones por riesgo y éxito}}
+
+##### P04 · Enfermeros por turno y supervisión
+
+Enfermeros y niveles de experiencia distintos por turno y supervisión.
+
+Palabras clave: `pivot`, `tabla dinámica`, `recuento`, `media`, `porcentaje`
+
+```sql
+PIVOT (SELECT turno) BY (SELECT es_supervisor) FROM enfermeros VALUES COUNT(*) AS enfermeros, COUNT(DISTINCT anios_experiencia) AS niveles_experiencia TOTALS ROWS GRAND COLUMNS GRAND;
+```
+
+{{query:P04 · Enfermeros por turno y supervisión}}
+
+##### P05 · Diagnósticos por gravedad y cronicidad
+
+Diagnósticos y PCT_OF ROW por gravedad y cronicidad, con medidas en filas.
+
+Palabras clave: `pivot`, `tabla dinámica`, `recuento`, `media`, `porcentaje`
+
+```sql
+PIVOT (SELECT gravedad) BY (SELECT es_cronico) FROM diagnosticos VALUES COUNT(*) AS diagnosticos, COUNT(*) SHOW AS PCT_OF ROW AS porcentaje TOTALS ROWS GRAND COLUMNS GRAND ONLY diagnosticos MEASURES ON ROWS;
+```
+
+{{query:P05 · Diagnósticos por gravedad y cronicidad}}
+
+#### K · CASE e IF
+
+##### K01 · Aseguradoras por cobertura (CASE buscado)
+
+CASE buscado con el límite en 60: menos de 60 es baja, entre 60 y 85 media y el resto alta.
+
+Palabras clave: `salud`, `case`, `funciones`, `seguros`
+
+```sql
+SELECT nombre, cobertura_porcentaje, CASE WHEN cobertura_porcentaje < 60 THEN 'Baja' WHEN cobertura_porcentaje BETWEEN 60 AND 85 THEN 'Media' ELSE 'Alta' END AS cobertura FROM seguros ORDER BY cobertura_porcentaje
+```
+
+{{query:K01 · Aseguradoras por cobertura (CASE buscado)}}
+
+##### K02 · Intervenciones por riesgo (CASE simple)
+
+CASE simple: compara el riesgo con cada WHEN usando = y devuelve una etiqueta por valor distinto.
+
+Palabras clave: `salud`, `case`, `funciones`, `intervenciones`
+
+```sql
+SELECT DISTINCT riesgo, CASE riesgo WHEN 'Bajo' THEN 'Bajo' WHEN 'Medio' THEN 'Medio' WHEN 'Alto' THEN 'Alto' ELSE 'Desconocido' END AS etiqueta FROM intervenciones ORDER BY riesgo
+```
+
+{{query:K02 · Intervenciones por riesgo (CASE simple)}}
+
+##### K03 · Pacientes sin teléfono (CASE IS NULL)
+
+El CASE buscado detecta el teléfono ausente con IS NULL y conserva el teléfono real en el resto.
+
+Palabras clave: `salud`, `case`, `nulos`, `pacientes`
+
+```sql
+SELECT nombre, apellidos, CASE WHEN telefono IS NULL THEN 'Desconocido' ELSE telefono END AS contacto FROM pacientes WHERE telefono IS NULL ORDER BY apellidos LIMIT 5
+```
+
+{{query:K03 · Pacientes sin teléfono (CASE IS NULL)}}
+
+##### K04 · Pacientes con IF
+
+IF(condición, valor, sustituto) es la abreviatura de CASE WHEN condición THEN valor ELSE sustituto END.
+
+Palabras clave: `salud`, `if`, `funciones`, `pacientes`
+
+```sql
+SELECT id_paciente, IF(es_cronico, 'Crónico', 'Agudo') AS tipo FROM pacientes WHERE id_paciente <= 6 ORDER BY id_paciente
+```
+
+{{query:K04 · Pacientes con IF}}
+
+##### K05 · Médicos por experiencia (CASE en GROUP BY)
+
+La misma expresión CASE clasifica a los médicos y se repite en GROUP BY: 14 veteranos y 16 jóvenes.
+
+Palabras clave: `salud`, `case`, `group-by`, `medicos`
+
+```sql
+SELECT CASE WHEN anios_experiencia >= 20 THEN 'Veterano' ELSE 'Joven' END AS grupo, COUNT(*) AS n FROM medicos GROUP BY CASE WHEN anios_experiencia >= 20 THEN 'Veterano' ELSE 'Joven' END ORDER BY grupo
+```
+
+{{query:K05 · Médicos por experiencia (CASE en GROUP BY)}}
+
+#### L · Funciones en SELECT y PIVOT
+
+##### L01 · Funciones numéricas: ABS y ROUND
+
+Aplica ABS y ROUND a los precios de los medicamentos: un decimal y distancia a 5.
+
+Palabras clave: `salud`, `funciones`, `numericas`, `abs`, `round`
+
+```sql
+SELECT id_medicamento, precio, ROUND(precio, 1) AS redondeado, ROUND(ABS(precio - 5), 2) AS distancia FROM medicamentos WHERE id_medicamento <= 4 ORDER BY id_medicamento
+```
+
+{{query:L01 · Funciones numéricas: ABS y ROUND}}
+
+##### L02 · Funciones de texto: UPPER, LOWER, LENGTH, TRIM, SUBSTR y CONCAT
+
+Aplica las seis funciones de texto a los tres primeros medicamentos.
+
+Palabras clave: `salud`, `funciones`, `texto`, `upper`, `lower`, `length`, `trim`, `substr`, `concat`
+
+```sql
+SELECT id_medicamento, UPPER(nombre) AS nombre_mayus, LOWER(presentacion) AS presentacion_minus, LENGTH(principio_activo) AS letras, TRIM(nombre) AS recortado, SUBSTR(nombre, 1, 4) AS prefijo, CONCAT(nombre, ' (', presentacion, ')') AS etiqueta FROM medicamentos WHERE id_medicamento <= 3 ORDER BY id_medicamento
+```
+
+{{query:L02 · Funciones de texto: UPPER, LOWER, LENGTH, TRIM, SUBSTR y CONCAT}}
+
+##### L03 · Expresiones regulares: INSTR y REPLACE
+
+Usa REGEXPR_INSTR para localizar la @ en los correos de médicos y REGEXPR_REPLACE para enmascarar los dígitos del número de colegiado.
+
+Palabras clave: `salud`, `funciones`, `regex`, `instr`, `replace`
+
+```sql
+SELECT id_medico, email, REGEXPR_INSTR(email, '@') AS posicion_arroba, REGEXPR_REPLACE(num_colegiado, '[0-9]', '#') AS enmascarado FROM medicos WHERE id_medico <= 3 ORDER BY id_medico
+```
+
+{{query:L03 · Expresiones regulares: INSTR y REPLACE}}
+
+##### L04 · Funciones de NULL: COALESCE, IFNULL y NULLIF
+
+Usa COALESCE, IFNULL y NULLIF sobre el teléfono y el tipo de seguro.
+
+Palabras clave: `salud`, `funciones`, `null`, `coalesce`, `ifnull`, `nullif`
+
+```sql
+SELECT id_seguro, COALESCE(telefono, 'Sin teléfono') AS telefono, IFNULL(tipo, 'Desconocido') AS tipo, NULLIF(tipo, 'Público') AS no_publico FROM seguros ORDER BY id_seguro
+```
+
+{{query:L04 · Funciones de NULL: COALESCE, IFNULL y NULLIF}}
+
+##### L05 · Funciones condicionales: IF y CASE
+
+Usa IF y CASE para clasificar pacientes por cronicidad y longitud del teléfono.
+
+Palabras clave: `salud`, `funciones`, `condicionales`, `if`, `case`
+
+```sql
+SELECT id_paciente, IF(es_cronico, 'Crónico', 'Agudo') AS tipo, CASE WHEN telefono IS NULL THEN 'Sin teléfono' WHEN LENGTH(telefono) = 9 THEN 'Válido' ELSE 'Otro' END AS estado_telefono FROM pacientes WHERE id_paciente <= 6 ORDER BY id_paciente
+```
+
+{{query:L05 · Funciones condicionales: IF y CASE}}
+
+##### L06 · Funciones de agregado: COUNT, SUM, AVG, MIN y MAX
+
+Ejecuta COUNT(*), COUNT(columna), COUNT(DISTINCT), SUM, AVG, MIN y MAX sobre las visitas.
+
+Palabras clave: `salud`, `funciones`, `agregados`, `count`, `sum`, `avg`, `min`, `max`
+
+```sql
+SELECT COUNT(*) AS total, COUNT(motivo) AS con_motivo, COUNT(DISTINCT id_medico) AS medicos, SUM(coste) AS coste, AVG(coste) AS coste_medio, MIN(coste) AS coste_min, MAX(coste) AS coste_max FROM visitas
+```
+
+{{query:L06 · Funciones de agregado: COUNT, SUM, AVG, MIN y MAX}}
+
+##### L07 · PIVOT con todas las funciones de agregado
+
+PIVOT con COUNT, SUM, AVG, MIN y MAX como medidas, una medida por fila, por tipo de habitación y ocupación.
+
+Palabras clave: `salud`, `funciones`, `pivot`, `agregados`
+
+```sql
+PIVOT (SELECT tipo) BY (SELECT ocupada) FROM habitaciones VALUES COUNT(*) AS habitaciones, SUM(num_camas) AS camas, AVG(num_camas) AS camas_medias, MIN(num_camas) AS camas_min, MAX(num_camas) AS camas_max TOTALS ROWS GRAND COLUMNS GRAND MEASURES ON ROWS;
+```
+
+{{query:L07 · PIVOT con todas las funciones de agregado}}
+
+##### L08 · PIVOT con funciones escalares en el eje de filas
+
+PIVOT con funciones escalares en el eje de filas: UPPER y CASE crean el grupo de experiencia, REGEXPR_INSTR filtra los médicos con correo y COUNT/AVG agregan.
+
+Palabras clave: `salud`, `funciones`, `pivot`, `escalares`, `case`, `regexpr_instr`
+
+```sql
+PIVOT (SELECT UPPER(CASE WHEN anios_experiencia >= 20 THEN 'veterano' ELSE 'joven' END) AS grupo WHERE REGEXPR_INSTR(email, '@') > 0) BY (SELECT es_investigador) FROM medicos VALUES COUNT(*) AS medicos, AVG(anios_experiencia) AS experiencia_media TOTALS ROWS GRAND COLUMNS GRAND;
+```
+
+{{query:L08 · PIVOT con funciones escalares en el eje de filas}}
+
+### Integridad y vistas
+
+#### D · Integridad
+
+##### D01 · Ingresos sin paciente
+
+Clave ajena rota: no encuentra la fila de pacientes.
+
+Palabras clave: `salud`, `integridad`, `ingresos`, `pacientes`, `join`, `null`
+
+```sql
+SELECT i.id_ingreso, i.id_paciente FROM ingresos AS i LEFT JOIN pacientes AS p ON p.id_paciente = i.id_paciente WHERE p.id_paciente IS NULL ORDER BY i.id_ingreso
+```
+
+{{query:D01 · Ingresos sin paciente}}
+
+##### D02 · Ingresos sin médico
+
+La clave del médico no encuentra fila.
+
+Palabras clave: `salud`, `integridad`, `ingresos`, `medicos`, `join`, `null`
+
+```sql
+SELECT i.id_ingreso, i.id_medico FROM ingresos AS i LEFT JOIN medicos AS m ON m.id_medico = i.id_medico WHERE m.id_medico IS NULL ORDER BY i.id_ingreso
+```
+
+{{query:D02 · Ingresos sin médico}}
+
+##### D03 · Citas sin paciente
+
+Referencia rota en la agenda.
+
+Palabras clave: `salud`, `integridad`, `citas`, `pacientes`, `join`, `null`
+
+```sql
+SELECT c.id_cita, c.id_paciente FROM citas AS c LEFT JOIN pacientes AS p ON p.id_paciente = c.id_paciente WHERE p.id_paciente IS NULL ORDER BY c.id_cita
+```
+
+{{query:D03 · Citas sin paciente}}
+
+##### D04 · Citas sin médico
+
+Referencia rota al facultativo.
+
+Palabras clave: `salud`, `integridad`, `citas`, `medicos`, `join`, `null`
+
+```sql
+SELECT c.id_cita, c.id_medico FROM citas AS c LEFT JOIN medicos AS m ON m.id_medico = c.id_medico WHERE m.id_medico IS NULL ORDER BY c.id_cita
+```
+
+{{query:D04 · Citas sin médico}}
+
+##### D05 · Pacientes con seguro inexistente
+
+La clave apunta a un seguro que no existe.
+
+Palabras clave: `salud`, `integridad`, `pacientes`, `seguros`, `join`, `null`
+
+```sql
+SELECT p.id_paciente, p.id_seguro FROM pacientes AS p LEFT JOIN seguros AS s ON s.id_seguro = p.id_seguro WHERE p.id_seguro IS NOT NULL AND s.id_seguro IS NULL ORDER BY p.id_paciente
+```
+
+{{query:D05 · Pacientes con seguro inexistente}}
+
+##### D06 · Prescripciones sin medicamento
+
+Línea de prescripción huérfana.
+
+Palabras clave: `salud`, `integridad`, `prescripciones`, `medicamentos`, `join`, `null`
+
+```sql
+SELECT pr.id_prescripcion, pr.id_medicamento FROM prescripciones AS pr LEFT JOIN medicamentos AS med ON med.id_medicamento = pr.id_medicamento WHERE med.id_medicamento IS NULL ORDER BY pr.id_prescripcion
+```
+
+{{query:D06 · Prescripciones sin medicamento}}
+
+##### D07 · Tratamientos sin paciente
+
+Referencia rota al paciente.
+
+Palabras clave: `salud`, `integridad`, `tratamientos`, `pacientes`, `join`, `null`
+
+```sql
+SELECT t.id_tratamiento, t.id_paciente FROM tratamientos AS t LEFT JOIN pacientes AS p ON p.id_paciente = t.id_paciente WHERE p.id_paciente IS NULL ORDER BY t.id_tratamiento
+```
+
+{{query:D07 · Tratamientos sin paciente}}
+
+##### D08 · Visitas espontáneas sin cita
+
+No es un error: son visitas que no vienen de la agenda.
+
+Palabras clave: `salud`, `integridad`, `visitas`, `null`
+
+```sql
+SELECT v.id_visita, v.fecha, v.motivo FROM visitas AS v WHERE v.id_cita IS NULL ORDER BY v.id_visita
+```
+
+{{query:D08 · Visitas espontáneas sin cita}}
+
+##### D09 · Pacientes sin seguro
+
+Dato opcional que falta.
+
+Palabras clave: `salud`, `integridad`, `pacientes`, `null`
+
+```sql
+SELECT id_paciente, nombre, apellidos FROM pacientes WHERE id_seguro IS NULL ORDER BY id_paciente
+```
+
+{{query:D09 · Pacientes sin seguro}}
+
+##### D10 · Diagnósticos sin especialidad
+
+Catálogo incompleto.
+
+Palabras clave: `salud`, `integridad`, `diagnosticos`, `especialidades`, `join`, `null`
+
+```sql
+SELECT d.id_diagnostico, d.nombre FROM diagnosticos AS d LEFT JOIN especialidades AS e ON e.id_especialidad = d.id_especialidad WHERE e.id_especialidad IS NULL ORDER BY d.id_diagnostico
+```
+
+{{query:D10 · Diagnósticos sin especialidad}}
+
+##### D11 · Facturas pagadas sin método de pago
+
+Incoherencia: cobrada pero sin forma de pago.
+
+Palabras clave: `salud`, `integridad`, `facturas`, `null`
+
+```sql
+SELECT id_factura, importe, pagada, metodo_pago FROM facturas WHERE pagada = true AND metodo_pago IS NULL ORDER BY id_factura
+```
+
+{{query:D11 · Facturas pagadas sin método de pago}}
+
+##### D12 · Facturas sin pagar con método de pago
+
+Incoherencia simétrica a la anterior.
+
+Palabras clave: `salud`, `integridad`, `facturas`, `null`
+
+```sql
+SELECT id_factura, importe, pagada, metodo_pago FROM facturas WHERE pagada = false AND metodo_pago IS NOT NULL ORDER BY id_factura
+```
+
+{{query:D12 · Facturas sin pagar con método de pago}}
+
+##### D13 · Relaciones visita-diagnóstico huérfanas
+
+La tabla puente cita una visita que no existe.
+
+Palabras clave: `salud`, `integridad`, `visita_diagnosticos`, `visitas`, `join`, `null`
+
+```sql
+SELECT vd.id_vd, vd.id_visita FROM visita_diagnosticos AS vd LEFT JOIN visitas AS v ON v.id_visita = vd.id_visita WHERE v.id_visita IS NULL ORDER BY vd.id_vd
+```
+
+{{query:D13 · Relaciones visita-diagnóstico huérfanas}}
+
+##### D14 · Habitaciones sin camas
+
+Habitación dada de alta con aforo cero.
+
+Palabras clave: `salud`, `integridad`, `habitaciones`
+
+```sql
+SELECT id_habitacion, codigo, tipo, num_camas FROM habitaciones WHERE num_camas <= 0 ORDER BY codigo
+```
+
+{{query:D14 · Habitaciones sin camas}}
+
+##### D15 · Citas atendidas sin visita registrada
+
+El estado dice atendida pero no hay visita.
+
+Palabras clave: `salud`, `integridad`, `citas`, `visitas`, `join`, `null`
+
+```sql
+SELECT c.id_cita, c.fecha FROM citas AS c LEFT JOIN visitas AS v ON v.id_cita = c.id_cita WHERE c.estado = 'Atendida' AND v.id_visita IS NULL ORDER BY c.id_cita
+```
+
+{{query:D15 · Citas atendidas sin visita registrada}}
+
+##### D16 · Diagnósticos secundarios marcados como principales
+
+Solo puede haber un principal por visita.
+
+Palabras clave: `salud`, `integridad`, `visita_diagnosticos`, `agrupacion`, `having`, `agregado`
+
+```sql
+SELECT vd.id_visita, COUNT(*) AS principales FROM visita_diagnosticos AS vd WHERE vd.es_principal = true GROUP BY vd.id_visita HAVING COUNT(*) > 1 ORDER BY vd.id_visita
+```
+
+{{query:D16 · Diagnósticos secundarios marcados como principales}}
+
+##### D17 · Intervenciones sin ingreso previo
+
+Operadas sin constar estancia.
+
+Palabras clave: `salud`, `integridad`, `intervenciones`, `null`
+
+```sql
+SELECT id_intervencion, nombre, fecha FROM intervenciones WHERE id_ingreso IS NULL ORDER BY id_intervencion
+```
+
+{{query:D17 · Intervenciones sin ingreso previo}}
+
+##### D18 · Costes de tratamiento nulos o negativos
+
+Valores fuera de rango.
+
+Palabras clave: `salud`, `integridad`, `tratamientos`, `null`
+
+```sql
+SELECT id_tratamiento, coste FROM tratamientos WHERE coste IS NULL OR coste < 0 ORDER BY id_tratamiento
+```
+
+{{query:D18 · Costes de tratamiento nulos o negativos}}
+
+##### D19 · Duración de intervención fuera de rango
+
+Más de cinco horas es sospechoso.
+
+Palabras clave: `salud`, `integridad`, `intervenciones`
+
+```sql
+SELECT id_intervencion, nombre, duracion_min FROM intervenciones WHERE duracion_min > 300 ORDER BY duracion_min DESC
+```
+
+{{query:D19 · Duración de intervención fuera de rango}}
+
+##### D20 · Prescripciones con dosis sospechosa
+
+Frecuencia y duración fuera de los rangos razonables.
+
+Palabras clave: `salud`, `integridad`, `prescripciones`
+
+```sql
+SELECT id_prescripcion, dosis, frecuencia_horas, duracion_dias FROM prescripciones WHERE frecuencia_horas <= 0 OR duracion_dias > 90 ORDER BY id_prescripcion
+```
+
+{{query:D20 · Prescripciones con dosis sospechosa}}
+
+#### E · Vistas
+
+##### E01 · Vista sencilla: SELECT * de otra consulta
+
+El resultado de A03 se lee como tabla: los 3 hospitales grandes con sus tres columnas (nombre, num_camas, nivel).
+
+Palabras clave: `salud`, `vistas`, `todas-las-columnas`
+
+```sql
+SELECT * FROM [A03 · Hospitales grandes (>= 800 camas)] ORDER BY num_camas DESC, nombre
+```
+
+{{query:E01 · Vista sencilla: SELECT * de otra consulta}}
+
+##### E02 · Aritmética sobre columnas de una vista
+
+num_camas sigue siendo un número después de pasar por la vista A03: se puede dividir entre 100 y calcular el resto.
+
+Palabras clave: `salud`, `vistas`
+
+```sql
+SELECT nombre AS hospital, num_camas, num_camas / 100 AS centenas, num_camas % 100 AS resto FROM [A03 · Hospitales grandes (>= 800 camas)] ORDER BY num_camas DESC, nombre
+```
+
+{{query:E02 · Aritmética sobre columnas de una vista}}
+
+##### E03 · WHERE y DISTINCT sobre una vista
+
+Filtra la vista A03 por num_camas >= 900 y deja los niveles distintos: los tres hospitales grandes son de nivel 4.
+
+Palabras clave: `salud`, `vistas`, `distinct`
+
+```sql
+SELECT DISTINCT nivel FROM [A03 · Hospitales grandes (>= 800 camas)] WHERE num_camas >= 900 ORDER BY nivel
+```
+
+{{query:E03 · WHERE y DISTINCT sobre una vista}}
+
+##### E04 · Agregados sobre una vista
+
+Cinco agregados en una fila sobre el resultado de A03: 3 hospitales, 3450 camas, de 900 a 1350 y media 1150.
+
+Palabras clave: `salud`, `vistas`, `agregado`
+
+```sql
+SELECT COUNT(*) AS hospitales, SUM(num_camas) AS camas, MIN(num_camas) AS minima, MAX(num_camas) AS maxima, ROUND(AVG(num_camas), 2) AS media FROM [A03 · Hospitales grandes (>= 800 camas)]
+```
+
+{{query:E04 · Agregados sobre una vista}}
+
+##### E05 · Niveles con dos o más hospitales grandes
+
+Agrupa la vista A03 por nivel y se queda con los niveles con dos o más hospitales: solo el nivel 4, con tres.
+
+Palabras clave: `salud`, `vistas`, `agrupacion`, `having`, `agregado`
+
+```sql
+SELECT nivel, COUNT(*) AS hospitales, SUM(num_camas) AS camas FROM [A03 · Hospitales grandes (>= 800 camas)] GROUP BY nivel HAVING COUNT(*) >= 2 ORDER BY nivel
+```
+
+{{query:E05 · Niveles con dos o más hospitales grandes}}
+
+##### E06 · Vista unida a una tabla base (INNER JOIN)
+
+La vista B07 unida a la tabla especialidades por el nombre: las 5 especialidades con tres o más médicos, con su área y si requieren UCI.
+
+Palabras clave: `salud`, `vistas`, `especialidades`, `join`
+
+```sql
+SELECT b.especialidad, b.medicos, e.area, e.requiere_uci FROM [B07 · Especialidades con al menos tres médicos] AS b INNER JOIN especialidades AS e ON e.nombre = b.especialidad ORDER BY b.medicos DESC, b.especialidad
+```
+
+{{query:E06 · Vista unida a una tabla base (INNER JOIN)}}
+
+##### E07 · Dos vistas unidas por especialidad
+
+Las vistas C13 y C23 unidas por especialidad: las 5 especialidades del top de ingresos que además aparecen en el ranking de médicos.
+
+Palabras clave: `salud`, `vistas`, `join`
+
+```sql
+SELECT c.especialidad, c.ingresos, m.medicos FROM [C13 · Especialidad con más ingresos] AS c INNER JOIN [C23 · Especialidades con más médicos] AS m ON m.especialidad = c.especialidad ORDER BY c.ingresos DESC, c.especialidad
+```
+
+{{query:E07 · Dos vistas unidas por especialidad}}
+
+##### E08 · Tabla LEFT JOIN vista con IS NULL
+
+LEFT JOIN de la tabla hospitales contra la vista B30 más IS NULL: el único hospital sin habitaciones, el Hospital San José.
+
+Palabras clave: `salud`, `vistas`, `hospitales`, `join`, `null`
+
+```sql
+SELECT h.nombre AS hospital FROM hospitales AS h LEFT JOIN [B30 · Camas por hospital (solo con habitaciones)] AS b ON b.hospital = h.nombre WHERE b.camas IS NULL ORDER BY h.nombre
+```
+
+{{query:E08 · Tabla LEFT JOIN vista con IS NULL}}
+
+##### E09 · Vista de vista (dos niveles de consulta)
+
+Lee la vista E05, que a su vez lee la vista A03: tres niveles de consulta encadenados y una sola fila (nivel 4, 3450 camas).
+
+Palabras clave: `salud`, `vistas`
+
+```sql
+SELECT nivel, hospitales, camas FROM [E05 · Niveles con dos o más hospitales grandes] WHERE camas >= 2000 ORDER BY camas DESC
+```
+
+{{query:E09 · Vista de vista (dos niveles de consulta)}}
+
+##### E10 · La misma vista dos veces (auto-unión)
+
+La vista C05 aparece dos veces con alias distintos y se une consigo misma por número de prescripciones: las 7 parejas de medicamentos empatados.
+
+Palabras clave: `salud`, `vistas`, `join`
+
+```sql
+SELECT a.medicamento AS uno, b.medicamento AS otro, a.prescripciones FROM [C05 · Medicamentos más prescritos] AS a INNER JOIN [C05 · Medicamentos más prescritos] AS b ON b.prescripciones = a.prescripciones AND b.medicamento > a.medicamento ORDER BY a.prescripciones DESC, a.medicamento, b.medicamento
+```
+
+{{query:E10 · La misma vista dos veces (auto-unión)}}
+
+##### E11 · Join implícito por comas con una vista
+
+Producto cartesiano de la vista C19 con la tabla seguros, filtrado por cobertura >= 80: los 2 seguros con la cobertura más alta.
+
+Palabras clave: `salud`, `vistas`
+
+```sql
+SELECT s.nombre AS seguro, s.cobertura_porcentaje, c.pacientes FROM [C19 · Seguros con sus pacientes] AS c, seguros AS s WHERE s.nombre = c.seguro AND s.cobertura_porcentaje >= 80 ORDER BY c.pacientes DESC, s.nombre
+```
+
+{{query:E11 · Join implícito por comas con una vista}}
+
+##### E12 · ORDER BY por alias y LIMIT sobre una vista
+
+Ordena por el alias cobertura y recorta a 3 filas la vista C19: los tres seguros con más pacientes.
+
+Palabras clave: `salud`, `vistas`
+
+```sql
+SELECT seguro AS cobertura, pacientes FROM [C19 · Seguros con sus pacientes] ORDER BY pacientes DESC, seguro LIMIT 3
+```
+
+{{query:E12 · ORDER BY por alias y LIMIT sobre una vista}}
+
+##### E13 · Booleano a través de una vista
+
+El booleano es_anormal viaja intacto desde la tabla analiticas hasta la vista B44: solo los tipos Orina y Sangre lo activan.
+
+Palabras clave: `salud`, `vistas`
+
+```sql
+SELECT tipo, es_anormal, analiticas FROM [B44 · Analíticas por tipo y resultado] WHERE es_anormal = true ORDER BY tipo
+```
+
+{{query:E13 · Booleano a través de una vista}}
+
+##### E14 · Nulos a través de una vista (COALESCE)
+
+El teléfono ausente de «Andes Salud» sigue siendo nulo tras leer la vista A27, y COALESCE lo sustituye por «sin teléfono».
+
+Palabras clave: `salud`, `vistas`
+
+```sql
+SELECT nombre AS seguro, COALESCE(telefono, 'sin teléfono') AS contacto FROM [A27 · Teléfono de seguro normalizado] ORDER BY nombre
+```
+
+{{query:E14 · Nulos a través de una vista (COALESCE)}}
+
+##### E15 · Agregados sobre una vista ya agregada
+
+Resume la vista ya agregada B08 (una fila por seguro): 6 seguros, 35 pacientes y entre 2 y 9 por seguro.
+
+Palabras clave: `salud`, `vistas`, `agregado`
+
+```sql
+SELECT COUNT(*) AS seguros, SUM(pacientes) AS pacientes, MIN(pacientes) AS minimo, MAX(pacientes) AS maximo FROM [B08 · Pacientes por seguro]
+```
+
+{{query:E15 · Agregados sobre una vista ya agregada}}
+
+##### E16 · Vista que lee una consulta con LIMIT
+
+La vista C05 lleva LIMIT 10: al leerla como tabla llegan solo esas 10 filas (72 prescripciones en total).
+
+Palabras clave: `salud`, `vistas`, `agregado`
+
+```sql
+SELECT COUNT(*) AS medicamentos, SUM(prescripciones) AS prescripciones FROM [C05 · Medicamentos más prescritos]
+```
+
+{{query:E16 · Vista que lee una consulta con LIMIT}}
+
+##### E17 · Vista de un resultado vacío
+
+La vista C10 no devuelve filas: leerla como tabla da una tabla vacía, y COUNT(*) devuelve 0 en lugar de un error.
+
+Palabras clave: `salud`, `vistas`, `agregado`
+
+```sql
+SELECT COUNT(*) AS filas FROM [C10 · Nadie tiene dos seguros (rowCount)]
+```
+
+{{query:E17 · Vista de un resultado vacío}}
+
+##### E18 · LIMIT y OFFSET sobre una vista
+
+LIMIT 3 OFFSET 2 sobre las 8 filas de la vista A41: los diagnósticos cuarto, quinto y sexto por longitud del nombre.
+
+Palabras clave: `salud`, `vistas`
+
+```sql
+SELECT codigo, nombre, letras FROM [A41 · Nombres de diagnóstico más largos] ORDER BY letras DESC, codigo LIMIT 3 OFFSET 2
+```
+
+{{query:E18 · LIMIT y OFFSET sobre una vista}}
+
+##### E19 · Filtro con LIKE sobre una vista
+
+LIKE sobre una columna de la vista A37: los 2 medicamentos con stock bajo cuyo nombre empieza por A.
+
+Palabras clave: `salud`, `vistas`, `like`
+
+```sql
+SELECT nombre, stock, precio FROM [A37 · Medicamentos con stock bajo] WHERE nombre LIKE 'A%' ORDER BY nombre
+```
+
+{{query:E19 · Filtro con LIKE sobre una vista}}
+
+##### E20 · Vista de una vista que une dos vistas
+
+Lee la vista E07 (que une C13 y C23) y se queda con las especialidades con tres médicos o más: 4 filas.
+
+Palabras clave: `salud`, `vistas`
+
+```sql
+SELECT especialidad, ingresos, medicos FROM [E07 · Dos vistas unidas por especialidad] WHERE medicos >= 3 ORDER BY medicos DESC, especialidad
+```
+
+{{query:E20 · Vista de una vista que une dos vistas}}
+
+##### E21 · LEFT JOIN entre dos vistas
+
+C13 LEFT JOIN C23: las 5 especialidades del top de ingresos con el número de médicos de cada una, de menos a más.
+
+Palabras clave: `salud`, `vistas`, `join`
+
+```sql
+SELECT c.especialidad, c.ingresos, m.medicos FROM [C13 · Especialidad con más ingresos] AS c LEFT JOIN [C23 · Especialidades con más médicos] AS m ON m.especialidad = c.especialidad ORDER BY m.medicos ASC NULLS FIRST, c.especialidad
+```
+
+{{query:E21 · LEFT JOIN entre dos vistas}}
+
+##### E22 · Proyección con alias y asterisco sobre una vista
+
+El asterisco del alias (v.*) sobre la vista A37: los 6 medicamentos con stock bajo, de menor a mayor stock.
+
+Palabras clave: `salud`, `vistas`
+
+```sql
+SELECT v.* FROM [A37 · Medicamentos con stock bajo] AS v ORDER BY v.stock
+```
+
+{{query:E22 · Proyección con alias y asterisco sobre una vista}}
+
+##### E23 · Vista que lee una consulta con varias tablas
+
+La vista B10 une cuatro tablas por dentro (ingresos, pacientes, habitaciones y médicos): al leerla como tabla llegan sus 25 filas.
+
+Palabras clave: `salud`, `vistas`, `agregado`
+
+```sql
+SELECT COUNT(*) AS filas FROM [B10 · Ingresos con paciente, habitación y médico]
+```
+
+{{query:E23 · Vista que lee una consulta con varias tablas}}
+
+##### E24 · Agrupar por un booleano de una vista
+
+GROUP BY sobre el booleano requiere_seguimiento que llega de la vista C33: las visitas con y sin seguimiento.
+
+Palabras clave: `salud`, `vistas`, `agrupacion`, `agregado`
+
+```sql
+SELECT requiere_seguimiento, COUNT(*) AS tramos, SUM(visitas) AS visitas FROM [C33 · Media de coste por tipo de visita] GROUP BY requiere_seguimiento ORDER BY requiere_seguimiento
+```
+
+{{query:E24 · Agrupar por un booleano de una vista}}
 
 ### H · Scripts como tablas
 
@@ -2765,228 +2991,6 @@ SELECT h.nombre AS hospital, i.id_ingreso, i.coste_dia FROM hospitales AS h INNE
 ```
 
 {{query:P15 · Ingresos de un hospital con coste mínimo (referencia y rango)}}
-
-### J · PIVOT
-
-#### P01 · Citas por estado y tipo
-
-PIVOT con estados en filas, tipos de cita en columnas y COUNT(*), con totales.
-
-Palabras clave: `pivot`, `tabla dinámica`, `recuento`, `media`, `porcentaje`
-
-```sql
-PIVOT (SELECT estado) BY (SELECT tipo) FROM citas VALUES COUNT(*) AS citas TOTALS ROWS GRAND COLUMNS GRAND;
-```
-
-{{query:P01 · Citas por estado y tipo}}
-
-#### P02 · Facturación por método de pago y cobro
-
-Importe facturado y descuento medio por método de pago y cobro.
-
-Palabras clave: `pivot`, `tabla dinámica`, `recuento`, `media`, `porcentaje`
-
-```sql
-PIVOT (SELECT metodo_pago NULLS AS '(sin método)') BY (SELECT pagada) FROM facturas VALUES SUM(importe) AS facturado, AVG(descuento) AS descuento_medio TOTALS ROWS GRAND COLUMNS GRAND;
-```
-
-{{query:P02 · Facturación por método de pago y cobro}}
-
-#### P03 · Intervenciones por riesgo y éxito
-
-Intervenciones y coste medio por riesgo y éxito.
-
-Palabras clave: `pivot`, `tabla dinámica`, `recuento`, `media`, `porcentaje`
-
-```sql
-PIVOT (SELECT riesgo) BY (SELECT exitosa) FROM intervenciones VALUES COUNT(*) AS intervenciones, AVG(coste) AS coste_medio TOTALS ROWS GRAND COLUMNS GRAND;
-```
-
-{{query:P03 · Intervenciones por riesgo y éxito}}
-
-#### P04 · Enfermeros por turno y supervisión
-
-Enfermeros y niveles de experiencia distintos por turno y supervisión.
-
-Palabras clave: `pivot`, `tabla dinámica`, `recuento`, `media`, `porcentaje`
-
-```sql
-PIVOT (SELECT turno) BY (SELECT es_supervisor) FROM enfermeros VALUES COUNT(*) AS enfermeros, COUNT(DISTINCT anios_experiencia) AS niveles_experiencia TOTALS ROWS GRAND COLUMNS GRAND;
-```
-
-{{query:P04 · Enfermeros por turno y supervisión}}
-
-#### P05 · Diagnósticos por gravedad y cronicidad
-
-Diagnósticos y PCT_OF ROW por gravedad y cronicidad, con medidas en filas.
-
-Palabras clave: `pivot`, `tabla dinámica`, `recuento`, `media`, `porcentaje`
-
-```sql
-PIVOT (SELECT gravedad) BY (SELECT es_cronico) FROM diagnosticos VALUES COUNT(*) AS diagnosticos, COUNT(*) SHOW AS PCT_OF ROW AS porcentaje TOTALS ROWS GRAND COLUMNS GRAND ONLY diagnosticos MEASURES ON ROWS;
-```
-
-{{query:P05 · Diagnósticos por gravedad y cronicidad}}
-
-### K · CASE e IF
-
-#### K01 · Aseguradoras por cobertura (CASE buscado)
-
-CASE buscado con el límite en 60: menos de 60 es baja, entre 60 y 85 media y el resto alta.
-
-Palabras clave: `salud`, `case`, `funciones`, `seguros`
-
-```sql
-SELECT nombre, cobertura_porcentaje, CASE WHEN cobertura_porcentaje < 60 THEN 'Baja' WHEN cobertura_porcentaje BETWEEN 60 AND 85 THEN 'Media' ELSE 'Alta' END AS cobertura FROM seguros ORDER BY cobertura_porcentaje
-```
-
-{{query:K01 · Aseguradoras por cobertura (CASE buscado)}}
-
-#### K02 · Intervenciones por riesgo (CASE simple)
-
-CASE simple: compara el riesgo con cada WHEN usando = y devuelve una etiqueta por valor distinto.
-
-Palabras clave: `salud`, `case`, `funciones`, `intervenciones`
-
-```sql
-SELECT DISTINCT riesgo, CASE riesgo WHEN 'Bajo' THEN 'Bajo' WHEN 'Medio' THEN 'Medio' WHEN 'Alto' THEN 'Alto' ELSE 'Desconocido' END AS etiqueta FROM intervenciones ORDER BY riesgo
-```
-
-{{query:K02 · Intervenciones por riesgo (CASE simple)}}
-
-#### K03 · Pacientes sin teléfono (CASE IS NULL)
-
-El CASE buscado detecta el teléfono ausente con IS NULL y conserva el teléfono real en el resto.
-
-Palabras clave: `salud`, `case`, `nulos`, `pacientes`
-
-```sql
-SELECT nombre, apellidos, CASE WHEN telefono IS NULL THEN 'Desconocido' ELSE telefono END AS contacto FROM pacientes WHERE telefono IS NULL ORDER BY apellidos LIMIT 5
-```
-
-{{query:K03 · Pacientes sin teléfono (CASE IS NULL)}}
-
-#### K04 · Pacientes con IF
-
-IF(condición, valor, sustituto) es la abreviatura de CASE WHEN condición THEN valor ELSE sustituto END.
-
-Palabras clave: `salud`, `if`, `funciones`, `pacientes`
-
-```sql
-SELECT id_paciente, IF(es_cronico, 'Crónico', 'Agudo') AS tipo FROM pacientes WHERE id_paciente <= 6 ORDER BY id_paciente
-```
-
-{{query:K04 · Pacientes con IF}}
-
-#### K05 · Médicos por experiencia (CASE en GROUP BY)
-
-La misma expresión CASE clasifica a los médicos y se repite en GROUP BY: 14 veteranos y 16 jóvenes.
-
-Palabras clave: `salud`, `case`, `group-by`, `medicos`
-
-```sql
-SELECT CASE WHEN anios_experiencia >= 20 THEN 'Veterano' ELSE 'Joven' END AS grupo, COUNT(*) AS n FROM medicos GROUP BY CASE WHEN anios_experiencia >= 20 THEN 'Veterano' ELSE 'Joven' END ORDER BY grupo
-```
-
-{{query:K05 · Médicos por experiencia (CASE en GROUP BY)}}
-
-### L · Funciones en SELECT y PIVOT
-
-#### L01 · Funciones numéricas: ABS y ROUND
-
-Aplica ABS y ROUND a los precios de los medicamentos: un decimal y distancia a 5.
-
-Palabras clave: `salud`, `funciones`, `numericas`, `abs`, `round`
-
-```sql
-SELECT id_medicamento, precio, ROUND(precio, 1) AS redondeado, ROUND(ABS(precio - 5), 2) AS distancia FROM medicamentos WHERE id_medicamento <= 4 ORDER BY id_medicamento
-```
-
-{{query:L01 · Funciones numéricas: ABS y ROUND}}
-
-#### L02 · Funciones de texto: UPPER, LOWER, LENGTH, TRIM, SUBSTR y CONCAT
-
-Aplica las seis funciones de texto a los tres primeros medicamentos.
-
-Palabras clave: `salud`, `funciones`, `texto`, `upper`, `lower`, `length`, `trim`, `substr`, `concat`
-
-```sql
-SELECT id_medicamento, UPPER(nombre) AS nombre_mayus, LOWER(presentacion) AS presentacion_minus, LENGTH(principio_activo) AS letras, TRIM(nombre) AS recortado, SUBSTR(nombre, 1, 4) AS prefijo, CONCAT(nombre, ' (', presentacion, ')') AS etiqueta FROM medicamentos WHERE id_medicamento <= 3 ORDER BY id_medicamento
-```
-
-{{query:L02 · Funciones de texto: UPPER, LOWER, LENGTH, TRIM, SUBSTR y CONCAT}}
-
-#### L03 · Expresiones regulares: INSTR y REPLACE
-
-Usa REGEXPR_INSTR para localizar la @ en los correos de médicos y REGEXPR_REPLACE para enmascarar los dígitos del número de colegiado.
-
-Palabras clave: `salud`, `funciones`, `regex`, `instr`, `replace`
-
-```sql
-SELECT id_medico, email, REGEXPR_INSTR(email, '@') AS posicion_arroba, REGEXPR_REPLACE(num_colegiado, '[0-9]', '#') AS enmascarado FROM medicos WHERE id_medico <= 3 ORDER BY id_medico
-```
-
-{{query:L03 · Expresiones regulares: INSTR y REPLACE}}
-
-#### L04 · Funciones de NULL: COALESCE, IFNULL y NULLIF
-
-Usa COALESCE, IFNULL y NULLIF sobre el teléfono y el tipo de seguro.
-
-Palabras clave: `salud`, `funciones`, `null`, `coalesce`, `ifnull`, `nullif`
-
-```sql
-SELECT id_seguro, COALESCE(telefono, 'Sin teléfono') AS telefono, IFNULL(tipo, 'Desconocido') AS tipo, NULLIF(tipo, 'Público') AS no_publico FROM seguros ORDER BY id_seguro
-```
-
-{{query:L04 · Funciones de NULL: COALESCE, IFNULL y NULLIF}}
-
-#### L05 · Funciones condicionales: IF y CASE
-
-Usa IF y CASE para clasificar pacientes por cronicidad y longitud del teléfono.
-
-Palabras clave: `salud`, `funciones`, `condicionales`, `if`, `case`
-
-```sql
-SELECT id_paciente, IF(es_cronico, 'Crónico', 'Agudo') AS tipo, CASE WHEN telefono IS NULL THEN 'Sin teléfono' WHEN LENGTH(telefono) = 9 THEN 'Válido' ELSE 'Otro' END AS estado_telefono FROM pacientes WHERE id_paciente <= 6 ORDER BY id_paciente
-```
-
-{{query:L05 · Funciones condicionales: IF y CASE}}
-
-#### L06 · Funciones de agregado: COUNT, SUM, AVG, MIN y MAX
-
-Ejecuta COUNT(*), COUNT(columna), COUNT(DISTINCT), SUM, AVG, MIN y MAX sobre las visitas.
-
-Palabras clave: `salud`, `funciones`, `agregados`, `count`, `sum`, `avg`, `min`, `max`
-
-```sql
-SELECT COUNT(*) AS total, COUNT(motivo) AS con_motivo, COUNT(DISTINCT id_medico) AS medicos, SUM(coste) AS coste, AVG(coste) AS coste_medio, MIN(coste) AS coste_min, MAX(coste) AS coste_max FROM visitas
-```
-
-{{query:L06 · Funciones de agregado: COUNT, SUM, AVG, MIN y MAX}}
-
-#### L07 · PIVOT con todas las funciones de agregado
-
-PIVOT con COUNT, SUM, AVG, MIN y MAX como medidas, una medida por fila, por tipo de habitación y ocupación.
-
-Palabras clave: `salud`, `funciones`, `pivot`, `agregados`
-
-```sql
-PIVOT (SELECT tipo) BY (SELECT ocupada) FROM habitaciones VALUES COUNT(*) AS habitaciones, SUM(num_camas) AS camas, AVG(num_camas) AS camas_medias, MIN(num_camas) AS camas_min, MAX(num_camas) AS camas_max TOTALS ROWS GRAND COLUMNS GRAND MEASURES ON ROWS;
-```
-
-{{query:L07 · PIVOT con todas las funciones de agregado}}
-
-#### L08 · PIVOT con funciones escalares en el eje de filas
-
-PIVOT con funciones escalares en el eje de filas: UPPER y CASE crean el grupo de experiencia, REGEXPR_INSTR filtra los médicos con correo y COUNT/AVG agregan.
-
-Palabras clave: `salud`, `funciones`, `pivot`, `escalares`, `case`, `regexpr_instr`
-
-```sql
-PIVOT (SELECT UPPER(CASE WHEN anios_experiencia >= 20 THEN 'veterano' ELSE 'joven' END) AS grupo WHERE REGEXPR_INSTR(email, '@') > 0) BY (SELECT es_investigador) FROM medicos VALUES COUNT(*) AS medicos, AVG(anios_experiencia) AS experiencia_media TOTALS ROWS GRAND COLUMNS GRAND;
-```
-
-{{query:L08 · PIVOT con funciones escalares en el eje de filas}}
 
 ## Scripts
 
@@ -3848,9 +3852,11 @@ return [...seguros.values()]
 
 {{script:JavaScript · Auditoría de cobertura de seguros}}
 
-### C · Consultas relacionadas
+### Consultas y análisis
 
-#### Usar una consulta guardada
+#### C · Consultas relacionadas
+
+##### Usar una consulta guardada
 
 Llama a la consulta A19 (pacientes con tres o más ingresos) y muestra su resultado.
 
@@ -3866,7 +3872,7 @@ return rows.map((row) => ({
 
 {{script:Usar una consulta guardada}}
 
-#### Informe con forEach y resultado
+##### Informe con forEach y resultado
 
 Construye un informe de facturas pagadas e impagadas con forEach, añade una fila TOTAL y lo guarda en resultado.
 
@@ -3898,7 +3904,7 @@ resultado = rows;
 
 {{script:Informe con forEach y resultado}}
 
-#### JavaScript · Directorio de pacientes con Intl
+##### JavaScript · Directorio de pacientes con Intl
 
 Directorio ordenado con Intl.Collator, con edad, iniciales, seguro y cobertura.
 
@@ -3934,7 +3940,7 @@ return pacientes
 
 {{script:JavaScript · Directorio de pacientes con Intl}}
 
-#### JavaScript · Ficha por hospital
+##### JavaScript · Ficha por hospital
 
 Capacidad, servicios, ocupación y facturación por hospital unidos a la consulta C22.
 
@@ -3992,7 +3998,7 @@ return hospitales
 
 {{script:JavaScript · Ficha por hospital}}
 
-#### JavaScript · Clasificación de médicos
+##### JavaScript · Clasificación de médicos
 
 Médicos clasificados por una puntuación con citas, intervenciones y la consulta C16.
 

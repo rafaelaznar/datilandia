@@ -512,6 +512,22 @@
       color: #333;
     }
 
+    /*  A folder of the second level sits a little further in, with a lighter
+        background and a guide on the left.  */
+    li.folder[data-depth="1"] {
+      padding-left: 18px;
+      background: #f7f7f7;
+      border-left: 2px solid #d9d9d9;
+    }
+
+    li.folder[data-depth="1"] > .name {
+      font-weight: normal;
+    }
+
+    .list li[data-name][data-depth="1"] {
+      padding-left: 22px;
+    }
+
     li.folder .count {
       margin-left: auto;
       color: #666;
@@ -2345,6 +2361,8 @@
     /* The rows of the list keep their name, icon and colour: no actions. */
     #list-queries li[data-name] .row-actions,
     #list-queries li.folder .folder-toggle,
+    #list-queries li.folder .add-subfolder,
+    #list-queries li.folder .move-folder-to,
     #list-queries li.folder .move-folder,
     #list-queries li.folder .duplicate-folder,
     #list-queries li.folder .rename-folder,
@@ -2638,6 +2656,8 @@
   <template data-icon="chevron-double-up"><svg class="icon" data-icon="chevron-double-up" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M8 16L11.2929 12.7071C11.6834 12.3166 12.3166 12.3166 12.7071 12.7071L16 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 12L11.2929 8.70711C11.6834 8.31658 12.3166 8.31658 12.7071 8.70711L16 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></template>
   <template data-icon="chevron-double-down"><svg class="icon" data-icon="chevron-double-down" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M16 12L12.7071 15.2929C12.3166 15.6834 11.6834 15.6834 11.2929 15.2929L8 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 8L12.7071 11.2929C12.3166 11.6834 11.6834 11.6834 11.2929 11.2929L8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></template>
   <template data-icon="copy"><svg class="icon" data-icon="copy" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M10.0859 21.0001H17.0002C19.2094 21.0001 21.0002 19.2092 21.0002 17.0001V13.328L21 9.50012C21 7.53996 19.411 5.95093 17.4508 5.95093H13.4917H10.0859C7.8768 5.95093 6.08594 7.74178 6.08594 9.95092V17.0001C6.08594 19.2092 7.8768 21.0001 10.0859 21.0001Z" stroke="currentColor" stroke-width="1.5"/><path d="M6.87771 17.7541C4.73611 17.7541 3 16.018 3 13.8764V7C3 4.79086 4.79086 3 7 3H10.7019H12.4114C13.865 3 15.2043 3.78864 15.9094 5.05986L16.3714 5.89296" stroke="currentColor" stroke-width="1.5"/></svg></template>
+  <template data-icon="folder-add"><svg class="icon" data-icon="folder-add" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M16.5 21H7.5C5.01472 21 3 18.9853 3 16.5V13.9286V6.85714V5.8125C3 4.2592 4.2592 3 5.8125 3H7.32296C8.75679 3 9.89276 4.02835 10.6434 5.25C11.0734 5.9498 11.3046 6.42005 12 6.85714C13.0877 7.54086 15.5536 7.68013 17.6297 7.66016C19.4407 7.64274 21 9.06385 21 10.875V12V16.5C21 18.9853 18.9853 21 16.5 21Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M15 15.4968L17.9937 15.4968" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.4961 16.9937L16.4961 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 11H21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></template>
+  <template data-icon="exchange"><svg class="icon" data-icon="exchange" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M4 7H20M20 7L16.5 3.5M20 7L16.5 10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 17H4M4 17L7.5 13.5M4 17L7.5 20.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></template>
   <template data-icon="note-text"><svg class="icon" data-icon="note-text" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M16 4H16.2271H16.5C18.9853 4 21 6.01472 21 8.5V16.5C21 18.9853 18.9853 21 16.5 21H7.5C5.01472 21 3 18.9853 3 16.5V8.5C3 6.01472 5.01472 4 7.5 4H8M10 4H12H14" stroke="currentColor" stroke-width="1.5"/><line x1="6.75" y1="9.25" x2="13.25" y2="9.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="6.75" y1="12.25" x2="11.25" y2="12.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="6.75" y1="15.25" x2="8.25" y2="15.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M9 5.28571V3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M15 5.28571V3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></template>
   <template data-icon="query"><svg class="icon" data-icon="query" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M13.5 3H7C5.89543 3 5 3.89543 5 5V19C5 20.1046 5.89543 21 7 21H9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M9 8H15M9 12H12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="16.5" cy="15.5" r="3.5" stroke="currentColor" stroke-width="1.5"/><path d="M19 18L21 20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></template>
   <template data-icon="script"><svg class="icon" data-icon="script" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M8 7L3 12L8 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 7L21 12L16 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 4L10 20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></template>
@@ -3414,6 +3434,23 @@
     </div>
   </dialog>
 
+  <!-- Modal window: move a folder to the top level or into another root -->
+  <dialog id="dlg-move-folder" aria-labelledby="dlg-move-folder-titulo">
+    <div class="dlg-header">
+      <b data-i18n="folders.moveTitle" id="dlg-move-folder-titulo">Mover carpeta</b>
+      <button data-i18n-title="markup.button.closeWindowEsc" class="derecha with-icon" id="btn-close-move-folder" type="button" title="Cerrar la ventana (Esc)"><svg class="icon" data-icon="close" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M7.00195 7.00195L16.9991 16.9991" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.00286 16.9991L17 7.00195" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="markup.button.close">Cerrar</span></button>
+    </div>
+    <p id="move-folder-text" class="muted"></p>
+    <div class="toolbar">
+      <label data-i18n="folders.moveDestination" for="move-folder-target">Destino:</label>
+      <select id="move-folder-target"></select>
+    </div>
+    <div class="toolbar">
+      <button class="with-icon" data-i18n-title="folders.moveConfirm" id="btn-move-folder-ok" type="button" title="Mover"><svg class="icon" data-icon="exchange" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M4 7H20M20 7L16.5 3.5M20 7L16.5 10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 17H4M4 17L7.5 13.5M4 17L7.5 20.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="folders.moveConfirm">Mover</span></button>
+      <button class="with-icon" data-i18n-title="markup.button.cancel" id="btn-move-folder-cancel" title="Cancelar" type="button"><svg class="icon" data-icon="close" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M7.00195 7.00195L16.9991 16.9991" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.00286 16.9991L17 7.00195" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="markup.button.cancel">Cancelar</span></button>
+    </div>
+  </dialog>
+
   <!-- Modal window: full description of the open query or script -->
   <dialog id="dlg-description" aria-labelledby="dlg-description-titulo">
     <div class="dlg-header">
@@ -3565,6 +3602,22 @@
         "folders.confirmDeleteTables": "Delete the folder “{name}”? Its tables are kept, without a folder.",
         "folders.tablesCount": {"one":"{count} table","other":"{count} tables"},
         "folders.unknown": "There is no folder called “{name}”.",
+        "folders.newSubfolder": "New subfolder",
+        "folders.addSubfolderTip": "Add a subfolder to “{name}”",
+        "folders.subfolderCreated": "Subfolder “{name}” created in “{parent}”.",
+        "folders.moveTitle": "Move folder",
+        "folders.moveDestination": "Destination:",
+        "folders.moveConfirm": "Move",
+        "folders.moveToTop": "Top level",
+        "folders.moveToTip": "Move the folder “{name}” into another folder",
+        "folders.movedTo": "Folder “{name}” moved into “{parent}”.",
+        "folders.movedToTop": "Folder “{name}” moved to the top level.",
+        "folders.cannotMoveWithChildren": "The folder “{name}” has subfolders: only two levels are allowed.",
+        "folders.cannotMoveIntoSelf": "A folder cannot be moved into itself.",
+        "folders.cannotMoveIntoChild": "A folder cannot be moved into a subfolder.",
+        "folders.totalCount": "{total} in total · {direct} direct",
+        "folders.subfoldersCount": {"one":"{count} subfolder","other":"{count} subfolders"},
+        "folders.confirmDeleteParent": "Delete the folder “{name}”? Its {count} queries and scripts are left without a folder and its {folders} subfolders move to the top level.",
         "folders.queriesCount": {"one":"{count} query","other":"{count} queries"},
         "ui.folder": "Folder",
         "ui.folderNone": "No folder",
@@ -3577,6 +3630,12 @@
         "persistence.flagInvalid": "{label}: must be true or false.",
         "persistence.folderNameInvalid": "{label}: every folder name must be a non-empty text.",
         "persistence.duplicateFolder": "{label}: the folder “{name}” appears twice.",
+        "persistence.folderParentsNotObject": "{label}: “folderParents” must be an object of names.",
+        "persistence.folderParentInvalid": "{label}: the parent of “{name}” must be a non-empty text.",
+        "persistence.folderParentUnknownChild": "{label}: the folder “{name}” is not in “folders”.",
+        "persistence.folderParentUnknownParent": "{label}: the parent folder “{name}” is not in “folders”.",
+        "persistence.folderParentSelf": "{label}: the folder “{name}” cannot be its own parent.",
+        "persistence.folderParentTooDeep": "{label}: “{name}” is already a subfolder; three levels are not allowed.",
         "persistence.queryColorInvalid": "{queryLabel}: the colour must be one of the pastel colours.",
         "persistence.queryFolderInvalid": "{queryLabel}: the folder must be a non-empty text.",
         "persistence.tableFolderInvalid": "{tableLabel}: the folder must be a non-empty text.",
@@ -3597,6 +3656,7 @@
         "markup.button.addRowAtEnd": "Add a row at the end",
         "markup.button.apply": "Apply",
         "markup.button.applyUseAsDefaultValues": "Apply and use as default values",
+        "markup.button.cancel": "Cancel",
         "markup.button.close": "Close",
         "markup.button.close2": "Close",
         "markup.button.close3": "Close",
@@ -4041,7 +4101,7 @@
         "persistence.tableNameMissing": "{label}: the table name (\"name\") is missing.",
         "persistence.tablesNotList": "\"tables\" must be a list of tables.",
         "persistence.undeclaredFields": "{label}: undeclared fields: {fields}.",
-        "persistence.unsupportedVersion": "Unsupported format version ({version}); version {supported} is supported.",
+        "persistence.unsupportedVersion": "Unsupported format version ({version}); versions {supported} are supported.",
         "persistence.valueTypeInvalid": "{rowLabel}, field \"{fieldName}\": expected text, number, boolean or null (found {kind}).",
         "project.confirmDiscard": "There are unsaved changes that will be lost when you {action}. Continue?",
         "project.confirmNew": "Discard the current project and start a new one?",
@@ -4760,6 +4820,22 @@
         "folders.confirmDeleteTables": "¿Borrar la carpeta «{name}»? Sus tablas se quedan sin carpeta.",
         "folders.tablesCount": {"one":"{count} tabla","other":"{count} tablas"},
         "folders.unknown": "No hay ninguna carpeta llamada «{name}».",
+        "folders.newSubfolder": "Nueva subcarpeta",
+        "folders.addSubfolderTip": "Añadir una subcarpeta a «{name}»",
+        "folders.subfolderCreated": "Subcarpeta «{name}» creada en «{parent}».",
+        "folders.moveTitle": "Mover carpeta",
+        "folders.moveDestination": "Destino:",
+        "folders.moveConfirm": "Mover",
+        "folders.moveToTop": "Nivel superior",
+        "folders.moveToTip": "Mover la carpeta «{name}» a otra carpeta",
+        "folders.movedTo": "Carpeta «{name}» movida a «{parent}».",
+        "folders.movedToTop": "Carpeta «{name}» movida al nivel superior.",
+        "folders.cannotMoveWithChildren": "La carpeta «{name}» tiene subcarpetas: solo se admiten dos niveles.",
+        "folders.cannotMoveIntoSelf": "Una carpeta no puede moverse dentro de sí misma.",
+        "folders.cannotMoveIntoChild": "No se puede meter una carpeta dentro de una subcarpeta.",
+        "folders.totalCount": "{total} en total · {direct} directas",
+        "folders.subfoldersCount": {"one":"{count} subcarpeta","other":"{count} subcarpetas"},
+        "folders.confirmDeleteParent": "¿Borrar la carpeta «{name}»? Sus {count} consultas y scripts quedan sin carpeta y sus {folders} subcarpetas pasan al nivel superior.",
         "folders.queriesCount": {"one":"{count} consulta","other":"{count} consultas"},
         "ui.folder": "Carpeta",
         "ui.folderNone": "Sin carpeta",
@@ -4772,6 +4848,12 @@
         "persistence.flagInvalid": "{label}: debe ser true o false.",
         "persistence.folderNameInvalid": "{label}: cada nombre de carpeta debe ser un texto no vacío.",
         "persistence.duplicateFolder": "{label}: la carpeta «{name}» aparece dos veces.",
+        "persistence.folderParentsNotObject": "{label}: «folderParents» debe ser un objeto de nombres.",
+        "persistence.folderParentInvalid": "{label}: el padre de «{name}» debe ser un texto no vacío.",
+        "persistence.folderParentUnknownChild": "{label}: la carpeta «{name}» no está en «folders».",
+        "persistence.folderParentUnknownParent": "{label}: la carpeta padre «{name}» no está en «folders».",
+        "persistence.folderParentSelf": "{label}: la carpeta «{name}» no puede ser su propio padre.",
+        "persistence.folderParentTooDeep": "{label}: «{name}» ya es una subcarpeta; no se admiten tres niveles.",
         "persistence.queryColorInvalid": "{queryLabel}: el color debe ser uno de los colores pastel.",
         "persistence.queryFolderInvalid": "{queryLabel}: la carpeta debe ser un texto no vacío.",
         "persistence.tableFolderInvalid": "{tableLabel}: la carpeta debe ser un texto no vacío.",
@@ -4792,6 +4874,7 @@
         "markup.button.addRowAtEnd": "Añadir una fila al final",
         "markup.button.apply": "Aplicar",
         "markup.button.applyUseAsDefaultValues": "Aplicar y usar como valores por defecto",
+        "markup.button.cancel": "Cancelar",
         "markup.button.close": "Cerrar",
         "markup.button.close2": "Cerrar",
         "markup.button.close3": "Cerrar",
@@ -5236,7 +5319,7 @@
         "persistence.tableNameMissing": "{label}: falta el nombre de la tabla (\"name\").",
         "persistence.tablesNotList": "\"tables\" debe ser una lista de tablas.",
         "persistence.undeclaredFields": "{label}: campos no declarados: {fields}.",
-        "persistence.unsupportedVersion": "Versión de formato no soportada ({version}); se admite la versión {supported}.",
+        "persistence.unsupportedVersion": "Versión de formato no soportada ({version}); se admiten las versiones {supported}.",
         "persistence.valueTypeInvalid": "{rowLabel}, campo \"{fieldName}\": se esperaba texto, número, booleano o null (se encontró {kind}).",
         "project.confirmDiscard": "Hay cambios sin guardar que se perderán al {action}. ¿Continuar?",
         "project.confirmNew": "¿Descartar el proyecto actual y empezar uno nuevo?",
@@ -6215,7 +6298,14 @@
         (source.queries || []).forEach((item) => addFolder(item.folder));
         (source.scripts || []).forEach((item) => addFolder(item.folder));
         Store.project.folders = folders;
-        Store.project.scriptFolders = folders;
+        const parents = Model.normalizeFolderParents(folders, source.folderParents);
+        if (Object.keys(parents).length > 0) {
+          Store.project.folderParents = parents;
+          Store.project.folders = Model.normalizeFolderOrder(folders, parents);
+        } else {
+          delete Store.project.folderParents;
+        }
+        Store.project.scriptFolders = Store.project.folders;
         const folded = [];
         const addFolded = (name) => {
           if ((name === "" || folders.includes(name)) && !folded.includes(name)) {
@@ -6323,9 +6413,9 @@
         const objectFolders = Model.foldersOf(project, "objects");
         const emptyTableFolders = tableFolders
           .filter((name) => !tables.some((table) => table.folder === name)).length;
+        const objectTotals = Model.folderTotals(project, "objects");
         const emptyObjectFolders = objectFolders
-          .filter((name) => !queries.some((query) => query.folder === name)
-            && !scripts.some((script) => script.folder === name)).length;
+          .filter((name) => (objectTotals.get(name) || 0) === 0).length;
         const isolatedTables = tables.filter((table) => !outgoingTables.has(table.name)
           && !incomingTables.has(table.name)
           && ProjectGraph.dependentsIn(graph, "table", table.name).length === 0).length;
@@ -6462,12 +6552,12 @@
       /** Kinds of list that are grouped in folders, with the keys of the project
        *  that hold their state. */
       GROUP_KINDS: {
-        tables: { folders: "tableFolders", folded: "foldedTableFolders", items: "tables" },
-        queries: { folders: "folders", folded: "foldedFolders", items: "queries" },
+        tables: { folders: "tableFolders", folded: "foldedTableFolders", items: "tables", parents: null },
+        queries: { folders: "folders", folded: "foldedFolders", items: "queries", parents: "folderParents" },
         // Queries and scripts share the same folders: one list in the sidebar
         // mixes both and a folder holds the ones of either kind that name it.
-        scripts: { folders: "folders", folded: "foldedFolders", items: "scripts" },
-        objects: { folders: "folders", folded: "foldedFolders", items: null },
+        scripts: { folders: "folders", folded: "foldedFolders", items: "scripts", parents: "folderParents" },
+        objects: { folders: "folders", folded: "foldedFolders", items: null, parents: "folderParents" },
       },
 
       /** Spec of a kind of list. The kind is the last argument everywhere and,
@@ -6481,6 +6571,147 @@
       foldersOf(project, kind) {
         const raw = project[Model.groupOf(kind).folders];
         return Array.isArray(raw) ? raw : [];
+      },
+
+      /** Parents of the folders of a kind: { child: parent }. Only the lists
+       *  of queries and scripts have a second level; the tables answer {}. */
+      folderParentsOf(project, kind) {
+        const key = Model.groupOf(kind).parents;
+        if (!key) {
+          return {};
+        }
+        const raw = project[key];
+        return raw !== null && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+      },
+
+      /** Parent of a folder of that kind, or null when it is a root. */
+      parentOf(project, name, kind) {
+        return Model.folderParentsOf(project, kind)[name] || null;
+      },
+
+      /** Child folders of a folder of that kind, in display order. */
+      childFoldersOf(project, parent, kind) {
+        const parents = Model.folderParentsOf(project, kind);
+        return Model.foldersOf(project, kind).filter((name) => parents[name] === parent);
+      },
+
+      /** Depth of a folder of that kind: 0 for a root, 1 for a subfolder. */
+      folderDepth(project, name, kind) {
+        return Model.parentOf(project, name, kind) ? 1 : 0;
+      },
+
+      /** Full path of a folder, for the menus and the summaries. */
+      folderPath(project, name, kind) {
+        const parent = Model.parentOf(project, name, kind);
+        return parent ? `${parent} / ${name}` : name;
+      },
+
+      /** Every folder of that kind in display order: the roots in their order,
+       *  each one followed by its child folders. A child whose parent is not in
+       *  the list is answered as a root, so a broken hand-written file cannot
+       *  make a folder disappear. */
+      foldersInDisplayOrder(project, kind) {
+        const folders = Model.foldersOf(project, kind);
+        const parents = Model.folderParentsOf(project, kind);
+        const known = new Set(folders);
+        const roots = folders.filter((name) => !parents[name] || !known.has(parents[name]));
+        const ordered = [];
+        const seen = new Set();
+        const add = (name, depth) => {
+          if (seen.has(name)) {
+            return;
+          }
+          seen.add(name);
+          ordered.push({ name: name, parent: depth === 0 ? null : parents[name], depth: depth });
+          if (depth === 0) {
+            folders.filter((child) => parents[child] === name).forEach((child) => add(child, 1));
+          }
+        };
+        roots.forEach((name) => add(name, 0));
+        folders.forEach((name) => add(name, Model.parentOf(project, name, kind) ? 1 : 0));
+        return ordered;
+      },
+
+      /** Sibling folders of a folder of that kind (its parent's children, or
+       *  every root), in display order. */
+      siblingFoldersOf(project, name, kind) {
+        const parent = Model.parentOf(project, name, kind);
+        if (parent) {
+          return Model.childFoldersOf(project, parent, kind);
+        }
+        return Model.foldersOf(project, kind)
+          .filter((candidate) => !Model.parentOf(project, candidate, kind));
+      },
+
+      /** Keeps only the parent entries that point at existing folders, at most
+       *  one level deep. Used when a project is replaced in memory: the strict
+       *  validation of the file lives in Persistence. */
+      normalizeFolderParents(folders, parents) {
+        const known = new Set(folders);
+        const clean = {};
+        if (parents === null || typeof parents !== "object" || Array.isArray(parents)) {
+          return clean;
+        }
+        Object.keys(parents).forEach((child) => {
+          const parent = parents[child];
+          if (typeof child !== "string" || typeof parent !== "string") {
+            return;
+          }
+          if (child === parent || !known.has(child) || !known.has(parent)) {
+            return;
+          }
+          // The parent must be a root: a third level is not allowed.
+          if (Object.hasOwn(parents, parent)) {
+            return;
+          }
+          clean[child] = parent;
+        });
+        Object.keys(clean).forEach((child) => {
+          if (Object.hasOwn(clean, clean[child])) {
+            delete clean[child];
+          }
+        });
+        return clean;
+      },
+
+      /** Sorts a folder list in preorder: roots in their order, each one
+       *  followed by its children. */
+      normalizeFolderOrder(folders, parents) {
+        const known = new Set(folders);
+        const roots = folders.filter((name) => !parents[name] || !known.has(parents[name]));
+        const ordered = [];
+        const seen = new Set();
+        const add = (name) => {
+          if (seen.has(name)) {
+            return;
+          }
+          seen.add(name);
+          ordered.push(name);
+          folders.filter((child) => parents[child] === name).forEach(add);
+        };
+        roots.forEach(add);
+        folders.forEach((name) => {
+          if (!seen.has(name)) {
+            ordered.push(name);
+            seen.add(name);
+          }
+        });
+        return ordered;
+      },
+
+      /** Recursive number of items of every folder of that kind: its own items
+       *  plus the ones of its child folders. */
+      folderTotals(project, kind) {
+        const { counts } = Model.folderCounts(project, kind);
+        const totals = new Map(counts);
+        const parents = Model.folderParentsOf(project, kind);
+        Model.foldersOf(project, kind).forEach((name) => {
+          const parent = parents[name];
+          if (parent && totals.has(parent)) {
+            totals.set(parent, totals.get(parent) + totals.get(name));
+          }
+        });
+        return totals;
       },
 
       /** Key of one object in the shared order of the list of queries and
@@ -6628,6 +6859,103 @@
         return { ok: true, error: "" };
       },
 
+      /** Creates a subfolder of a root folder of queries or scripts. The parent
+       *  must be a root: two levels are the limit. */
+      addSubfolder(project, parent, name, kind) {
+        const spec = Model.groupOf(kind);
+        if (!spec.parents) {
+          return { ok: false, error: "" };
+        }
+        const folders = Model.foldersOf(project, kind);
+        if (!folders.includes(parent)) {
+          return { ok: false, error: I18n.t("folders.unknown", { name: parent }) };
+        }
+        if (Model.parentOf(project, parent, kind)) {
+          return { ok: false, error: I18n.t("folders.cannotMoveIntoChild") };
+        }
+        const clean = String(name === undefined || name === null ? "" : name).trim();
+        if (clean === "") {
+          return { ok: false, error: I18n.t("folders.nameRequired") };
+        }
+        if (folders.includes(clean)) {
+          return { ok: false, error: I18n.t("folders.nameDuplicate", { name: clean }) };
+        }
+        // The new folder goes after the last child of its parent, so the list
+        // keeps its preorder: parent and then its child folders.
+        const children = Model.childFoldersOf(project, parent, kind);
+        const last = children.length > 0 ? children[children.length - 1] : parent;
+        const at = folders.indexOf(last) + 1;
+        project[spec.folders] = folders.slice(0, at).concat([clean], folders.slice(at));
+        const parents = { ...Model.folderParentsOf(project, kind) };
+        parents[clean] = parent;
+        project[spec.parents] = parents;
+        return { ok: true, error: "" };
+      },
+
+      /** Can a folder be moved into `parent` (or to the top level when it is
+       *  null or "")? The rejection says why. */
+      canSetFolderParent(project, name, parent, kind) {
+        const spec = Model.groupOf(kind);
+        if (!spec.parents) {
+          return { ok: false, error: "" };
+        }
+        const folders = Model.foldersOf(project, kind);
+        if (!folders.includes(name)) {
+          return { ok: false, error: I18n.t("folders.unknown", { name: name }) };
+        }
+        const target = parent === undefined || parent === null || parent === "" ? null : String(parent).trim();
+        if (target !== null) {
+          if (!folders.includes(target)) {
+            return { ok: false, error: I18n.t("folders.unknown", { name: target }) };
+          }
+          if (target === name) {
+            return { ok: false, error: I18n.t("folders.cannotMoveIntoSelf") };
+          }
+          if (Model.parentOf(project, target, kind)) {
+            return { ok: false, error: I18n.t("folders.cannotMoveIntoChild") };
+          }
+          if (Model.childFoldersOf(project, name, kind).length > 0) {
+            return { ok: false, error: I18n.t("folders.cannotMoveWithChildren", { name: name }) };
+          }
+          if (Model.parentOf(project, name, kind) === target) {
+            return { ok: true, error: "" };
+          }
+        }
+        return { ok: true, error: "" };
+      },
+
+      /** Moves a folder inside another root, changes its parent or promotes it
+       *  to the top level. The folder goes to the end of its new group and the
+       *  list is normalised to preorder. */
+      setFolderParent(project, name, parent, kind) {
+        const spec = Model.groupOf(kind);
+        const check = Model.canSetFolderParent(project, name, parent, kind);
+        if (!check.ok) {
+          return check;
+        }
+        const target = parent === undefined || parent === null || parent === "" ? null : String(parent).trim();
+        if (Model.parentOf(project, name, kind) === target) {
+          return { ok: true, error: "" };
+        }
+        const folders = Model.foldersOf(project, kind).filter((candidate) => candidate !== name);
+        folders.push(name);
+        if (target !== null) {
+          const parents = { ...Model.folderParentsOf(project, kind) };
+          parents[name] = target;
+          project[spec.parents] = parents;
+        } else if (project[spec.parents]) {
+          const parents = { ...Model.folderParentsOf(project, kind) };
+          delete parents[name];
+          if (Object.keys(parents).length === 0) {
+            delete project[spec.parents];
+          } else {
+            project[spec.parents] = parents;
+          }
+        }
+        project[spec.folders] = Model.normalizeFolderOrder(folders, Model.folderParentsOf(project, kind));
+        return { ok: true, error: "" };
+      },
+
       /** Renames a folder of that kind and takes its items with it. Renaming to
        *  the name it already has is a no-op, not an error. */
       renameFolder(project, from, to, kind) {
@@ -6658,6 +6986,14 @@
           if (Array.isArray(project.foldedFolders)) {
             project.foldedFolders = project.foldedFolders.map((name) => (name === from ? clean : name));
           }
+          if (project.folderParents && typeof project.folderParents === "object" && !Array.isArray(project.folderParents)) {
+            const parents = {};
+            Object.keys(project.folderParents).forEach((child) => {
+              const parent = project.folderParents[child];
+              parents[child === from ? clean : child] = parent === from ? clean : parent;
+            });
+            project.folderParents = parents;
+          }
           return { ok: true, error: "" };
         }
         if (!folders.includes(from)) {
@@ -6682,6 +7018,14 @@
         if (Array.isArray(project[spec.folded])) {
           project[spec.folded] = project[spec.folded].map((name) => (name === from ? clean : name));
         }
+        if (spec.parents && project[spec.parents] && typeof project[spec.parents] === "object" && !Array.isArray(project[spec.parents])) {
+          const parents = {};
+          Object.keys(project[spec.parents]).forEach((child) => {
+            const parent = project[spec.parents][child];
+            parents[child === from ? clean : child] = parent === from ? clean : parent;
+          });
+          project[spec.parents] = parents;
+        }
         return { ok: true, error: "" };
       },
 
@@ -6704,6 +7048,20 @@
           if (Array.isArray(project.foldedFolders)) {
             project.foldedFolders = project.foldedFolders.filter((item) => item !== name);
           }
+          if (project.folderParents && typeof project.folderParents === "object" && !Array.isArray(project.folderParents)) {
+            const parents = {};
+            Object.keys(project.folderParents).forEach((child) => {
+              const parent = project.folderParents[child];
+              if (child !== name && parent !== name) {
+                parents[child] = parent;
+              }
+            });
+            if (Object.keys(parents).length === 0) {
+              delete project.folderParents;
+            } else {
+              project.folderParents = parents;
+            }
+          }
           return { ok: true, error: "" };
         }
         project[spec.folders] = folders.filter((candidate) => candidate !== name);
@@ -6715,27 +7073,47 @@
         if (Array.isArray(project[spec.folded])) {
           project[spec.folded] = project[spec.folded].filter((item) => item !== name);
         }
+        if (spec.parents && project[spec.parents] && typeof project[spec.parents] === "object" && !Array.isArray(project[spec.parents])) {
+          const parents = {};
+          Object.keys(project[spec.parents]).forEach((child) => {
+            const parent = project[spec.parents][child];
+            if (child !== name && parent !== name) {
+              parents[child] = parent;
+            }
+          });
+          if (Object.keys(parents).length === 0) {
+            delete project[spec.parents];
+          } else {
+            project[spec.parents] = parents;
+          }
+        }
         return { ok: true, error: "" };
       },
 
-      /** Moves a folder of that kind one place up (-1) or down (1) inside its
-       *  list, swapping it with its neighbour: the order of the folder list is
-       *  the order on screen and in the project file, so nothing else changes. */
+      /** Moves a folder of that kind one place up (-1) or down (1) among its
+       *  siblings, taking its child folders with it. In a flat list this is the
+       *  old swap with the neighbour. */
       moveFolder(project, name, step, kind) {
         const spec = Model.groupOf(kind);
         const folders = Model.foldersOf(project, kind);
-        const from = folders.indexOf(name);
-        if (from < 0) {
+        if (!folders.includes(name)) {
           return { ok: false, error: I18n.t("folders.unknown", { name: name }) };
         }
-        const to = from + (step < 0 ? -1 : 1);
-        if (to < 0 || to >= folders.length) {
+        const siblings = Model.siblingFoldersOf(project, name, kind);
+        const at = siblings.indexOf(name);
+        const target = siblings[at + (step < 0 ? -1 : 1)];
+        if (!target) {
           return { ok: false, error: "" };
         }
-        const moved = folders.slice();
-        moved[from] = folders[to];
-        moved[to] = folders[from];
-        project[spec.folders] = moved;
+        const block = [name].concat(Model.childFoldersOf(project, name, kind));
+        const without = folders.filter((candidate) => !block.includes(candidate));
+        const targetBlock = [target].concat(Model.childFoldersOf(project, target, kind));
+        let index = without.indexOf(target);
+        if (step > 0) {
+          index += targetBlock.length;
+        }
+        without.splice(index, 0, ...block);
+        project[spec.folders] = Model.normalizeFolderOrder(without, Model.folderParentsOf(project, kind));
         return { ok: true, error: "" };
       },
 
@@ -6909,64 +7287,88 @@
         return result.ok ? { ok: true, query: result.item } : result;
       },
 
-      /** Duplicates a folder of queries with all its queries: the new folder
-       *  goes right after the original and the copies keep their order and
-       *  take free names. */
+      /** Duplicates a folder of a kind of list with all its items. A root
+       *  folder takes its child folders and their items with it; a subfolder
+       *  stays under the same parent. The copies go right after the original
+       *  block and take free names. */
       duplicateFolder(project, name, kind) {
         const spec = Model.groupOf(kind);
         const folders = Model.foldersOf(project, kind);
         if (!folders.includes(name)) {
           return { ok: false, error: I18n.t("folders.unknown", { name: name }) };
         }
-        if (kind === "objects") {
-          const copyName = Model.freeName(new Set(folders), name);
-          const position = folders.indexOf(name) + 1;
-          project.folders = folders.slice(0, position).concat([copyName], folders.slice(position));
-          let queries = 0;
-          let scripts = 0;
-          const duplicate = (items, count, objectKind) => {
-            const taken = new Set(items.map((item) => item.name));
-            const copies = [];
-            items.forEach((item) => {
-              copies.push(item);
-              if (item.folder !== name) {
-                return;
-              }
-              const copy = Utils.cloneJson(item);
-              copy.name = Model.freeName(taken, item.name);
-              taken.add(copy.name);
-              copy.folder = copyName;
-              copies.push(copy);
-              Model.insertObjectOrderAfter(project, objectKind, item.name, copy.name);
-              count();
-            });
-            return copies;
-          };
-          project.queries = duplicate(project.queries || [], () => { queries += 1; }, "query");
-          project.scripts = duplicate(project.scripts || [], () => { scripts += 1; }, "script");
-          return { ok: true, folder: copyName, count: queries + scripts, queries: queries, scripts: scripts };
-        }
-        const copyName = Model.freeName(new Set(folders), name);
-        const position = folders.indexOf(name) + 1;
-        project[spec.folders] = folders.slice(0, position).concat([copyName], folders.slice(position));
-        const items = project[spec.items];
-        const taken = new Set(items.map((item) => item.name));
-        let count = 0;
-        const copies = [];
-        items.forEach((item) => {
-          copies.push(item);
-          if (item.folder !== name) {
-            return;
-          }
-          const copy = Utils.cloneJson(item);
-          copy.name = Model.freeName(taken, item.name);
-          taken.add(copy.name);
-          copy.folder = copyName;
-          copies.push(copy);
-          count += 1;
+        const parents = Model.folderParentsOf(project, kind);
+        const children = Model.childFoldersOf(project, name, kind);
+        const takenFolders = new Set(folders);
+        const copyName = Model.freeName(takenFolders, name);
+        takenFolders.add(copyName);
+        const mapping = new Map([[name, copyName]]);
+        const childCopies = [];
+        children.forEach((child) => {
+          const childCopy = Model.freeName(takenFolders, child);
+          takenFolders.add(childCopy);
+          mapping.set(child, childCopy);
+          childCopies.push(childCopy);
         });
-        project[spec.items] = copies;
-        return { ok: true, folder: copyName, count: count };
+        const block = [name].concat(children);
+        const at = folders.indexOf(block[block.length - 1]) + 1;
+        const newBlock = [copyName].concat(childCopies);
+        project[spec.folders] = folders.slice(0, at).concat(newBlock, folders.slice(at));
+        if (spec.parents) {
+          const parentMap = { ...parents };
+          const originalParent = parents[name];
+          if (originalParent) {
+            parentMap[copyName] = originalParent;
+          } else {
+            delete parentMap[copyName];
+          }
+          children.forEach((child, index) => {
+            parentMap[childCopies[index]] = copyName;
+          });
+          if (Object.keys(parentMap).length === 0) {
+            delete project[spec.parents];
+          } else {
+            project[spec.parents] = parentMap;
+          }
+        }
+        const copyList = (items, objectKind) => {
+          const taken = new Set(items.map((item) => item.name));
+          const copies = [];
+          let count = 0;
+          items.forEach((item) => {
+            copies.push(item);
+            if (!item.folder || !mapping.has(item.folder)) {
+              return;
+            }
+            const copy = Utils.cloneJson(item);
+            copy.name = Model.freeName(taken, item.name);
+            taken.add(copy.name);
+            copy.folder = mapping.get(item.folder);
+            copies.push(copy);
+            if (objectKind) {
+              Model.insertObjectOrderAfter(project, objectKind, item.name, copy.name);
+            }
+            count += 1;
+          });
+          return { items: copies, count: count };
+        };
+        if (kind === "objects") {
+          const queries = copyList(project.queries || [], "query");
+          const scripts = copyList(project.scripts || [], "script");
+          project.queries = queries.items;
+          project.scripts = scripts.items;
+          return {
+            ok: true,
+            folder: copyName,
+            folders: newBlock.length,
+            count: queries.count + scripts.count,
+            queries: queries.count,
+            scripts: scripts.count,
+          };
+        }
+        const copied = copyList(project[spec.items] || []);
+        project[spec.items] = copied.items;
+        return { ok: true, folder: copyName, folders: newBlock.length, count: copied.count };
       },
 
       /** Duplicates a folder of queries with all its queries. */
@@ -7931,9 +8333,25 @@
     }
 
     const Persistence = {
-      /** Identifier and version of the project file format. */
+      /** Identifier and version of the project file format. A project without
+       *  nested folders keeps using version 1, so an older datilandia can still
+       *  read it; version 2 is written as soon as `folderParents` appears. */
       FORMAT: "datilandia",
       VERSION: 1,
+      NESTED_VERSION: 2,
+
+      /** Is that file version one this program can read? */
+      isSupportedVersion(version) {
+        return version === Persistence.VERSION || version === Persistence.NESTED_VERSION;
+      },
+
+      /** Version to write for a file content: 2 when it carries nested folders,
+       *  the flat 1 otherwise. */
+      versionFor(content) {
+        return content && content.folderParents && Object.keys(content.folderParents).length > 0
+          ? Persistence.NESTED_VERSION
+          : Persistence.VERSION;
+      },
 
       /** Serialises the project to a readable JSON text. It fills in the type of
        *  the fields that have none; the types already chosen are respected. */
@@ -7965,7 +8383,17 @@
             }
           });
         });
-        const folders = Model.foldersOf(project, "queries").filter((name) => name);
+        const folders = Model.normalizeFolderOrder(
+          Model.foldersOf(project, "queries").filter((name) => name),
+          Model.folderParentsOf(project, "queries"),
+        );
+        const folderParents = Model.normalizeFolderParents(folders, Model.folderParentsOf(project, "queries"));
+        const orderedParents = {};
+        folders.forEach((folder) => {
+          if (folderParents[folder]) {
+            orderedParents[folder] = folderParents[folder];
+          }
+        });
         const tableFolders = Model.foldersOf(project, "tables").filter((name) => name);
         const scriptFolders = Model.foldersOf(project, "scripts").filter((name) => name);
         const content = {
@@ -7975,6 +8403,9 @@
         };
         if (folders.length > 0) {
           content.folders = folders;
+        }
+        if (Object.keys(orderedParents).length > 0) {
+          content.folderParents = orderedParents;
         }
         // The open or folded state of the folders of the queries and scripts is
         // not written: the file only carries the folders, and opening it shows
@@ -8022,6 +8453,7 @@
           content.objectOrder = objectOrder.slice();
         }
         content.settings = project.settings || Utils.cloneJson(DEFAULT_SETTINGS);
+        content.version = Persistence.versionFor(content);
         return content;
       },
 
@@ -8091,8 +8523,11 @@
         if (root.format !== Persistence.FORMAT) {
           errors.push(I18n.t("persistence.notProject", { format: Persistence.FORMAT }));
         }
-        if (root.version !== Persistence.VERSION) {
-          errors.push(I18n.t("persistence.unsupportedVersion", { version: JSON.stringify(root.version), supported: Persistence.VERSION }));
+        if (!Persistence.isSupportedVersion(root.version)) {
+          errors.push(I18n.t("persistence.unsupportedVersion", {
+            version: JSON.stringify(root.version),
+            supported: `${Persistence.VERSION} ${I18n.t("misc.and")} ${Persistence.NESTED_VERSION}`,
+          }));
         }
 
         const tables = [];
@@ -8114,6 +8549,7 @@
           seen.add(table.name);
         });
         const folders = Persistence.parseFolders(root.folders, "folders", errors);
+        const folderParents = Persistence.parseFolderParents(root.folderParents, folders, "folderParents", errors);
         const foldedFolders = Persistence.parseFoldedFolders(root.foldedFolders, folders, "foldedFolders", errors);
         const tableFolders = Persistence.parseFolders(root.tableFolders, "tableFolders", errors);
         const foldedTableFolders = Persistence.parseFoldedFolders(root.foldedTableFolders, tableFolders, "foldedTableFolders", errors);
@@ -8184,12 +8620,16 @@
           }
         });
         const name = typeof root.name === "string" && root.name.trim() !== "" ? root.name : I18n.t("misc.untitled");
+        const orderedFolders = Model.normalizeFolderOrder(folders, folderParents);
         const project = { name, tables, queries, settings };
         if (scripts.length > 0) {
           project.scripts = scripts;
         }
-        if (folders.length > 0) {
-          project.folders = folders;
+        if (orderedFolders.length > 0) {
+          project.folders = orderedFolders;
+        }
+        if (Object.keys(folderParents).length > 0) {
+          project.folderParents = folderParents;
         }
         if (foldedFolders.length > 0) {
           project.foldedFolders = foldedFolders;
@@ -8466,6 +8906,50 @@
           folders.push(clean);
         });
         return folders;
+      },
+
+      /** Validates the parent map of the folders of queries and scripts:
+       *  { child: parent }. Both names must exist, no folder is its own parent
+       *  and a parent cannot be a child itself (that would be a third level). */
+      parseFolderParents(raw, folders, key, errors) {
+        if (raw === undefined) {
+          return {};
+        }
+        if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+          errors.push(I18n.t("persistence.folderParentsNotObject", { label: key }));
+          return {};
+        }
+        const parents = {};
+        Object.keys(raw).forEach((rawChild) => {
+          const label = `${key}.${rawChild}`;
+          const rawParent = raw[rawChild];
+          if (typeof rawParent !== "string" || rawParent.trim() === "" || rawChild.trim() === "") {
+            errors.push(I18n.t("persistence.folderParentInvalid", { label: label, name: rawChild }));
+            return;
+          }
+          const child = rawChild.trim();
+          const parent = rawParent.trim();
+          if (!folders.includes(child)) {
+            errors.push(I18n.t("persistence.folderParentUnknownChild", { label: label, name: child }));
+            return;
+          }
+          if (!folders.includes(parent)) {
+            errors.push(I18n.t("persistence.folderParentUnknownParent", { label: label, name: parent }));
+            return;
+          }
+          if (child === parent) {
+            errors.push(I18n.t("persistence.folderParentSelf", { label: label, name: child }));
+            return;
+          }
+          parents[child] = parent;
+        });
+        Object.keys(parents).forEach((child) => {
+          if (Object.hasOwn(parents, parents[child])) {
+            errors.push(I18n.t("persistence.folderParentTooDeep", { label: `${key}.${child}`, name: child }));
+            delete parents[child];
+          }
+        });
+        return parents;
       },
 
       /** Validates the list of folded folders of the file. Names that are not
@@ -16929,6 +17413,7 @@
         Ui.lastTipShape = shape;
 
         const folders = Model.foldersOf(Store.project, "objects");
+        const tree = Model.foldersInDisplayOrder(Store.project, "objects");
         // The viewer only lists the objects highlighted with a star and that
         // pass the text and keyword filters.
         const visible = Viewer.filteredEntries();
@@ -16942,28 +17427,53 @@
             groups.get(folder).push(entry);
           }
         });
-        // A folder without visible objects is not painted: the viewer only
-        // shows what can be opened.
-        const visibleFolders = folders.filter((name) => groups.get(name).length > 0);
+        // A folder without visible objects is not painted, but a parent is
+        // painted when a child has something visible: the viewer only shows
+        // what can be opened, with its hierarchy.
+        const stateOf = (node) => {
+          const entries = groups.get(node.name) || [];
+          const children = tree
+            .filter((candidate) => candidate.parent === node.name)
+            .map((candidate) => stateOf(candidate));
+          const total = entries.length
+            + children.reduce((sum, child) => sum + child.total, 0);
+          return {
+            node,
+            entries,
+            children,
+            total,
+            visible: entries.length > 0 || children.some((child) => child.visible),
+          };
+        };
+        const roots = tree.filter((node) => !node.parent).map((node) => stateOf(node));
 
         const fragment = document.createDocumentFragment();
-        const paint = (entries, folder) => {
+        const paint = (entries, folder, depth) => {
           entries.forEach((entry, index) => {
             const placement = { position: index, total: entries.length };
-            fragment.appendChild(entry.kind === "query"
+            const row = entry.kind === "query"
               ? Ui.queryItem(entry.item, usage, shape, folder, grafo, placement, validation, tipInputs)
-              : Ui.scriptItem(entry.item, folder, grafo, placement));
+              : Ui.scriptItem(entry.item, folder, grafo, placement);
+            row.dataset.depth = String(depth);
+            fragment.appendChild(row);
           });
         };
-        visibleFolders.forEach((name) => {
-          const entries = groups.get(name);
-          fragment.appendChild(UiFolders.header("objects", name, entries.length));
-          paint(entries, name);
-        });
+        const renderState = (state) => {
+          if (!state.visible) {
+            return;
+          }
+          const count = state.node.depth === 0 ? state.total : state.entries.length;
+          fragment.appendChild(UiFolders.header(
+            "objects", state.node.name, count, state.node.depth, state.entries.length,
+          ));
+          paint(state.entries, state.node.name, state.node.depth);
+          state.children.forEach(renderState);
+        };
+        roots.forEach(renderState);
         if (folders.length > 0 && none.length > 0) {
-          fragment.appendChild(UiFolders.header("objects", "", none.length));
+          fragment.appendChild(UiFolders.header("objects", "", none.length, 0, none.length));
         }
-        paint(none, "");
+        paint(none, "", 0);
         list.appendChild(fragment);
         Viewer.decorateList(list);
         UiFolders.applyCollapsed("objects");
@@ -18678,7 +19188,7 @@
           cells: [
             { text: query.name },
             { text: query.description || "—", className: "long" },
-            { text: query.folder || "—" },
+            { text: query.folder ? Model.folderPath(Store.project, query.folder, "queries") : "—" },
             { text: UiSummary.viewsText(query, usage), className: "long views" },
             { text: UiSummary.assertText(query) },
             { text: UiSummary.testText(query) },
@@ -22324,6 +22834,7 @@
           name: query.name,
           description: query.description || "",
           folder: query.folder || "",
+          folderPath: query.folder ? Model.folderPath(project, query.folder, "queries") : "",
           sql: query.sql,
           asserted: Boolean(query.assert),
           expectedRows: query.assert && query.assert.rows ? query.assert.rows.length : null,
@@ -22357,6 +22868,7 @@
           name: script.name,
           description: script.description || "",
           folder: script.folder || "",
+          folderPath: script.folder ? Model.folderPath(project, script.folder, "queries") : "",
           sql: script.code,
           asserted: Boolean(script.assert),
           expectedRows: script.assert && script.assert.rows ? script.assert.rows.length : null,
@@ -22585,7 +23097,7 @@
           const values = [
             { text: String(index + 1) },
             { text: item.name, className: "mono" },
-            { text: item.folder || "—" },
+            { text: item.folderPath || item.folder || "—" },
             { text: item.rows === null ? "—" : String(item.rows) },
             { text: item.asserted ? (item.expectedRows === null ? I18n.t("misc.yes") : I18n.t("testsReport.matchesAssertRows", { count: item.expectedRows })) : "no" },
             {
@@ -24874,7 +25386,7 @@
           ["dashboard.fileName", meta && meta.name ? meta.name : I18n.t("dashboard.noFile")],
           ["dashboard.fileSize", meta && Number.isFinite(meta.size) ? UiDashboard.formatBytes(meta.size) : "—"],
           ["dashboard.fileModified", meta && Number.isFinite(meta.lastModified) ? UiDashboard.formatDate(meta.lastModified) : "—"],
-          ["dashboard.formatVersion", `JSON v${Persistence.VERSION}`],
+          ["dashboard.formatVersion", `JSON v${Persistence.VERSION}/v${Persistence.NESTED_VERSION}`],
           ["dashboard.language", I18n.LANGUAGES[I18n.current] || I18n.current],
           ["dashboard.loadTime", meta && Number.isFinite(meta.loadMs) ? `${meta.loadMs} ms` : "—"],
         ];
@@ -25166,8 +25678,21 @@
           changed = true;
         }
         const folder = item.dataset.folder || "";
-        if (Model.isFolded(Store.project, folder, kind)) {
-          Model.unfoldFolder(Store.project, folder, kind);
+        const chain = [];
+        let current = folder;
+        while (current) {
+          chain.push(current);
+          current = Model.parentOf(Store.project, current, kind);
+        }
+        const names = folder === "" ? [""] : chain;
+        let unfolded = false;
+        names.forEach((folderName) => {
+          if (Model.isFolded(Store.project, folderName, kind)) {
+            Model.unfoldFolder(Store.project, folderName, kind);
+            unfolded = true;
+          }
+        });
+        if (unfolded) {
           UiFolders.applyCollapsed(kind);
           changed = true;
         }
@@ -25244,6 +25769,19 @@
           document.getElementById(spec.field)
             .addEventListener("change", () => UiFolders.commitEditorFolder(kind));
         });
+        // The dialog that moves a folder to another place.
+        const close = document.getElementById("btn-close-move-folder");
+        if (close) {
+          close.addEventListener("click", () => UiFolders.closeMoveDialog());
+        }
+        const cancel = document.getElementById("btn-move-folder-cancel");
+        if (cancel) {
+          cancel.addEventListener("click", () => UiFolders.closeMoveDialog());
+        }
+        const confirm = document.getElementById("btn-move-folder-ok");
+        if (confirm) {
+          confirm.addEventListener("click", () => UiFolders.confirmMoveDialog());
+        }
       },
 
       /** Handles a click on a header of that list: the arrow folds it, the two
@@ -25251,6 +25789,10 @@
        *  as well. Returns true when the click belonged to a folder (the «all
        *  tables» group, which has no name of its own, is left to the list). */
       headerClick(kind, event) {
+        if (UiFolders.suppressClick) {
+          UiFolders.suppressClick = false;
+          return true;
+        }
         const header = event.target.closest("li.folder");
         if (!header || header.dataset.folder === undefined) {
           return false;
@@ -25258,6 +25800,16 @@
         const toggle = event.target.closest("button.folder-toggle");
         if (toggle) {
           UiFolders.toggle(kind, toggle.dataset.folder);
+          return true;
+        }
+        const subfolder = event.target.closest("button.add-subfolder");
+        if (subfolder) {
+          UiFolders.addSubfolder(kind, subfolder.dataset.folder);
+          return true;
+        }
+        const moveTo = event.target.closest("button.move-folder-to");
+        if (moveTo) {
+          UiFolders.openMoveDialog(kind, moveTo.dataset.folder);
           return true;
         }
         const move = event.target.closest("button.move-folder");
@@ -25331,8 +25883,20 @@
         const spec = UiFolders.KIND[kind];
         const list = UiFolders.listOf(kind);
         const folded = new Set(Model.foldedOf(Store.project, kind));
+        const parents = Model.folderParentsOf(Store.project, kind);
+        const hiddenByAncestor = (name) => {
+          let parent = parents[name];
+          while (parent) {
+            if (folded.has(parent)) {
+              return true;
+            }
+            parent = parents[parent];
+          }
+          return false;
+        };
         list.querySelectorAll("li[data-name]").forEach((item) => {
-          item.hidden = folded.has(item.dataset.folder || "");
+          const folder = item.dataset.folder || "";
+          item.hidden = folded.has(folder) || hiddenByAncestor(folder);
         });
         list.querySelectorAll("li.folder").forEach((header) => {
           const name = header.dataset.folder;
@@ -25340,6 +25904,7 @@
             return;
           }
           const isFolded = folded.has(name);
+          header.hidden = hiddenByAncestor(name);
           header.classList.toggle("folder-collapsed", isFolded);
           const toggle = header.querySelector("button.folder-toggle");
           if (!toggle) {
@@ -25369,7 +25934,9 @@
        *  is also the place to drop one to take it out of its folder). */
       render(kind, list, itemFactory) {
         const folders = Model.foldersOf(Store.project, kind);
+        const tree = Model.foldersInDisplayOrder(Store.project, kind);
         const counts = Model.folderCounts(Store.project, kind);
+        const totals = Model.folderTotals(Store.project, kind);
         // One pass over the list fills the group of every folder and the group
         // without folder. The previous version filtered the whole list once per
         // folder and once more for the items without one, which was quadratic
@@ -25388,30 +25955,36 @@
         // The list is built off-screen and attached once: appending every row
         // of a long list to the page forces a style and layout pass per row.
         const fragment = document.createDocumentFragment();
-        const paint = (items, folder) => {
+        const paint = (items, folder, depth) => {
           items.forEach((item, index) => {
-            fragment.appendChild(itemFactory(item, folder, { position: index, total: items.length }));
+            const row = itemFactory(item, folder, { position: index, total: items.length });
+            row.dataset.depth = String(depth);
+            fragment.appendChild(row);
           });
         };
-        folders.forEach((name) => {
-          const items = groups.get(name);
-          fragment.appendChild(UiFolders.header(kind, name, counts.counts.get(name) || 0));
-          paint(items, name);
+        tree.forEach((node) => {
+          const items = groups.get(node.name) || [];
+          const hasChildren = Model.childFoldersOf(Store.project, node.name, kind).length > 0;
+          const count = hasChildren ? (totals.get(node.name) || 0) : (counts.counts.get(node.name) || 0);
+          const direct = counts.counts.get(node.name) || 0;
+          fragment.appendChild(UiFolders.header(kind, node.name, count, node.depth, direct));
+          paint(items, node.name, node.depth);
         });
         // Without any folder the items are listed as they always were, with no
         // «no folder» group; with folders, that header is also the target to
         // drop an item out of its folder.
         if (folders.length > 0) {
-          fragment.appendChild(UiFolders.header(kind, "", counts.none));
+          fragment.appendChild(UiFolders.header(kind, "", counts.none, 0, counts.none));
         }
-        paint(none, "");
+        paint(none, "", 0);
         list.textContent = "";
         list.appendChild(fragment);
         UiFolders.applyCollapsed(kind);
       },
 
-      /** Drag and drop of an item of that list onto a folder. Pointer events,
-       *  like the sidebar handle: it works with mouse, pen and touch. */
+      /** Drag and drop of an item or a folder of that list onto a folder.
+       *  Pointer events, like the sidebar handle: it works with mouse, pen and
+       *  touch. */
       bindDrag(kind) {
         const list = UiFolders.listOf(kind);
         const THRESHOLD = 4;
@@ -25427,11 +26000,27 @@
           pending = null;
         };
         list.addEventListener("pointerdown", (event) => {
-          const item = event.target.closest("li[data-name]");
-          if (!item || event.button !== 0) {
+          const row = event.target.closest("li[data-name]");
+          const header = event.target.closest("li.folder");
+          const source = row || header;
+          if (!source || event.button !== 0) {
             return;
           }
-          pending = { item, x: event.clientX, y: event.clientY, dragging: false, target: null };
+          // A button or the name input of a header keeps its own action.
+          if (!row && event.target.closest("button, input")) {
+            return;
+          }
+          const isFolder = !row && header !== null && header.dataset.folder !== undefined
+            && header.dataset.folder !== "";
+          pending = {
+            item: source,
+            folderDrag: isFolder,
+            name: isFolder ? header.dataset.folder : row.dataset.name,
+            x: event.clientX,
+            y: event.clientY,
+            dragging: false,
+            target: null,
+          };
         });
         document.addEventListener("pointermove", (event) => {
           if (!pending) {
@@ -25446,9 +26035,24 @@
             pending.dragging = true;
             pending.item.classList.add("dragging");
           }
-          const target = UiFolders.folderAt(kind, event.clientX, event.clientY);
+          let target = UiFolders.folderAt(kind, event.clientX, event.clientY);
+          if (target) {
+            const current = pending.folderDrag
+              ? pending.name
+              : (pending.item.dataset.folder || "");
+            if (target.dataset.folder === current) {
+              target = null;
+            } else if (pending.folderDrag) {
+              const check = Model.canSetFolderParent(
+                Store.project, pending.name, target.dataset.folder || null, kind,
+              );
+              if (!check.ok || Model.parentOf(Store.project, pending.name, kind) === (target.dataset.folder || null)) {
+                target = null;
+              }
+            }
+          }
           clearMarks();
-          pending.target = target && target.dataset.folder !== pending.item.dataset.folder ? target : null;
+          pending.target = target;
           if (pending.target) {
             pending.target.classList.add("drop-target");
           }
@@ -25459,13 +26063,24 @@
           }
           const target = pending.target;
           const dragging = pending.dragging;
-          const itemName = pending.item.dataset.name;
-          const dataKind = pending.item.dataset.kind;
+          const folderDrag = pending.folderDrag;
+          const sourceName = pending.name;
+          const itemName = folderDrag ? "" : pending.item.dataset.name;
+          const dataKind = folderDrag ? "" : pending.item.dataset.kind;
           const itemKind = dataKind === "query" ? "queries" : (dataKind === "script" ? "scripts" : kind);
           stop();
-          if (dragging && target) {
-            UiFolders.dropItemTo(kind, target.dataset.folder, itemName, itemKind);
+          if (!dragging || !target) {
+            return;
           }
+          if (folderDrag) {
+            // The click that follows the pointer is the one of the drag, not a
+            // request to fold the header.
+            UiFolders.suppressClick = true;
+            setTimeout(() => { UiFolders.suppressClick = false; }, 0);
+            UiFolders.dropFolderTo(kind, target.dataset.folder, sourceName);
+            return;
+          }
+          UiFolders.dropItemTo(kind, target.dataset.folder, itemName, itemKind);
         });
         document.addEventListener("pointercancel", stop);
         document.addEventListener("keydown", (event) => {
@@ -25505,27 +26120,44 @@
           : I18n.t(UiFolders.KIND[kind].unfolder, { name: itemName }));
       },
 
+      /** Moves a folder into the folder it was dropped on; "" promotes it to
+       *  the top level. */
+      dropFolderTo(kind, folder, folderName) {
+        const result = Model.setFolderParent(Store.project, folderName, folder || null, kind);
+        if (!result.ok) {
+          setStatus(result.error);
+          return;
+        }
+        UiProject.markDirty();
+        UiFolders.refresh(kind);
+        setStatus(folder
+          ? I18n.t("folders.movedTo", { name: folderName, parent: folder })
+          : I18n.t("folders.movedToTop", { name: folderName }));
+      },
+
       /** Fills the drop-down of the folders of that list for the item of that
        *  kind that is open in its editor. */
       fillEditorOptions(kind) {
         const spec = UiFolders.KIND[kind];
         const item = UiFolders.activeItem(kind);
-        UiFolders.fillFolderSelect(spec, item, Model.foldersOf(Store.project, kind));
+        UiFolders.fillFolderSelect(spec, item, kind);
       },
 
       /** Fills the drop-down of the folders of that list: «no folder» first and
        *  then every folder, so the item can be moved by choosing one. */
-      fillFolderSelect(spec, item, folders) {
+      fillFolderSelect(spec, item, kind) {
         const select = document.getElementById(spec.field);
         select.textContent = "";
         const none = document.createElement("option");
         none.value = "";
         none.textContent = I18n.t("folders.noFolder");
         select.appendChild(none);
-        folders.forEach((name) => {
+        Model.foldersInDisplayOrder(Store.project, kind).forEach((node) => {
           const option = document.createElement("option");
-          option.value = name;
-          option.textContent = name;
+          option.value = node.name;
+          option.textContent = node.depth === 0
+            ? node.name
+            : `\u00A0\u00A0${Model.folderPath(Store.project, node.name, kind)}`;
           select.appendChild(option);
         });
         select.value = item && item.folder ? item.folder : "";
@@ -25552,7 +26184,7 @@
         UiFolders.refresh(kind);
         setStatus(name === ""
           ? I18n.t(spec.unfolder, { name: item.name })
-          : I18n.t(spec.moved, { name: item.name, folder: name }));
+          : I18n.t(spec.moved, { name: item.name, folder: Model.folderPath(Store.project, name, kind) }));
       },
 
       /** Creates a folder of that kind with a free default name and repaints
@@ -25666,7 +26298,11 @@
       remove(kind, name) {
         const spec = UiFolders.KIND[kind];
         const total = Model.itemsInFolder(Store.project, name, kind).length;
-        if (!window.confirm(I18n.t(spec.confirmDelete, { name: name }))) {
+        const children = Model.childFoldersOf(Store.project, name, kind);
+        const message = children.length > 0
+          ? I18n.t("folders.confirmDeleteParent", { name: name, count: total, folders: children.length })
+          : I18n.t(spec.confirmDelete, { name: name });
+        if (!window.confirm(message)) {
           return;
         }
         const result = Model.deleteFolder(Store.project, name, kind);
@@ -25685,14 +26321,117 @@
         setStatus(I18n.t(spec.deleted, { name: name, count: total }));
       },
 
+      /** Destinations offered by the «move folder» dialog: the top level for
+       *  a subfolder and every other root that accepts the folder. */
+      moveTargets(kind, name) {
+        const project = Store.project;
+        const targets = [];
+        if (Model.parentOf(project, name, kind)) {
+          targets.push({ value: "", label: I18n.t("folders.moveToTop") });
+        }
+        Model.foldersOf(project, kind).forEach((candidate) => {
+          if (candidate === name || Model.parentOf(project, candidate, kind)) {
+            return;
+          }
+          if (candidate === Model.parentOf(project, name, kind)) {
+            return;
+          }
+          if (!Model.canSetFolderParent(project, name, candidate, kind).ok) {
+            return;
+          }
+          targets.push({ value: candidate, label: Model.folderPath(project, candidate, kind) });
+        });
+        return targets;
+      },
+
+      /** Creates a subfolder under a root folder with a free default name. */
+      addSubfolder(kind, parent) {
+        const taken = new Set(Model.foldersOf(Store.project, kind));
+        const base = I18n.t("folders.newSubfolder");
+        let name = base;
+        let suffix = 2;
+        while (taken.has(name)) {
+          name = `${base} ${suffix}`;
+          suffix += 1;
+        }
+        const result = Model.addSubfolder(Store.project, parent, name, kind);
+        if (!result.ok) {
+          setStatus(result.error);
+          return;
+        }
+        UiProject.markDirty();
+        UiFolders.refresh(kind);
+        setStatus(I18n.t("folders.subfolderCreated", { name: name, parent: parent }));
+      },
+
+      /** Opens the dialog that moves a folder to the top level or into another
+       *  root folder. */
+      openMoveDialog(kind, name) {
+        const targets = UiFolders.moveTargets(kind, name);
+        if (targets.length === 0) {
+          return;
+        }
+        UiFolders.moveDialogState = { kind: kind, name: name };
+        const text = document.getElementById("move-folder-text");
+        if (text) {
+          text.textContent = I18n.t("folders.moveToTip", { name: name });
+        }
+        const select = document.getElementById("move-folder-target");
+        select.textContent = "";
+        targets.forEach((target) => {
+          const option = document.createElement("option");
+          option.value = target.value;
+          option.textContent = target.label;
+          select.appendChild(option);
+        });
+        const dialog = document.getElementById("dlg-move-folder");
+        if (!dialog.open) {
+          dialog.showModal();
+        }
+      },
+
+      closeMoveDialog() {
+        const dialog = document.getElementById("dlg-move-folder");
+        if (dialog.open) {
+          dialog.close();
+        }
+        UiFolders.moveDialogState = null;
+      },
+
+      confirmMoveDialog() {
+        const state = UiFolders.moveDialogState;
+        if (!state) {
+          return;
+        }
+        const select = document.getElementById("move-folder-target");
+        const target = select.value;
+        const result = Model.setFolderParent(Store.project, state.name, target, state.kind);
+        if (!result.ok) {
+          setStatus(result.error);
+          return;
+        }
+        UiProject.markDirty();
+        UiFolders.refresh(state.kind);
+        UiFolders.closeMoveDialog();
+        setStatus(target === ""
+          ? I18n.t("folders.movedToTop", { name: state.name })
+          : I18n.t("folders.movedTo", { name: state.name, parent: target }));
+      },
+
       /** Header of a folder: the arrow that folds it, its name, how many items
-       *  it holds and the two actions. The empty name is the «no folder» group,
+       *  it holds and its actions. The empty name is the «no folder» group,
        *  which has no name of its own. */
-      header(kind, name, count) {
+      header(kind, name, count, depth = 0, direct = count) {
         const spec = UiFolders.KIND[kind];
         const item = document.createElement("li");
-        item.className = "folder";
+        item.className = depth === 1 ? "folder subfolder" : "folder";
         item.dataset.folder = name;
+        item.dataset.depth = String(depth);
+        item.setAttribute("aria-level", String(depth + 1));
+        const parent = Model.parentOf(Store.project, name, kind);
+        if (parent) {
+          item.dataset.parent = parent;
+        }
         const toggle = document.createElement("button");
         toggle.type = "button";
         toggle.className = "folder-toggle";
@@ -25706,13 +26445,37 @@
         const number = document.createElement("span");
         number.className = "count";
         number.textContent = String(count);
-        number.title = I18n.t(spec.count, { count: count });
+        const hasChildren = name !== "" && Model.childFoldersOf(Store.project, name, kind).length > 0;
+        number.title = hasChildren
+          ? I18n.t("folders.totalCount", { total: count, direct: direct })
+          : I18n.t(spec.count, { count: count });
         item.appendChild(number);
         if (name !== "") {
-          // The arrows change the place of the folder in the list: the first
-          // one cannot go up and the last one cannot go down.
-          const folders = Model.foldersOf(Store.project, kind);
-          const position = folders.indexOf(name);
+          // The arrows change the place of the folder among its siblings: the
+          // first one cannot go up and the last one cannot go down.
+          const siblings = Model.siblingFoldersOf(Store.project, name, kind);
+          const position = siblings.indexOf(name);
+          if (depth === 0 && (kind === "queries" || kind === "scripts" || kind === "objects")) {
+            const subfolder = document.createElement("button");
+            subfolder.type = "button";
+            subfolder.className = "panel-action add-subfolder";
+            subfolder.appendChild(Ui.icon("folder-add"));
+            subfolder.dataset.folder = name;
+            subfolder.title = I18n.t("folders.addSubfolderTip", { name: name });
+            subfolder.setAttribute("aria-label", subfolder.title);
+            item.appendChild(subfolder);
+          }
+          const targets = UiFolders.moveTargets(kind, name);
+          if (targets.length > 0) {
+            const moveTo = document.createElement("button");
+            moveTo.type = "button";
+            moveTo.className = "panel-action move-folder-to";
+            moveTo.appendChild(Ui.icon("exchange"));
+            moveTo.dataset.folder = name;
+            moveTo.title = I18n.t("folders.moveToTip", { name: name });
+            moveTo.setAttribute("aria-label", moveTo.title);
+            item.appendChild(moveTo);
+          }
           const up = document.createElement("button");
           up.type = "button";
           up.className = "panel-action move-folder";
@@ -25731,7 +26494,7 @@
           down.dataset.step = "1";
           down.title = I18n.t("folders.moveDownTip", { name: name });
           down.setAttribute("aria-label", down.title);
-          down.disabled = position < 0 || position >= folders.length - 1;
+          down.disabled = position < 0 || position >= siblings.length - 1;
           item.appendChild(down);
           if (kind === "queries" || kind === "scripts" || kind === "objects") {
             const duplicate = document.createElement("button");
@@ -35326,6 +36089,189 @@
       assertEqual(document.getElementById("btn-copy-description").disabled, false, "and Copy is available");
       dialog.close();
       restoreMiniProject(antes);
+    });
+
+
+    /* --- Cases T13: second level of folders ------------------------------ */
+
+    /** Project used by the nested folder cases: a root with a subfolder, a
+     *  second root and one object without a folder. */
+    function nestedFolderProject() {
+      return {
+        name: "nested",
+        folders: ["Ventas", "2026", "Compras"],
+        folderParents: { "2026": "Ventas" },
+        tables: [{ name: "c", description: "", idField: "id", nextId: 2,
+          fields: [{ name: "id", description: null, type: "number" }], rows: [{ id: 1 }] }],
+        queries: [
+          { name: "q1", description: "", sql: "SELECT * FROM c", assert: null, folder: "Ventas" },
+          { name: "q2", description: "", sql: "SELECT * FROM c", assert: null, folder: "2026" },
+          { name: "q3", description: "", sql: "SELECT * FROM c", assert: null, folder: "Compras" },
+          { name: "q4", description: "", sql: "SELECT * FROM c", assert: null },
+        ],
+        scripts: [{ name: "s1", description: "", code: "return [];", folder: "2026" }],
+        settings: Utils.cloneJson(DEFAULT_SETTINGS),
+      };
+    }
+
+    SelfTests.add("When_AddSubfolder_Expect_ListedUnderItsParent", () => {
+      const project = { folders: ["Ventas"], queries: [], scripts: [] };
+      assertEqual(Model.addSubfolder(project, "Ventas", "2026", "objects").ok, true, "a subfolder is created");
+      assertEqual(project.folders, ["Ventas", "2026"], "after its parent");
+      assertEqual(project.folderParents, { "2026": "Ventas" }, "and the parent is written down");
+      assertEqual(Model.parentOf(project, "2026", "objects"), "Ventas", "the parent answers");
+      assertEqual(Model.folderDepth(project, "2026", "objects"), 1, "with depth one");
+      assertEqual(Model.addSubfolder(project, "2026", "2027", "objects").ok, false, "a third level is rejected");
+      assertEqual(Model.addSubfolder(project, "Ventas", "2026", "objects").ok, false, "a repeated name is rejected");
+      assertEqual(Model.addSubfolder(project, "Ventas", "  ", "objects").ok, false, "an empty name is rejected");
+      assertEqual(Model.addSubfolder(project, "Nope", "X", "objects").ok, false, "an unknown parent is rejected");
+      assertEqual(Model.addSubfolder(project, "Ventas", "X", "tables").ok, false, "the tables have no second level");
+    });
+
+    SelfTests.add("When_RenameParentFolder_Expect_ChildrenFollow", () => {
+      const project = nestedFolderProject();
+      assertEqual(Model.renameFolder(project, "Ventas", "Ventas 2", "objects").ok, true, "the parent is renamed");
+      assertEqual(project.folders, ["Ventas 2", "2026", "Compras"], "the order is kept");
+      assertEqual(project.folderParents, { "2026": "Ventas 2" }, "the child follows the new name");
+      assertEqual(project.queries[0].folder, "Ventas 2", "the direct query follows too");
+      assertEqual(project.queries[1].folder, "2026", "the nested query keeps its own folder");
+      assertEqual(Model.folderPath(project, "2026", "objects"), "Ventas 2 / 2026", "and the path is the new one");
+    });
+
+    SelfTests.add("When_DeleteParentFolder_Expect_ChildrenPromoted", () => {
+      const project = nestedFolderProject();
+      assertEqual(Model.deleteFolder(project, "Ventas", "objects").ok, true, "the parent is deleted");
+      assertEqual(project.folders, ["2026", "Compras"], "its child is still there");
+      assertEqual(project.folderParents, undefined, "and is a root now");
+      assertEqual(project.queries[0].folder, undefined, "the direct query loses its folder");
+      assertEqual(project.queries[1].folder, "2026", "the nested query keeps its folder");
+    });
+
+    SelfTests.add("When_MoveFolderAmongSiblings_Expect_SubtreeFollows", () => {
+      const project = nestedFolderProject();
+      assertEqual(Model.moveFolder(project, "Ventas", 1, "objects").ok, true, "a root with a child moves down");
+      assertEqual(project.folders, ["Compras", "Ventas", "2026"], "its whole block travels with it");
+      assertEqual(project.folderParents, { "2026": "Ventas" }, "the child keeps its parent");
+      assertEqual(Model.moveFolder(project, "Ventas", -1, "objects").ok, true, "and comes back up");
+      assertEqual(project.folders, ["Ventas", "2026", "Compras"], "to its place");
+    });
+
+    SelfTests.add("When_MoveFolderToParent_Expect_Reparented", () => {
+      const project = nestedFolderProject();
+      assertEqual(Model.setFolderParent(project, "Compras", "Ventas", "objects").ok, true, "a root goes inside another root");
+      assertEqual(Model.parentOf(project, "Compras", "objects"), "Ventas", "with its new parent");
+      assertEqual(project.folders, ["Ventas", "2026", "Compras"], "after the parent's children");
+      assertEqual(Model.setFolderParent(project, "Compras", null, "objects").ok, true, "and is promoted again");
+      assertEqual(Model.parentOf(project, "Compras", "objects"), null, "to the top level");
+      assertEqual(Model.setFolderParent(project, "Ventas", "Compras", "objects").ok, false, "a folder with children cannot be nested");
+      assertEqual(Model.setFolderParent(project, "Ventas", "Ventas", "objects").ok, false, "nor can it go inside itself");
+      assertEqual(Model.setFolderParent(project, "2026", "Compras", "objects").ok, true, "a child changes parent");
+      assertEqual(project.folderParents, { "2026": "Compras" }, "and the map follows");
+    });
+
+    SelfTests.add("When_DuplicateParentFolder_Expect_SubtreeCopied", () => {
+      const project = nestedFolderProject();
+      const result = Model.duplicateFolder(project, "Ventas", "objects");
+      assertEqual(result.ok, true, "the parent is duplicated");
+      assertEqual(result.folders, 2, "with its child folder");
+      assertEqual(result.count, 3, "and the three objects inside the subtree");
+      assertEqual(project.folders, ["Ventas", "2026", "Ventas_2", "2026_2", "Compras"], "the copy goes after the original block");
+      assertEqual(project.folderParents, { "2026": "Ventas", "2026_2": "Ventas_2" }, "the child copy points at the parent copy");
+      assertEqual(project.queries.map((query) => query.name), ["q1", "q1_2", "q2", "q2_2", "q3", "q4"], "the query copies keep the order");
+      assertEqual(project.queries[3].folder, "2026_2", "and the nested one in the child copy");
+    });
+
+    SelfTests.add("When_FolderCountsWithSubfolders_Expect_DirectAndTotal", () => {
+      const project = nestedFolderProject();
+      const counts = Model.folderCounts(project, "objects");
+      const totals = Model.folderTotals(project, "objects");
+      assertEqual(counts.counts.get("Ventas"), 1, "the parent counts its direct objects");
+      assertEqual(counts.counts.get("2026"), 2, "the child counts its own");
+      assertEqual(counts.none, 1, "and the loose one is counted apart");
+      assertEqual(totals.get("Ventas"), 3, "the parent total adds its child");
+      assertEqual(totals.get("2026"), 2, "the child total is its own count");
+    });
+
+    SelfTests.add("When_ProjectWithSubfolders_Expect_RoundTrip", () => {
+      const project = nestedFolderProject();
+      const text = Persistence.serializeProject(project);
+      assert(text.includes('"version": 2'), "a nested project is written in version 2");
+      assert(text.includes('"folderParents"'), "with the parent map");
+      const parsed = Persistence.parseProject(text);
+      assert(parsed.ok, "the file loads again: " + JSON.stringify(parsed.errors || []));
+      assertEqual(parsed.project.folders, ["Ventas", "2026", "Compras"], "the folders keep their order");
+      assertEqual(parsed.project.folderParents, { "2026": "Ventas" }, "and their hierarchy");
+      assertEqual(Persistence.serializeProject(parsed.project), text, "the file does not change when it is written again");
+    });
+
+    SelfTests.add("When_FlatProject_Expect_StillVersionOne", () => {
+      const text = Persistence.serializeProject(folderProject());
+      assert(text.includes('"version": 1'), "a flat project keeps version 1");
+      assert(!text.includes('"folderParents"'), "and carries no parent map");
+      assertEqual(Persistence.parseProject(text).ok, true, "and still loads");
+    });
+
+    SelfTests.add("When_FolderParentsInvalid_Expect_Rejected", () => {
+      const base = { format: Persistence.FORMAT, version: 2, name: "x", folders: ["A", "B", "C"], tables: [], queries: [], settings: {} };
+      const read = (parents) => Persistence.parseProject(JSON.stringify({ ...base, folderParents: parents }));
+      assertEqual(read([]).ok, false, "a list is not a parent map");
+      assertEqual(read({ "B": "A" }).ok, true, "a valid child-parent pair loads");
+      assertEqual(read({ "Z": "A" }).ok, false, "an unknown child is rejected");
+      assertEqual(read({ "B": "Z" }).ok, false, "an unknown parent is rejected");
+      assertEqual(read({ "B": "B" }).ok, false, "a folder cannot be its own parent");
+      assertEqual(read({ "B": "A", "C": "B" }).ok, false, "a third level is rejected");
+      assertEqual(Persistence.parseProject(JSON.stringify({ ...base, version: 3 })).ok, false, "an unknown version is rejected");
+    });
+
+    SelfTests.add("When_ViewerWithSubfolders_Expect_VisibleTree", () => {
+      const before = { project: Utils.cloneJson(Store.project), dirty: Store.dirty };
+      const project = nestedFolderProject();
+      project.queries.find((query) => query.name === "q2").starred = true;
+      Store.replaceProject(project);
+      Ui.renderSidebarObjects();
+      const headers = [...document.querySelectorAll("#list-queries li.folder")];
+      assertEqual(headers.map((item) => item.dataset.folder), ["Ventas", "2026"], "the parent and its child are shown for a starred nested query");
+      assertEqual(headers.map((item) => item.dataset.depth), ["0", "1"], "with their levels");
+      assertEqual(headers.map((item) => item.querySelector(".count").textContent), ["1", "1"], "and the visible counts");
+      assert(queryItem("q2") !== null, "the starred query is listed");
+      assertEqual(queryItem("q1"), null, "and the unstarred ones are not");
+      Store.replaceProject(before.project);
+      UiProject.showName();
+      Ui.renderAll();
+      Store.dirty = before.dirty;
+      UiProject.updateDirtyIndicator();
+    });
+
+    SelfTests.add("When_ViewerParentWithoutStarred_ExpectHidden", () => {
+      const before = { project: Utils.cloneJson(Store.project), dirty: Store.dirty };
+      Store.replaceProject(nestedFolderProject());
+      Ui.renderSidebarObjects();
+      assertEqual(document.querySelectorAll("#list-queries li.folder").length, 0, "without starred objects no folder is painted");
+      Store.replaceProject(before.project);
+      UiProject.showName();
+      Ui.renderAll();
+      Store.dirty = before.dirty;
+      UiProject.updateDirtyIndicator();
+    });
+
+    SelfTests.add("When_ViewerFolderActions_ExpectHidden", () => {
+      const before = { project: Utils.cloneJson(Store.project), dirty: Store.dirty };
+      const project = nestedFolderProject();
+      project.queries.find((query) => query.name === "q2").starred = true;
+      Store.replaceProject(project);
+      Ui.renderSidebarObjects();
+      const header = [...document.querySelectorAll("#list-queries li.folder")]
+        .find((item) => item.dataset.folder === "Ventas");
+      assert(header.querySelector("button.add-subfolder") !== null, "the button is in the DOM");
+      assertEqual(getComputedStyle(header.querySelector("button.add-subfolder")).display, "none", "but the viewer hides it");
+      const child = folderHeader("2026");
+      assert(child.querySelector("button.move-folder-to") !== null, "the child carries the move button");
+      assertEqual(getComputedStyle(child.querySelector("button.move-folder-to")).display, "none", "and the viewer hides it");
+      Store.replaceProject(before.project);
+      UiProject.showName();
+      Ui.renderAll();
+      Store.dirty = before.dirty;
+      UiProject.updateDirtyIndicator();
     });
 
     /* =====================================================================

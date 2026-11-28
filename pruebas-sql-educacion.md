@@ -881,9 +881,11 @@ SELECT d.nombre, d.horas_semanales, ROUND(d.horas_semanales / 5, 1) AS horas_dia
 
 {{query:B22 · Jornada diaria del profesorado investigador}}
 
-### C · Consultas relacionadas
+### Consultas y análisis
 
-#### C01 · Expediente completo de una estudiante (M:M resuelta)
+#### C · Consultas relacionadas
+
+##### C01 · Expediente completo de una estudiante (M:M resuelta)
 
 Tres tablas sobre la M:M: las 4 asignaturas de Ana, con nota y estado.
 
@@ -895,7 +897,7 @@ SELECT m.id_matricula, es.apellidos AS estudiante, a.nombre AS asignatura, m.not
 
 {{query:C01 · Expediente completo de una estudiante (M:M resuelta)}}
 
-#### C02 · Asignaturas con cuatro o más estudiantes (grupo grande)
+##### C02 · Asignaturas con cuatro o más estudiantes (grupo grande)
 
 Recorre la M:M en sentido asignatura → matrículas y agrupa con HAVING >= 4: 8 asignaturas.
 
@@ -907,7 +909,7 @@ SELECT a.id_asignatura, a.nombre AS asignatura, COUNT(DISTINCT m.id_estudiante) 
 
 {{query:C02 · Asignaturas con cuatro o más estudiantes (grupo grande)}}
 
-#### C03 · Carga de cada estudiante (asignaturas y créditos)
+##### C03 · Carga de cada estudiante (asignaturas y créditos)
 
 La otra cara de la M:M: 21 estudiantes con matrícula, ordenados por créditos y desempatando por identificador.
 
@@ -919,7 +921,7 @@ SELECT es.id_estudiante, es.nombre, es.apellidos, COUNT(*) AS asignaturas, SUM(a
 
 {{query:C03 · Carga de cada estudiante (asignaturas y créditos)}}
 
-#### C04 · Notas de un estudiante con COALESCE
+##### C04 · Notas de un estudiante con COALESCE
 
 COALESCE convierte el null de la asignatura activa en 0 en lugar de dejarlo vacío.
 
@@ -931,7 +933,7 @@ SELECT a.nombre AS asignatura, m.estado, COALESCE(m.nota, 0) AS nota FROM matric
 
 {{query:C04 · Notas de un estudiante con COALESCE}}
 
-#### C05 · Matrículas todavía sin nota (IS NULL)
+##### C05 · Matrículas todavía sin nota (IS NULL)
 
 Las seis primeras matrículas sin calificar, con estudiante y asignatura.
 
@@ -943,7 +945,7 @@ SELECT m.id_matricula, es.apellidos AS estudiante, a.nombre AS asignatura, m.est
 
 {{query:C05 · Matrículas todavía sin nota (IS NULL)}}
 
-#### C06 · Matrículas con sobresaliente (nota >= 9)
+##### C06 · Matrículas con sobresaliente (nota >= 9)
 
 Seis matrículas de 9 o más, de mayor a menor nota y desempatando por estudiante.
 
@@ -955,7 +957,7 @@ SELECT es.apellidos AS estudiante, a.nombre AS asignatura, m.nota FROM matricula
 
 {{query:C06 · Matrículas con sobresaliente (nota >= 9)}}
 
-#### C07 · Estudiantes sin ninguna matrícula (LEFT JOIN y media nula)
+##### C07 · Estudiantes sin ninguna matrícula (LEFT JOIN y media nula)
 
 Tres estudiantes no tienen matrículas: COUNT vale 0 y ROUND(AVG()) es null.
 
@@ -967,7 +969,7 @@ SELECT es.id_estudiante, es.nombre, es.apellidos, COUNT(m.id_matricula) AS matri
 
 {{query:C07 · Estudiantes sin ninguna matrícula (LEFT JOIN y media nula)}}
 
-#### C08 · Asignaturas sin ninguna matrícula
+##### C08 · Asignaturas sin ninguna matrícula
 
 LEFT JOIN con IS NULL: Pruebas y Calidad y Derecho Mercantil se quedan sin alumnado.
 
@@ -979,7 +981,7 @@ SELECT a.id_asignatura, a.nombre, a.codigo_estudio FROM asignaturas AS a LEFT JO
 
 {{query:C08 · Asignaturas sin ninguna matrícula}}
 
-#### C09 · Cobertura: estudiantes con matrícula por estudio
+##### C09 · Cobertura: estudiantes con matrícula por estudio
 
 Cuatro tablas (estudios → asignaturas → matrículas → estudiantes) para contar el alumnado real de cada titulación.
 
@@ -991,7 +993,7 @@ SELECT e.codigo, COUNT(DISTINCT es.id_estudiante) AS estudiantes FROM estudios A
 
 {{query:C09 · Cobertura: estudiantes con matrícula por estudio}}
 
-#### C10 · Nadie cursa asignaturas de dos estudios (solo rowCount)
+##### C10 · Nadie cursa asignaturas de dos estudios (solo rowCount)
 
 Assert sin filas esperadas: basta con comprobar que el resultado está vacío (rowCount 0).
 
@@ -1003,7 +1005,7 @@ SELECT es.id_estudiante, COUNT(DISTINCT a.codigo_estudio) AS estudios FROM estud
 
 {{query:C10 · Nadie cursa asignaturas de dos estudios (solo rowCount)}}
 
-#### C11 · Matrículas convalidadas
+##### C11 · Matrículas convalidadas
 
 Booleano es_convalidada = true sobre la M:M: 6 matrículas, una por estudiante.
 
@@ -1015,7 +1017,7 @@ SELECT m.id_matricula, es.apellidos AS estudiante, a.nombre AS asignatura, e.cod
 
 {{query:C11 · Matrículas convalidadas}}
 
-#### C12 · Asignaturas de un estudiante sin importar el orden (ignoreOrder)
+##### C12 · Asignaturas de un estudiante sin importar el orden (ignoreOrder)
 
 El assert no ordena: se comprueba que el conjunto de filas coincide, ignoreOrder true.
 
@@ -1027,7 +1029,7 @@ SELECT a.nombre AS asignatura FROM asignaturas AS a INNER JOIN matriculas AS m O
 
 {{query:C12 · Asignaturas de un estudiante sin importar el orden (ignoreOrder)}}
 
-#### C13 · Asignaturas con más matrículas (ORDER BY de un agregado)
+##### C13 · Asignaturas con más matrículas (ORDER BY de un agregado)
 
 Se ordena por COUNT(*) descendente y se cortan las 5 primeras: tres asignaturas empatan a 5 matrículas.
 
@@ -1039,7 +1041,7 @@ SELECT a.nombre AS asignatura, COUNT(*) AS matriculas FROM asignaturas AS a INNE
 
 {{query:C13 · Asignaturas con más matrículas (ORDER BY de un agregado)}}
 
-#### C14 · Nombres de asignatura más largos (ORDER BY de una función)
+##### C14 · Nombres de asignatura más largos (ORDER BY de una función)
 
 Se ordena por LENGTH(nombre) descendente, no por el texto: 5 filas.
 
@@ -1051,7 +1053,7 @@ SELECT a.nombre AS asignatura, LENGTH(a.nombre) AS letras FROM asignaturas AS a 
 
 {{query:C14 · Nombres de asignatura más largos (ORDER BY de una función)}}
 
-#### C15 · Estudiantes con más créditos matriculados (ORDER BY alias + LIMIT)
+##### C15 · Estudiantes con más créditos matriculados (ORDER BY alias + LIMIT)
 
 Se ordena por el alias creditos: Ana encabeza con 24 créditos y el resto empata a 19.
 
@@ -1063,7 +1065,7 @@ SELECT es.id_estudiante, es.apellidos, COUNT(*) AS asignaturas, SUM(a.creditos) 
 
 {{query:C15 · Estudiantes con más créditos matriculados (ORDER BY alias + LIMIT)}}
 
-#### C16 · Nota media de las asignaturas de Informática
+##### C16 · Nota media de las asignaturas de Informática
 
 Filtro por código de estudio, agregados y NULLS LAST: la asignatura sin calificar queda al final.
 
@@ -1075,7 +1077,7 @@ SELECT a.nombre AS asignatura, COUNT(m.id_matricula) AS matriculas, COUNT(m.nota
 
 {{query:C16 · Nota media de las asignaturas de Informática}}
 
-#### C17 · Becados en Anatomía Humana
+##### C17 · Becados en Anatomía Humana
 
 Booleano de estudiante y filtro por asignatura sobre la M:M: 2 becadas de las 4 matriculadas.
 
@@ -1087,7 +1089,7 @@ SELECT es.apellidos AS estudiante, es.es_becado, a.nombre AS asignatura FROM est
 
 {{query:C17 · Becados en Anatomía Humana}}
 
-#### C18 · Matrículas por estudio y curso académico
+##### C18 · Matrículas por estudio y curso académico
 
 GROUP BY con dos claves de texto: 12 combinaciones, en el orden estudio + curso.
 
@@ -1099,7 +1101,7 @@ SELECT a.codigo_estudio, m.curso_academico, COUNT(*) AS matriculas FROM matricul
 
 {{query:C18 · Matrículas por estudio y curso académico}}
 
-#### C19 · Asignaturas con sobresalientes
+##### C19 · Asignaturas con sobresalientes
 
 Filtro de nota y GROUP BY: Estructuras de Datos es la única con dos sobresalientes.
 
@@ -1111,7 +1113,7 @@ SELECT a.nombre AS asignatura, COUNT(*) AS sobresalientes FROM matriculas AS m I
 
 {{query:C19 · Asignaturas con sobresalientes}}
 
-#### C20 · Media por estudiante de Informática con dos o más notas
+##### C20 · Media por estudiante de Informática con dos o más notas
 
 Cuatro tablas, IS NOT NULL y HAVING COUNT >= 2: Ana y Sara superan el 7.
 
@@ -1123,457 +1125,9 @@ SELECT es.id_estudiante, es.apellidos, ROUND(AVG(m.nota), 2) AS media FROM estud
 
 {{query:C20 · Media por estudiante de Informática con dos o más notas}}
 
-### D · Integridad
+#### F · Subconsultas
 
-#### D01 · Matrículas sin estudiante (integridad de la 1:M)
-
-Anti-join matriculas → estudiantes: ninguna matrícula apunta a un estudiante inexistente.
-
-Palabras clave: `educacion`, `integridad`, `matriculas`, `estudiantes`, `join`, `null`
-
-```sql
-SELECT m.id_matricula, m.id_estudiante FROM matriculas AS m LEFT JOIN estudiantes AS es ON es.id_estudiante = m.id_estudiante WHERE es.id_estudiante IS NULL ORDER BY m.id_matricula
-```
-
-{{query:D01 · Matrículas sin estudiante (integridad de la 1:M)}}
-
-#### D02 · Matrículas sin asignatura (integridad de la otra 1:M)
-
-Anti-join matriculas → asignaturas: la M:M no tiene referencias colgando.
-
-Palabras clave: `educacion`, `integridad`, `matriculas`, `asignaturas`, `join`, `null`
-
-```sql
-SELECT m.id_matricula, m.id_asignatura FROM matriculas AS m LEFT JOIN asignaturas AS a ON a.id_asignatura = m.id_asignatura WHERE a.id_asignatura IS NULL ORDER BY m.id_matricula
-```
-
-{{query:D02 · Matrículas sin asignatura (integridad de la otra 1:M)}}
-
-#### D03 · Asignaturas sin estudio (integridad del código de texto)
-
-Anti-join asignaturas → estudios por codigo_estudio = codigo: las 16 asignaturas tienen estudio.
-
-Palabras clave: `educacion`, `integridad`, `asignaturas`, `estudios`, `join`, `null`
-
-```sql
-SELECT a.id_asignatura, a.codigo_estudio FROM asignaturas AS a LEFT JOIN estudios AS e ON e.codigo = a.codigo_estudio WHERE e.id_estudio IS NULL ORDER BY a.id_asignatura
-```
-
-{{query:D03 · Asignaturas sin estudio (integridad del código de texto)}}
-
-#### D04 · Asignaturas sin docente
-
-Anti-join asignaturas → docentes: todas las asignaturas tienen profesor asignado.
-
-Palabras clave: `educacion`, `integridad`, `asignaturas`, `docentes`, `join`, `null`
-
-```sql
-SELECT a.id_asignatura, a.id_docente FROM asignaturas AS a LEFT JOIN docentes AS d ON d.id_docente = a.id_docente WHERE d.id_docente IS NULL ORDER BY a.id_asignatura
-```
-
-{{query:D04 · Asignaturas sin docente}}
-
-#### D05 · Aulas sin edificio
-
-Anti-join aulas → edificios: ningún aula queda fuera de un edificio.
-
-Palabras clave: `educacion`, `integridad`, `aulas`, `edificios`, `join`, `null`
-
-```sql
-SELECT a.id_aula, a.id_edificio FROM aulas AS a LEFT JOIN edificios AS e ON e.id_edificio = a.id_edificio WHERE e.id_edificio IS NULL ORDER BY a.id_aula
-```
-
-{{query:D05 · Aulas sin edificio}}
-
-#### D06 · Edificios sin sede
-
-Anti-join edificios → sedes: los 8 edificios cuelgan de una sede existente.
-
-Palabras clave: `educacion`, `integridad`, `edificios`, `sedes`, `join`, `null`
-
-```sql
-SELECT e.id_edificio, e.id_sede FROM edificios AS e LEFT JOIN sedes AS s ON s.id_sede = e.id_sede WHERE s.id_sede IS NULL ORDER BY e.id_edificio
-```
-
-{{query:D06 · Edificios sin sede}}
-
-#### D07 · Estudiantes sin sede o sin estudio
-
-Dos anti-joins a la vez con OR: todo el alumnado tiene sede y titulación válidas.
-
-Palabras clave: `educacion`, `integridad`, `estudiantes`, `sedes`, `estudios`, `join`, `null`
-
-```sql
-SELECT es.id_estudiante FROM estudiantes AS es LEFT JOIN sedes AS s ON s.id_sede = es.id_sede LEFT JOIN estudios AS e ON e.codigo = es.codigo_estudio WHERE s.id_sede IS NULL OR e.id_estudio IS NULL ORDER BY es.id_estudiante
-```
-
-{{query:D07 · Estudiantes sin sede o sin estudio}}
-
-#### D08 · Matrículas repetidas del mismo par estudiante/asignatura
-
-GROUP BY + HAVING sobre la M:M: no hay pares duplicados, la clave natural es única.
-
-Palabras clave: `educacion`, `integridad`, `matriculas`, `agrupacion`, `having`, `agregado`
-
-```sql
-SELECT m.id_estudiante, m.id_asignatura, COUNT(*) AS veces FROM matriculas AS m GROUP BY m.id_estudiante, m.id_asignatura HAVING COUNT(*) > 1
-```
-
-{{query:D08 · Matrículas repetidas del mismo par estudiante/asignatura}}
-
-#### D09 · Notas fuera del rango 0–10
-
-Regla de negocio sobre el rango de las notas: ninguna fuera de 0–10.
-
-Palabras clave: `educacion`, `integridad`, `matriculas`, `null`
-
-```sql
-SELECT id_matricula, nota FROM matriculas WHERE nota IS NOT NULL AND (nota < 0 OR nota > 10)
-```
-
-{{query:D09 · Notas fuera del rango 0–10}}
-
-#### D10 · Estados de matrícula inventados
-
-NOT IN contra la lista de estados permitidos: solo existen activa, superada y anulada.
-
-Palabras clave: `educacion`, `integridad`, `matriculas`, `in`
-
-```sql
-SELECT id_matricula, estado FROM matriculas WHERE estado NOT IN ('activa', 'superada', 'anulada') ORDER BY id_matricula
-```
-
-{{query:D10 · Estados de matrícula inventados}}
-
-#### D11 · Matrículas superadas sin nota
-
-Regla «superada ⇒ nota informada»: ninguna superada se queda sin calificación.
-
-Palabras clave: `educacion`, `integridad`, `matriculas`, `null`
-
-```sql
-SELECT id_matricula, estado, nota FROM matriculas WHERE estado = 'superada' AND nota IS NULL ORDER BY id_matricula
-```
-
-{{query:D11 · Matrículas superadas sin nota}}
-
-#### D12 · Matrículas calificadas que no están superadas
-
-La regla inversa: si hay nota, la matrícula está superada (activas y anuladas no se califican).
-
-Palabras clave: `educacion`, `integridad`, `matriculas`, `null`
-
-```sql
-SELECT id_matricula, estado, nota FROM matriculas WHERE nota IS NOT NULL AND estado <> 'superada' ORDER BY id_matricula
-```
-
-{{query:D12 · Matrículas calificadas que no están superadas}}
-
-#### D13 · Aulas sin plazas
-
-Regla de negocio: toda aula oferta al menos una plaza.
-
-Palabras clave: `educacion`, `integridad`, `aulas`
-
-```sql
-SELECT id_aula, codigo, capacidad FROM aulas WHERE capacidad <= 0 ORDER BY id_aula
-```
-
-{{query:D13 · Aulas sin plazas}}
-
-### E · Vistas
-
-#### E01 · Vista sencilla: SELECT * de otra consulta
-
-El resultado de A03 se lee como tabla: las 5 aulas grandes con sus tres columnas (codigo, capacidad, planta), ordenadas por capacidad.
-
-Palabras clave: `educacion`, `vistas`, `todas-las-columnas`
-
-```sql
-SELECT * FROM [A03 · Aulas grandes (>= 55 plazas)] ORDER BY capacidad DESC, codigo
-```
-
-{{query:E01 · Vista sencilla: SELECT * de otra consulta}}
-
-#### E02 · Aritmética sobre columnas de una vista
-
-La capacidad sigue siendo un número después de pasar por la vista A03: se puede dividir entre 10 y calcular el resto.
-
-Palabras clave: `educacion`, `vistas`
-
-```sql
-SELECT codigo AS aula, capacidad, capacidad / 10 AS decenas, capacidad % 10 AS resto FROM [A03 · Aulas grandes (>= 55 plazas)] ORDER BY capacidad DESC, codigo
-```
-
-{{query:E02 · Aritmética sobre columnas de una vista}}
-
-#### E03 · WHERE y DISTINCT sobre una vista
-
-Filtra la vista A03 por capacidad >= 60 y deja las plantas distintas: quedan las plantas 1 y 3.
-
-Palabras clave: `educacion`, `vistas`, `distinct`
-
-```sql
-SELECT DISTINCT planta FROM [A03 · Aulas grandes (>= 55 plazas)] WHERE capacidad >= 60 ORDER BY planta
-```
-
-{{query:E03 · WHERE y DISTINCT sobre una vista}}
-
-#### E04 · Agregados sobre una vista
-
-Cinco agregados en una fila sobre el resultado de A03: 5 aulas, 320 plazas, de 55 a 80 y media 64.
-
-Palabras clave: `educacion`, `vistas`, `agregado`
-
-```sql
-SELECT COUNT(*) AS aulas, SUM(capacidad) AS plazas, MIN(capacidad) AS minima, MAX(capacidad) AS maxima, ROUND(AVG(capacidad), 2) AS media FROM [A03 · Aulas grandes (>= 55 plazas)]
-```
-
-{{query:E04 · Agregados sobre una vista}}
-
-#### E05 · Plantas con dos o más aulas grandes
-
-Agrupa la vista A03 por planta y se queda con las plantas con dos o más aulas: solo la planta 1 (4 aulas, 240 plazas).
-
-Palabras clave: `educacion`, `vistas`, `agrupacion`, `having`, `agregado`
-
-```sql
-SELECT planta, COUNT(*) AS aulas, SUM(capacidad) AS plazas FROM [A03 · Aulas grandes (>= 55 plazas)] GROUP BY planta HAVING COUNT(*) >= 2 ORDER BY planta
-```
-
-{{query:E05 · Plantas con dos o más aulas grandes}}
-
-#### E06 · Vista unida a una tabla base (INNER JOIN)
-
-La vista C02 unida a la tabla asignaturas por id_asignatura: las 8 asignaturas con cuatro o más estudiantes, con su curso y sus créditos.
-
-Palabras clave: `educacion`, `vistas`, `asignaturas`, `join`
-
-```sql
-SELECT c.asignatura, c.estudiantes, a.curso, a.creditos FROM [C02 · Asignaturas con cuatro o más estudiantes (grupo grande)] AS c INNER JOIN asignaturas AS a ON a.id_asignatura = c.id_asignatura ORDER BY c.estudiantes DESC, c.id_asignatura
-```
-
-{{query:E06 · Vista unida a una tabla base (INNER JOIN)}}
-
-#### E07 · Dos vistas unidas por asignatura
-
-Las vistas C02 y A31 unidas por id_asignatura: las 6 asignaturas grandes que además tienen nota media calculada.
-
-Palabras clave: `educacion`, `vistas`, `join`, `having`
-
-```sql
-SELECT c.asignatura, c.estudiantes, n.nota_media FROM [C02 · Asignaturas con cuatro o más estudiantes (grupo grande)] AS c INNER JOIN [A31 · Nota media por asignatura (HAVING y ORDER BY por alias)] AS n ON n.id_asignatura = c.id_asignatura ORDER BY c.estudiantes DESC, c.id_asignatura
-```
-
-{{query:E07 · Dos vistas unidas por asignatura}}
-
-#### E08 · Tabla LEFT JOIN vista con IS NULL
-
-LEFT JOIN de la tabla edificios contra la vista B08 más IS NULL: el único edificio sin aulas, el Pabellón Deportivo.
-
-Palabras clave: `educacion`, `vistas`, `edificios`, `join`, `null`
-
-```sql
-SELECT e.id_edificio, e.nombre AS edificio FROM edificios AS e LEFT JOIN [B08 · Aulas y plazas por edificio] AS v ON v.id_edificio = e.id_edificio WHERE v.aulas IS NULL ORDER BY e.id_edificio
-```
-
-{{query:E08 · Tabla LEFT JOIN vista con IS NULL}}
-
-#### E09 · Vista de vista (dos niveles de consulta)
-
-Lee la vista E05, que a su vez lee la vista A03: tres niveles de consulta encadenados y una sola fila (planta 1, 240 plazas).
-
-Palabras clave: `educacion`, `vistas`
-
-```sql
-SELECT planta, aulas, plazas FROM [E05 · Plantas con dos o más aulas grandes] WHERE plazas >= 100 ORDER BY plazas DESC
-```
-
-{{query:E09 · Vista de vista (dos niveles de consulta)}}
-
-#### E10 · La misma vista dos veces (auto-unión)
-
-La vista A03 aparece dos veces con alias distintos y se une consigo misma por capacidad: solo P-101 y P-102 empatan a 55 plazas.
-
-Palabras clave: `educacion`, `vistas`, `join`
-
-```sql
-SELECT a.codigo AS aula_1, b.codigo AS aula_2, a.capacidad FROM [A03 · Aulas grandes (>= 55 plazas)] AS a INNER JOIN [A03 · Aulas grandes (>= 55 plazas)] AS b ON b.capacidad = a.capacidad AND b.codigo > a.codigo ORDER BY a.capacidad DESC, a.codigo, b.codigo
-```
-
-{{query:E10 · La misma vista dos veces (auto-unión)}}
-
-#### E11 · Join implícito por comas con una vista
-
-Producto cartesiano de la vista B06 con la tabla sedes, filtrado por la sede 1: los 6 estudios con sus créditos, de más a menos.
-
-Palabras clave: `educacion`, `vistas`, `join`
-
-```sql
-SELECT c.codigo, c.estudio, c.creditos, s.nombre AS sede FROM [B06 · Asignaturas y créditos por estudio (join por código de texto)] AS c, sedes AS s WHERE s.id_sede = 1 ORDER BY c.creditos DESC, c.codigo
-```
-
-{{query:E11 · Join implícito por comas con una vista}}
-
-#### E12 · ORDER BY por alias y LIMIT sobre una vista
-
-Ordena por el alias materia y recorta a 3 filas la vista C02: las tres asignaturas con 5 estudiantes.
-
-Palabras clave: `educacion`, `vistas`
-
-```sql
-SELECT asignatura AS materia, estudiantes FROM [C02 · Asignaturas con cuatro o más estudiantes (grupo grande)] ORDER BY estudiantes DESC, asignatura LIMIT 3
-```
-
-{{query:E12 · ORDER BY por alias y LIMIT sobre una vista}}
-
-#### E13 · Booleano a través de una vista
-
-El booleano es_principal viaja intacto desde la tabla sedes hasta la vista A01: solo el Campus Norte es la sede principal.
-
-Palabras clave: `educacion`, `vistas`
-
-```sql
-SELECT nombre AS sede, es_principal FROM [A01 · Todas las sedes] WHERE es_principal = true ORDER BY id_sede
-```
-
-{{query:E13 · Booleano a través de una vista}}
-
-#### E14 · Nulos a través de una vista (COALESCE)
-
-El teléfono ausente de la sede 3 sigue siendo nulo tras leer la vista A01, y COALESCE lo sustituye por «sin teléfono».
-
-Palabras clave: `educacion`, `vistas`
-
-```sql
-SELECT nombre AS sede, COALESCE(telefono, 'sin teléfono') AS contacto FROM [A01 · Todas las sedes] ORDER BY id_sede
-```
-
-{{query:E14 · Nulos a través de una vista (COALESCE)}}
-
-#### E15 · Agregados sobre una vista ya agregada
-
-Resume la vista ya agregada A32 (una fila por sede): 4 sedes, 24 estudiantes y entre 3 y 9 por sede.
-
-Palabras clave: `educacion`, `vistas`, `agregado`
-
-```sql
-SELECT COUNT(*) AS sedes, SUM(estudiantes) AS estudiantes, MIN(estudiantes) AS minimo, MAX(estudiantes) AS maximo FROM [A32 · Estudiantes y correos por sede]
-```
-
-{{query:E15 · Agregados sobre una vista ya agregada}}
-
-#### E16 · Vista que lee una consulta con LIMIT
-
-La vista C13 lleva LIMIT 5: al leerla como tabla llegan solo esas 5 filas (23 matrículas en total).
-
-Palabras clave: `educacion`, `vistas`, `agregado`
-
-```sql
-SELECT COUNT(*) AS filas, SUM(matriculas) AS matriculas FROM [C13 · Asignaturas con más matrículas (ORDER BY de un agregado)]
-```
-
-{{query:E16 · Vista que lee una consulta con LIMIT}}
-
-#### E17 · Vista de un resultado vacío
-
-La vista C10 no devuelve filas: leerla como tabla da una tabla vacía, y COUNT(*) devuelve 0 en lugar de un error.
-
-Palabras clave: `educacion`, `vistas`, `agregado`
-
-```sql
-SELECT COUNT(*) AS filas FROM [C10 · Nadie cursa asignaturas de dos estudios (solo rowCount)]
-```
-
-{{query:E17 · Vista de un resultado vacío}}
-
-#### E18 · LIMIT y OFFSET sobre una vista
-
-LIMIT 3 OFFSET 2 sobre las 5 filas de la vista A03: la tercera, cuarta y quinta aulas por capacidad.
-
-Palabras clave: `educacion`, `vistas`
-
-```sql
-SELECT codigo, capacidad FROM [A03 · Aulas grandes (>= 55 plazas)] ORDER BY capacidad DESC, codigo LIMIT 3 OFFSET 2
-```
-
-{{query:E18 · LIMIT y OFFSET sobre una vista}}
-
-#### E19 · Filtro con LIKE sobre una vista
-
-LIKE sobre una columna de la vista A03: la única aula grande cuyo código empieza por K.
-
-Palabras clave: `educacion`, `vistas`, `like`
-
-```sql
-SELECT codigo, capacidad FROM [A03 · Aulas grandes (>= 55 plazas)] WHERE codigo LIKE 'K%' ORDER BY codigo
-```
-
-{{query:E19 · Filtro con LIKE sobre una vista}}
-
-#### E20 · Vista de una vista que une dos vistas
-
-Lee la vista E07 (que une C02 y A31) y se queda con las notas medias de 7 o más: 4 asignaturas.
-
-Palabras clave: `educacion`, `vistas`
-
-```sql
-SELECT asignatura, estudiantes, nota_media FROM [E07 · Dos vistas unidas por asignatura] WHERE nota_media >= 7 ORDER BY nota_media DESC, asignatura
-```
-
-{{query:E20 · Vista de una vista que une dos vistas}}
-
-#### E21 · LEFT JOIN entre dos vistas
-
-C02 LEFT JOIN A31: las asignaturas grandes que no llegan al HAVING de A31 (Redes de Computadores y Salud Pública) salen con nota_media nula, las primeras.
-
-Palabras clave: `educacion`, `vistas`, `join`, `having`
-
-```sql
-SELECT c.asignatura, c.estudiantes, n.nota_media FROM [C02 · Asignaturas con cuatro o más estudiantes (grupo grande)] AS c LEFT JOIN [A31 · Nota media por asignatura (HAVING y ORDER BY por alias)] AS n ON n.id_asignatura = c.id_asignatura ORDER BY n.nota_media ASC NULLS FIRST, c.asignatura
-```
-
-{{query:E21 · LEFT JOIN entre dos vistas}}
-
-#### E22 · Proyección con alias y asterisco sobre una vista
-
-El asterisco del alias (v.*) sobre la vista A04: las 10 aulas con proyector, con sus dos columnas.
-
-Palabras clave: `educacion`, `vistas`
-
-```sql
-SELECT v.* FROM [A04 · Aulas con proyector] AS v ORDER BY v.capacidad DESC, v.codigo
-```
-
-{{query:E22 · Proyección con alias y asterisco sobre una vista}}
-
-#### E23 · Vista que lee una consulta con tres tablas
-
-La vista B02 une tres tablas por dentro (sedes, edificios y aulas): al leerla como tabla llegan sus 3 filas.
-
-Palabras clave: `educacion`, `vistas`, `agregado`
-
-```sql
-SELECT COUNT(*) AS filas FROM [B02 · Tres tablas: aulas grandes de la sede 1]
-```
-
-{{query:E23 · Vista que lee una consulta con tres tablas}}
-
-#### E24 · Agrupar por un booleano de una vista
-
-GROUP BY sobre un booleano que llega de la vista A15: cuántas combinaciones nivel/oficialidad hay de cada tipo.
-
-Palabras clave: `educacion`, `vistas`, `agrupacion`, `agregado`, `distinct`
-
-```sql
-SELECT es_oficial, COUNT(*) AS combinaciones FROM [A15 · Combinaciones nivel/oficialidad (DISTINCT de dos columnas)] GROUP BY es_oficial ORDER BY es_oficial
-```
-
-{{query:E24 · Agrupar por un booleano de una vista}}
-
-### F · Subconsultas
-
-#### F01 · Estudiantes con matrícula activa (IN con subconsulta)
+##### F01 · Estudiantes con matrícula activa (IN con subconsulta)
 
 IN con subconsulta: los estudiantes cuyo identificador aparece en el SELECT interno.
 
@@ -1585,7 +1139,7 @@ SELECT id_estudiante, apellidos FROM estudiantes WHERE id_estudiante IN (SELECT 
 
 {{query:F01 · Estudiantes con matrícula activa (IN con subconsulta)}}
 
-#### F02 · Estudiantes sin ninguna matrícula (NOT IN con subconsulta)
+##### F02 · Estudiantes sin ninguna matrícula (NOT IN con subconsulta)
 
 NOT IN con subconsulta: solo los estudiantes que no están matriculados en nada.
 
@@ -1597,7 +1151,7 @@ SELECT id_estudiante, apellidos FROM estudiantes WHERE id_estudiante NOT IN (SEL
 
 {{query:F02 · Estudiantes sin ninguna matrícula (NOT IN con subconsulta)}}
 
-#### F03 · Asignaturas sin ninguna matrícula (NOT IN con subconsulta)
+##### F03 · Asignaturas sin ninguna matrícula (NOT IN con subconsulta)
 
 Las asignaturas que no aparecen en ninguna matrícula.
 
@@ -1609,7 +1163,7 @@ SELECT id_asignatura, nombre FROM asignaturas WHERE id_asignatura NOT IN (SELECT
 
 {{query:F03 · Asignaturas sin ninguna matrícula (NOT IN con subconsulta)}}
 
-#### F04 · Sedes con un edificio de más de cuatro plantas (EXISTS)
+##### F04 · Sedes con un edificio de más de cuatro plantas (EXISTS)
 
 EXISTS con subconsulta correlacionada: se comprueba otra vez para cada sede.
 
@@ -1621,7 +1175,7 @@ SELECT s.id_sede, s.nombre FROM sedes AS s WHERE EXISTS (SELECT 1 FROM edificios
 
 {{query:F04 · Sedes con un edificio de más de cuatro plantas (EXISTS)}}
 
-#### F05 · Sedes sin edificios de más de cuatro plantas (NOT EXISTS)
+##### F05 · Sedes sin edificios de más de cuatro plantas (NOT EXISTS)
 
 La otra cara del ejemplo anterior: NOT EXISTS se queda con las sedes sin coincidencia.
 
@@ -1633,7 +1187,7 @@ SELECT s.id_sede, s.nombre FROM sedes AS s WHERE NOT EXISTS (SELECT 1 FROM edifi
 
 {{query:F05 · Sedes sin edificios de más de cuatro plantas (NOT EXISTS)}}
 
-#### F06 · Estudios con algún estudiante becado (EXISTS correlacionada)
+##### F06 · Estudios con algún estudiante becado (EXISTS correlacionada)
 
 La subconsulta apunta al estudio de fuera (e.codigo): una EXISTS correlacionada.
 
@@ -1645,7 +1199,7 @@ SELECT e.codigo, e.nombre FROM estudios AS e WHERE EXISTS (SELECT 1 FROM estudia
 
 {{query:F06 · Estudios con algún estudiante becado (EXISTS correlacionada)}}
 
-#### F07 · Matrículas de Bases de Datos mejores que alguna nota de Estructuras (> ANY)
+##### F07 · Matrículas de Bases de Datos mejores que alguna nota de Estructuras (> ANY)
 
 x > ANY (…) es cierto cuando la nota supera al menos uno de los valores internos.
 
@@ -1657,7 +1211,7 @@ SELECT id_matricula, nota FROM matriculas WHERE id_asignatura = 2 AND nota > ANY
 
 {{query:F07 · Matrículas de Bases de Datos mejores que alguna nota de Estructuras (> ANY)}}
 
-#### F08 · Los créditos más altos del primer curso (>= ALL)
+##### F08 · Los créditos más altos del primer curso (>= ALL)
 
 x >= ALL (…) exige que la comparación se cumpla con todos los valores internos: solo pasa el máximo.
 
@@ -1669,7 +1223,7 @@ SELECT id_asignatura, nombre, creditos FROM asignaturas WHERE creditos >= ALL (S
 
 {{query:F08 · Los créditos más altos del primer curso (>= ALL)}}
 
-#### F09 · Asignaturas sin docente investigador (<> ALL)
+##### F09 · Asignaturas sin docente investigador (<> ALL)
 
 x <> ALL (…) es lo mismo que x NOT IN (…): deja los valores distintos de todos ellos.
 
@@ -1681,7 +1235,7 @@ SELECT id_asignatura, nombre FROM asignaturas WHERE id_docente <> ALL (SELECT id
 
 {{query:F09 · Asignaturas sin docente investigador (<> ALL)}}
 
-#### F10 · Estudiantes becados
+##### F10 · Estudiantes becados
 
 Esta consulta no es un test por sí sola: es la vista que leen las subconsultas siguientes.
 
@@ -1693,7 +1247,7 @@ SELECT id_estudiante, apellidos, codigo_estudio FROM estudiantes WHERE es_becado
 
 {{query:F10 · Estudiantes becados}}
 
-#### F11 · Becados leídos desde la vista (subconsulta sobre una vista)
+##### F11 · Becados leídos desde la vista (subconsulta sobre una vista)
 
 La subconsulta lee la vista F10 como si fuera una tabla: [F10 · …] dentro del IN.
 
@@ -1705,7 +1259,7 @@ SELECT es.id_estudiante, es.apellidos FROM estudiantes AS es WHERE es.id_estudia
 
 {{query:F11 · Becados leídos desde la vista (subconsulta sobre una vista)}}
 
-#### F12 · Nota media por asignatura de 8 o más (tabla derivada)
+##### F12 · Nota media por asignatura de 8 o más (tabla derivada)
 
 Una subconsulta en el FROM con alias (t) es una tabla derivada: se consulta como cualquier otra.
 
@@ -1717,7 +1271,7 @@ SELECT t.id_asignatura, t.nota_media FROM (SELECT id_asignatura, AVG(nota) AS no
 
 {{query:F12 · Nota media por asignatura de 8 o más (tabla derivada)}}
 
-#### F13 · Asignaturas con cuatro o más matrículas (tabla derivada y JOIN)
+##### F13 · Asignaturas con cuatro o más matrículas (tabla derivada y JOIN)
 
 La tabla derivada se une a la tabla asignaturas y se filtra por su columna total.
 
@@ -1729,7 +1283,7 @@ SELECT t.id_asignatura, a.nombre, t.total FROM (SELECT id_asignatura, COUNT(*) A
 
 {{query:F13 · Asignaturas con cuatro o más matrículas (tabla derivada y JOIN)}}
 
-#### F14 · Matrículas de cada estudiante de una sede (subconsulta escalar en el SELECT)
+##### F14 · Matrículas de cada estudiante de una sede (subconsulta escalar en el SELECT)
 
 La subconsulta de la lista de columnas devuelve un valor por fila: las matrículas de ese estudiante.
 
@@ -1741,7 +1295,7 @@ SELECT es.id_estudiante, es.apellidos, (SELECT COUNT(*) FROM matriculas AS m WHE
 
 {{query:F14 · Matrículas de cada estudiante de una sede (subconsulta escalar en el SELECT)}}
 
-#### F15 · Asignaturas por encima de la media de créditos (subconsulta escalar en el WHERE)
+##### F15 · Asignaturas por encima de la media de créditos (subconsulta escalar en el WHERE)
 
 La subconsulta devuelve un solo valor (la media) con el que compara el WHERE.
 
@@ -1753,7 +1307,7 @@ SELECT id_asignatura, nombre, creditos FROM asignaturas WHERE creditos > (SELECT
 
 {{query:F15 · Asignaturas por encima de la media de créditos (subconsulta escalar en el WHERE)}}
 
-#### F16 · Estudios con cinco estudiantes o más
+##### F16 · Estudios con cinco estudiantes o más
 
 Una consulta con subconsulta también sirve de vista: esta usa una EXISTS correlacionada con HAVING.
 
@@ -1765,7 +1319,7 @@ SELECT e.codigo, e.nombre FROM estudios AS e WHERE EXISTS (SELECT 1 FROM estudia
 
 {{query:F16 · Estudios con cinco estudiantes o más}}
 
-#### F17 · La vista anterior leída como tabla
+##### F17 · La vista anterior leída como tabla
 
 F16 se lee desde el FROM como una tabla, aunque por dentro lleve una subconsulta.
 
@@ -1777,7 +1331,7 @@ SELECT codigo, nombre FROM [F16 · Estudios con cinco estudiantes o más] ORDER 
 
 {{query:F17 · La vista anterior leída como tabla}}
 
-#### F18 · Asignaturas de estudios con algún becado (subconsultas anidadas)
+##### F18 · Asignaturas de estudios con algún becado (subconsultas anidadas)
 
 Una subconsulta dentro de otra: la interna elige los estudios y la externa las asignaturas.
 
@@ -1789,7 +1343,7 @@ SELECT DISTINCT a.id_asignatura, a.nombre FROM asignaturas AS a WHERE a.codigo_e
 
 {{query:F18 · Asignaturas de estudios con algún becado (subconsultas anidadas)}}
 
-#### F19 · Asignaturas que no llegan a los créditos máximos (NOT con ALL)
+##### F19 · Asignaturas que no llegan a los créditos máximos (NOT con ALL)
 
 NOT (… >= ALL (…)) es la negación del predicado ALL: todo menos los máximos.
 
@@ -1801,7 +1355,7 @@ SELECT id_asignatura, nombre FROM asignaturas WHERE NOT (creditos >= ALL (SELECT
 
 {{query:F19 · Asignaturas que no llegan a los créditos máximos (NOT con ALL)}}
 
-#### F20 · Edificios de la sede principal (= ANY)
+##### F20 · Edificios de la sede principal (= ANY)
 
 x = ANY (…) es lo mismo que x IN (…): se incluye para completar los cuantificadores.
 
@@ -1813,7 +1367,7 @@ SELECT DISTINCT e.id_sede FROM edificios AS e WHERE e.id_sede = ANY (SELECT id_s
 
 {{query:F20 · Edificios de la sede principal (= ANY)}}
 
-#### F21 · Asignaturas con más créditos que alguna de Educación Primaria (> SOME)
+##### F21 · Asignaturas con más créditos que alguna de Educación Primaria (> SOME)
 
 SOME es sinónimo de ANY: la comparación debe cumplirse al menos con un valor interno.
 
@@ -1825,9 +1379,9 @@ SELECT id_asignatura, nombre FROM asignaturas WHERE creditos > SOME (SELECT cred
 
 {{query:F21 · Asignaturas con más créditos que alguna de Educación Primaria (> SOME)}}
 
-### G · Uniones
+#### G · Uniones
 
-#### G01 · Nombres de campus y de titulaciones, sin repetir
+##### G01 · Nombres de campus y de titulaciones, sin repetir
 
 UNION de dos tablas de una columna: los nombres de los campus y los de las titulaciones, cada uno una vez y ordenados por nombre.
 
@@ -1839,7 +1393,7 @@ SELECT nombre FROM sedes UNION SELECT nombre FROM estudios ORDER BY nombre
 
 {{query:G01 · Nombres de campus y de titulaciones, sin repetir}}
 
-#### G02 · El país de cada campus, dos veces (UNION ALL)
+##### G02 · El país de cada campus, dos veces (UNION ALL)
 
 El mismo SELECT a los dos lados de UNION ALL: las filas se ponen una debajo de otra sin quitar repetidos, así que salen 8.
 
@@ -1851,7 +1405,7 @@ SELECT pais FROM sedes UNION ALL SELECT pais FROM sedes ORDER BY pais
 
 {{query:G02 · El país de cada campus, dos veces (UNION ALL)}}
 
-#### G03 · Cada país una vez (UNION)
+##### G03 · Cada país una vez (UNION)
 
 La misma unión sin ALL: UNION quita las filas repetidas, así que cada país sale una sola vez.
 
@@ -1863,7 +1417,7 @@ SELECT pais FROM sedes UNION SELECT pais FROM sedes ORDER BY pais
 
 {{query:G03 · Cada país una vez (UNION)}}
 
-#### G04 · Una unión leída como tabla
+##### G04 · Una unión leída como tabla
 
 La unión va en el FROM con alias (tabla derivada): se cuentan los identificadores de asignatura del catálogo y de las matrículas, sin repetir.
 
@@ -1875,7 +1429,7 @@ SELECT COUNT(*) AS n FROM (SELECT id_asignatura FROM asignaturas UNION SELECT id
 
 {{query:G04 · Una unión leída como tabla}}
 
-#### G05 · Unión con alias, ORDER BY y LIMIT
+##### G05 · Unión con alias, ORDER BY y LIMIT
 
 Los dos lados llaman item a su columna: el ORDER BY de la unión ordena el resultado combinado por ese nombre y el LIMIT deja los 5 primeros.
 
@@ -1886,6 +1440,678 @@ SELECT nombre AS item FROM edificios UNION SELECT codigo AS item FROM aulas ORDE
 ```
 
 {{query:G05 · Unión con alias, ORDER BY y LIMIT}}
+
+#### J · PIVOT
+
+##### P01 · Matrículas por estado y curso
+
+PIVOT con estados en filas, cursos en columnas y COUNT(*), con totales de fila y columna.
+
+Palabras clave: `pivot`, `tabla dinámica`, `recuento`, `media`, `subtotal`
+
+```sql
+PIVOT (SELECT estado) BY (SELECT curso_academico) FROM matriculas VALUES COUNT(*) AS matriculas TOTALS ROWS GRAND COLUMNS GRAND;
+```
+
+{{query:P01 · Matrículas por estado y curso}}
+
+##### P02 · Plazas y aulas por planta y proyector
+
+Dos medidas en columnas (plazas y aulas) por planta y proyector, con totales.
+
+Palabras clave: `pivot`, `tabla dinámica`, `recuento`, `media`, `subtotal`
+
+```sql
+PIVOT (SELECT planta) BY (SELECT tiene_proyector) FROM aulas VALUES SUM(capacidad) AS plazas, COUNT(*) AS aulas TOTALS ROWS GRAND COLUMNS GRAND MEASURES ON COLUMNS;
+```
+
+{{query:P02 · Plazas y aulas por planta y proyector}}
+
+##### P03 · Nota media por estado y curso
+
+AVG(nota) por estado y curso; una celda vacía se rellena con «–» y un agregado nulo con «n/d».
+
+Palabras clave: `pivot`, `tabla dinámica`, `recuento`, `media`, `subtotal`
+
+```sql
+PIVOT (SELECT estado) BY (SELECT curso_academico) FROM matriculas VALUES AVG(nota) AS nota_media TOTALS ROWS GRAND COLUMNS GRAND FILL EMPTY '–', NULLVALUE 'n/d';
+```
+
+{{query:P03 · Nota media por estado y curso}}
+
+##### P04 · Carga docente por categoría e investigación
+
+AVG(horas_semanales) y COUNT(*) de docentes por categoría y perfil investigador.
+
+Palabras clave: `pivot`, `tabla dinámica`, `recuento`, `media`, `subtotal`
+
+```sql
+PIVOT (SELECT categoria) BY (SELECT es_investigador) FROM docentes VALUES AVG(horas_semanales) AS horas_medias, COUNT(*) AS docentes TOTALS ROWS GRAND COLUMNS GRAND;
+```
+
+{{query:P04 · Carga docente por categoría e investigación}}
+
+##### P05 · Aulas por planta, proyector y pizarra
+
+Columnas jerárquicas (proyector y tipo de pizarra) con subtotal por el primer nivel.
+
+Palabras clave: `pivot`, `tabla dinámica`, `recuento`, `media`, `subtotal`
+
+```sql
+PIVOT (SELECT planta) BY (SELECT tiene_proyector, tipo_pizarra) FROM aulas VALUES COUNT(*) AS aulas TOTALS ROWS GRAND COLUMNS SUBTOTAL BY tiene_proyector GRAND;
+```
+
+{{query:P05 · Aulas por planta, proyector y pizarra}}
+
+#### K · CASE e IF
+
+##### K01 · Aulas por tamaño (CASE buscado)
+
+CASE buscado con condiciones solapadas: menos de 25 es pequeña, entre 25 y 55 mediana y el resto grande. El límite 55 es mediana y 60 es grande.
+
+Palabras clave: `educacion`, `case`, `funciones`, `aulas`
+
+```sql
+SELECT codigo, capacidad, CASE WHEN capacidad < 25 THEN 'Pequeña' WHEN capacidad BETWEEN 25 AND 55 THEN 'Mediana' ELSE 'Grande' END AS tamano FROM aulas WHERE capacidad >= 55 ORDER BY capacidad DESC, codigo
+```
+
+{{query:K01 · Aulas por tamaño (CASE buscado)}}
+
+##### K02 · Estudios por ciclo (CASE simple)
+
+CASE simple: compara el nivel con cada WHEN usando = y convierte Grado y Máster en un ciclo.
+
+Palabras clave: `educacion`, `case`, `funciones`, `estudios`
+
+```sql
+SELECT codigo, CASE nivel WHEN 'Grado' THEN 'Grado' WHEN 'Máster' THEN 'Posgrado' ELSE 'Otro' END AS ciclo FROM estudios ORDER BY codigo
+```
+
+{{query:K02 · Estudios por ciclo (CASE simple)}}
+
+##### K03 · Docentes sin despacho (CASE IS NULL)
+
+El CASE buscado detecta el despacho ausente con IS NULL, así que no cae en ELSE en silencio.
+
+Palabras clave: `educacion`, `case`, `nulos`, `docentes`
+
+```sql
+SELECT nombre, apellidos, CASE WHEN despacho IS NULL THEN 'Sin despacho' ELSE despacho END AS sala FROM docentes WHERE despacho IS NULL ORDER BY apellidos
+```
+
+{{query:K03 · Docentes sin despacho (CASE IS NULL)}}
+
+##### K04 · Aulas grandes con IF
+
+IF(condición, valor, sustituto) es la abreviatura de CASE WHEN condición THEN valor ELSE sustituto END.
+
+Palabras clave: `educacion`, `if`, `funciones`, `aulas`
+
+```sql
+SELECT codigo, IF(capacidad >= 55, 'Grande', 'Pequeña') AS tamano FROM aulas WHERE codigo IN ('B-SALA', 'K-102', 'C-LAB1') ORDER BY capacidad DESC
+```
+
+{{query:K04 · Aulas grandes con IF}}
+
+##### K05 · Docentes por carga (CASE en GROUP BY)
+
+La misma expresión CASE clasifica las filas y se repite en GROUP BY: seis docentes en cada grupo.
+
+Palabras clave: `educacion`, `case`, `group-by`, `docentes`
+
+```sql
+SELECT CASE WHEN horas_semanales >= 15 THEN 'Carga alta' ELSE 'Carga baja' END AS carga, COUNT(*) AS n FROM docentes GROUP BY CASE WHEN horas_semanales >= 15 THEN 'Carga alta' ELSE 'Carga baja' END ORDER BY carga
+```
+
+{{query:K05 · Docentes por carga (CASE en GROUP BY)}}
+
+#### L · Funciones en SELECT y PIVOT
+
+##### L01 · Funciones numéricas: ABS y ROUND
+
+Aplica ABS y ROUND al aforo de las aulas: distancia a 50 y un decimal de capacidad / 3.
+
+Palabras clave: `educacion`, `funciones`, `numericas`, `abs`, `round`
+
+```sql
+SELECT codigo, capacidad, ABS(capacidad - 50) AS distancia, ROUND(capacidad / 3.0, 1) AS tercio FROM aulas WHERE capacidad >= 55 ORDER BY capacidad DESC, codigo
+```
+
+{{query:L01 · Funciones numéricas: ABS y ROUND}}
+
+##### L02 · Funciones de texto: UPPER, LOWER, LENGTH, TRIM, SUBSTR y CONCAT
+
+Aplica las seis funciones de texto a los tres primeros docentes.
+
+Palabras clave: `educacion`, `funciones`, `texto`, `upper`, `lower`, `length`, `trim`, `substr`, `concat`
+
+```sql
+SELECT id_docente, UPPER(nombre) AS nombre_mayus, LOWER(apellidos) AS apellidos_minus, LENGTH(apellidos) AS letras, TRIM(nombre) AS recortado, SUBSTR(apellidos, 1, 5) AS prefijo, CONCAT(nombre, ' ', apellidos) AS nombre_completo FROM docentes WHERE id_docente <= 3 ORDER BY id_docente
+```
+
+{{query:L02 · Funciones de texto: UPPER, LOWER, LENGTH, TRIM, SUBSTR y CONCAT}}
+
+##### L03 · Expresiones regulares: REPLACE e INSTR
+
+Usa REGEXPR_REPLACE para enmascarar dígitos y REGEXPR_INSTR para localizar el primero en tres códigos de aula.
+
+Palabras clave: `educacion`, `funciones`, `regex`, `replace`, `instr`
+
+```sql
+SELECT codigo, REGEXPR_REPLACE(codigo, '[0-9]', '#') AS enmascarado, REGEXPR_INSTR(codigo, '[0-9]+') AS primer_digito FROM aulas WHERE codigo IN ('K-101', 'B-SALA', 'C-LAB1') ORDER BY codigo
+```
+
+{{query:L03 · Expresiones regulares: REPLACE e INSTR}}
+
+##### L04 · Funciones de NULL: COALESCE, IFNULL y NULLIF
+
+Usa COALESCE, IFNULL y NULLIF sobre despacho, correo y categoría: los valores ausentes y el valor Asociado se transforman.
+
+Palabras clave: `educacion`, `funciones`, `null`, `coalesce`, `ifnull`, `nullif`
+
+```sql
+SELECT id_docente, COALESCE(despacho, 'Sin despacho') AS despacho, IFNULL(email, 'Sin correo') AS email, NULLIF(categoria, 'Asociado') AS no_asociado FROM docentes WHERE id_docente <= 4 ORDER BY id_docente
+```
+
+{{query:L04 · Funciones de NULL: COALESCE, IFNULL y NULLIF}}
+
+##### L05 · Funciones condicionales: IF y CASE
+
+Usa IF y las dos formas de CASE para clasificar tres aulas por capacidad.
+
+Palabras clave: `educacion`, `funciones`, `condicionales`, `if`, `case`
+
+```sql
+SELECT codigo, IF(capacidad >= 55, 'Grande', 'Pequeña') AS tamano, CASE WHEN capacidad < 25 THEN 'Diminuta' WHEN capacidad BETWEEN 25 AND 55 THEN 'Mediana' ELSE 'Grande' END AS categoria FROM aulas WHERE codigo IN ('B-SALA', 'K-102', 'C-LAB1') ORDER BY capacidad DESC
+```
+
+{{query:L05 · Funciones condicionales: IF y CASE}}
+
+##### L06 · Funciones de agregado: COUNT, SUM, AVG, MIN y MAX
+
+Ejecuta COUNT(*), COUNT(columna), COUNT(DISTINCT), SUM, AVG, MIN y MAX sobre los docentes.
+
+Palabras clave: `educacion`, `funciones`, `agregados`, `count`, `sum`, `avg`, `min`, `max`
+
+```sql
+SELECT COUNT(*) AS total, COUNT(despacho) AS con_despacho, COUNT(DISTINCT categoria) AS categorias, SUM(horas_semanales) AS horas, AVG(horas_semanales) AS horas_medias, MIN(horas_semanales) AS horas_min, MAX(horas_semanales) AS horas_max FROM docentes
+```
+
+{{query:L06 · Funciones de agregado: COUNT, SUM, AVG, MIN y MAX}}
+
+##### L07 · PIVOT con todas las funciones de agregado
+
+PIVOT con COUNT, SUM, AVG, MIN y MAX como medidas, una medida por fila, por planta y proyector.
+
+Palabras clave: `educacion`, `funciones`, `pivot`, `agregados`
+
+```sql
+PIVOT (SELECT planta) BY (SELECT tiene_proyector) FROM aulas VALUES COUNT(*) AS aulas, SUM(capacidad) AS plazas, AVG(capacidad) AS plazas_medias, MIN(capacidad) AS plazas_min, MAX(capacidad) AS plazas_max TOTALS ROWS GRAND COLUMNS GRAND MEASURES ON ROWS;
+```
+
+{{query:L07 · PIVOT con todas las funciones de agregado}}
+
+##### L08 · PIVOT con funciones escalares en el eje de filas
+
+PIVOT con funciones escalares en el eje de filas: UPPER y CASE crean la carga, REGEXPR_INSTR filtra los docentes con correo y COUNT/AVG agregan.
+
+Palabras clave: `educacion`, `funciones`, `pivot`, `escalares`, `case`, `regexpr_instr`
+
+```sql
+PIVOT (SELECT UPPER(CASE WHEN horas_semanales >= 15 THEN 'alta' ELSE 'baja' END) AS carga WHERE REGEXPR_INSTR(email, '@') > 0) BY (SELECT es_investigador) FROM docentes VALUES COUNT(*) AS docentes, AVG(horas_semanales) AS horas_medias TOTALS ROWS GRAND COLUMNS GRAND;
+```
+
+{{query:L08 · PIVOT con funciones escalares en el eje de filas}}
+
+### Integridad y vistas
+
+#### D · Integridad
+
+##### D01 · Matrículas sin estudiante (integridad de la 1:M)
+
+Anti-join matriculas → estudiantes: ninguna matrícula apunta a un estudiante inexistente.
+
+Palabras clave: `educacion`, `integridad`, `matriculas`, `estudiantes`, `join`, `null`
+
+```sql
+SELECT m.id_matricula, m.id_estudiante FROM matriculas AS m LEFT JOIN estudiantes AS es ON es.id_estudiante = m.id_estudiante WHERE es.id_estudiante IS NULL ORDER BY m.id_matricula
+```
+
+{{query:D01 · Matrículas sin estudiante (integridad de la 1:M)}}
+
+##### D02 · Matrículas sin asignatura (integridad de la otra 1:M)
+
+Anti-join matriculas → asignaturas: la M:M no tiene referencias colgando.
+
+Palabras clave: `educacion`, `integridad`, `matriculas`, `asignaturas`, `join`, `null`
+
+```sql
+SELECT m.id_matricula, m.id_asignatura FROM matriculas AS m LEFT JOIN asignaturas AS a ON a.id_asignatura = m.id_asignatura WHERE a.id_asignatura IS NULL ORDER BY m.id_matricula
+```
+
+{{query:D02 · Matrículas sin asignatura (integridad de la otra 1:M)}}
+
+##### D03 · Asignaturas sin estudio (integridad del código de texto)
+
+Anti-join asignaturas → estudios por codigo_estudio = codigo: las 16 asignaturas tienen estudio.
+
+Palabras clave: `educacion`, `integridad`, `asignaturas`, `estudios`, `join`, `null`
+
+```sql
+SELECT a.id_asignatura, a.codigo_estudio FROM asignaturas AS a LEFT JOIN estudios AS e ON e.codigo = a.codigo_estudio WHERE e.id_estudio IS NULL ORDER BY a.id_asignatura
+```
+
+{{query:D03 · Asignaturas sin estudio (integridad del código de texto)}}
+
+##### D04 · Asignaturas sin docente
+
+Anti-join asignaturas → docentes: todas las asignaturas tienen profesor asignado.
+
+Palabras clave: `educacion`, `integridad`, `asignaturas`, `docentes`, `join`, `null`
+
+```sql
+SELECT a.id_asignatura, a.id_docente FROM asignaturas AS a LEFT JOIN docentes AS d ON d.id_docente = a.id_docente WHERE d.id_docente IS NULL ORDER BY a.id_asignatura
+```
+
+{{query:D04 · Asignaturas sin docente}}
+
+##### D05 · Aulas sin edificio
+
+Anti-join aulas → edificios: ningún aula queda fuera de un edificio.
+
+Palabras clave: `educacion`, `integridad`, `aulas`, `edificios`, `join`, `null`
+
+```sql
+SELECT a.id_aula, a.id_edificio FROM aulas AS a LEFT JOIN edificios AS e ON e.id_edificio = a.id_edificio WHERE e.id_edificio IS NULL ORDER BY a.id_aula
+```
+
+{{query:D05 · Aulas sin edificio}}
+
+##### D06 · Edificios sin sede
+
+Anti-join edificios → sedes: los 8 edificios cuelgan de una sede existente.
+
+Palabras clave: `educacion`, `integridad`, `edificios`, `sedes`, `join`, `null`
+
+```sql
+SELECT e.id_edificio, e.id_sede FROM edificios AS e LEFT JOIN sedes AS s ON s.id_sede = e.id_sede WHERE s.id_sede IS NULL ORDER BY e.id_edificio
+```
+
+{{query:D06 · Edificios sin sede}}
+
+##### D07 · Estudiantes sin sede o sin estudio
+
+Dos anti-joins a la vez con OR: todo el alumnado tiene sede y titulación válidas.
+
+Palabras clave: `educacion`, `integridad`, `estudiantes`, `sedes`, `estudios`, `join`, `null`
+
+```sql
+SELECT es.id_estudiante FROM estudiantes AS es LEFT JOIN sedes AS s ON s.id_sede = es.id_sede LEFT JOIN estudios AS e ON e.codigo = es.codigo_estudio WHERE s.id_sede IS NULL OR e.id_estudio IS NULL ORDER BY es.id_estudiante
+```
+
+{{query:D07 · Estudiantes sin sede o sin estudio}}
+
+##### D08 · Matrículas repetidas del mismo par estudiante/asignatura
+
+GROUP BY + HAVING sobre la M:M: no hay pares duplicados, la clave natural es única.
+
+Palabras clave: `educacion`, `integridad`, `matriculas`, `agrupacion`, `having`, `agregado`
+
+```sql
+SELECT m.id_estudiante, m.id_asignatura, COUNT(*) AS veces FROM matriculas AS m GROUP BY m.id_estudiante, m.id_asignatura HAVING COUNT(*) > 1
+```
+
+{{query:D08 · Matrículas repetidas del mismo par estudiante/asignatura}}
+
+##### D09 · Notas fuera del rango 0–10
+
+Regla de negocio sobre el rango de las notas: ninguna fuera de 0–10.
+
+Palabras clave: `educacion`, `integridad`, `matriculas`, `null`
+
+```sql
+SELECT id_matricula, nota FROM matriculas WHERE nota IS NOT NULL AND (nota < 0 OR nota > 10)
+```
+
+{{query:D09 · Notas fuera del rango 0–10}}
+
+##### D10 · Estados de matrícula inventados
+
+NOT IN contra la lista de estados permitidos: solo existen activa, superada y anulada.
+
+Palabras clave: `educacion`, `integridad`, `matriculas`, `in`
+
+```sql
+SELECT id_matricula, estado FROM matriculas WHERE estado NOT IN ('activa', 'superada', 'anulada') ORDER BY id_matricula
+```
+
+{{query:D10 · Estados de matrícula inventados}}
+
+##### D11 · Matrículas superadas sin nota
+
+Regla «superada ⇒ nota informada»: ninguna superada se queda sin calificación.
+
+Palabras clave: `educacion`, `integridad`, `matriculas`, `null`
+
+```sql
+SELECT id_matricula, estado, nota FROM matriculas WHERE estado = 'superada' AND nota IS NULL ORDER BY id_matricula
+```
+
+{{query:D11 · Matrículas superadas sin nota}}
+
+##### D12 · Matrículas calificadas que no están superadas
+
+La regla inversa: si hay nota, la matrícula está superada (activas y anuladas no se califican).
+
+Palabras clave: `educacion`, `integridad`, `matriculas`, `null`
+
+```sql
+SELECT id_matricula, estado, nota FROM matriculas WHERE nota IS NOT NULL AND estado <> 'superada' ORDER BY id_matricula
+```
+
+{{query:D12 · Matrículas calificadas que no están superadas}}
+
+##### D13 · Aulas sin plazas
+
+Regla de negocio: toda aula oferta al menos una plaza.
+
+Palabras clave: `educacion`, `integridad`, `aulas`
+
+```sql
+SELECT id_aula, codigo, capacidad FROM aulas WHERE capacidad <= 0 ORDER BY id_aula
+```
+
+{{query:D13 · Aulas sin plazas}}
+
+#### E · Vistas
+
+##### E01 · Vista sencilla: SELECT * de otra consulta
+
+El resultado de A03 se lee como tabla: las 5 aulas grandes con sus tres columnas (codigo, capacidad, planta), ordenadas por capacidad.
+
+Palabras clave: `educacion`, `vistas`, `todas-las-columnas`
+
+```sql
+SELECT * FROM [A03 · Aulas grandes (>= 55 plazas)] ORDER BY capacidad DESC, codigo
+```
+
+{{query:E01 · Vista sencilla: SELECT * de otra consulta}}
+
+##### E02 · Aritmética sobre columnas de una vista
+
+La capacidad sigue siendo un número después de pasar por la vista A03: se puede dividir entre 10 y calcular el resto.
+
+Palabras clave: `educacion`, `vistas`
+
+```sql
+SELECT codigo AS aula, capacidad, capacidad / 10 AS decenas, capacidad % 10 AS resto FROM [A03 · Aulas grandes (>= 55 plazas)] ORDER BY capacidad DESC, codigo
+```
+
+{{query:E02 · Aritmética sobre columnas de una vista}}
+
+##### E03 · WHERE y DISTINCT sobre una vista
+
+Filtra la vista A03 por capacidad >= 60 y deja las plantas distintas: quedan las plantas 1 y 3.
+
+Palabras clave: `educacion`, `vistas`, `distinct`
+
+```sql
+SELECT DISTINCT planta FROM [A03 · Aulas grandes (>= 55 plazas)] WHERE capacidad >= 60 ORDER BY planta
+```
+
+{{query:E03 · WHERE y DISTINCT sobre una vista}}
+
+##### E04 · Agregados sobre una vista
+
+Cinco agregados en una fila sobre el resultado de A03: 5 aulas, 320 plazas, de 55 a 80 y media 64.
+
+Palabras clave: `educacion`, `vistas`, `agregado`
+
+```sql
+SELECT COUNT(*) AS aulas, SUM(capacidad) AS plazas, MIN(capacidad) AS minima, MAX(capacidad) AS maxima, ROUND(AVG(capacidad), 2) AS media FROM [A03 · Aulas grandes (>= 55 plazas)]
+```
+
+{{query:E04 · Agregados sobre una vista}}
+
+##### E05 · Plantas con dos o más aulas grandes
+
+Agrupa la vista A03 por planta y se queda con las plantas con dos o más aulas: solo la planta 1 (4 aulas, 240 plazas).
+
+Palabras clave: `educacion`, `vistas`, `agrupacion`, `having`, `agregado`
+
+```sql
+SELECT planta, COUNT(*) AS aulas, SUM(capacidad) AS plazas FROM [A03 · Aulas grandes (>= 55 plazas)] GROUP BY planta HAVING COUNT(*) >= 2 ORDER BY planta
+```
+
+{{query:E05 · Plantas con dos o más aulas grandes}}
+
+##### E06 · Vista unida a una tabla base (INNER JOIN)
+
+La vista C02 unida a la tabla asignaturas por id_asignatura: las 8 asignaturas con cuatro o más estudiantes, con su curso y sus créditos.
+
+Palabras clave: `educacion`, `vistas`, `asignaturas`, `join`
+
+```sql
+SELECT c.asignatura, c.estudiantes, a.curso, a.creditos FROM [C02 · Asignaturas con cuatro o más estudiantes (grupo grande)] AS c INNER JOIN asignaturas AS a ON a.id_asignatura = c.id_asignatura ORDER BY c.estudiantes DESC, c.id_asignatura
+```
+
+{{query:E06 · Vista unida a una tabla base (INNER JOIN)}}
+
+##### E07 · Dos vistas unidas por asignatura
+
+Las vistas C02 y A31 unidas por id_asignatura: las 6 asignaturas grandes que además tienen nota media calculada.
+
+Palabras clave: `educacion`, `vistas`, `join`, `having`
+
+```sql
+SELECT c.asignatura, c.estudiantes, n.nota_media FROM [C02 · Asignaturas con cuatro o más estudiantes (grupo grande)] AS c INNER JOIN [A31 · Nota media por asignatura (HAVING y ORDER BY por alias)] AS n ON n.id_asignatura = c.id_asignatura ORDER BY c.estudiantes DESC, c.id_asignatura
+```
+
+{{query:E07 · Dos vistas unidas por asignatura}}
+
+##### E08 · Tabla LEFT JOIN vista con IS NULL
+
+LEFT JOIN de la tabla edificios contra la vista B08 más IS NULL: el único edificio sin aulas, el Pabellón Deportivo.
+
+Palabras clave: `educacion`, `vistas`, `edificios`, `join`, `null`
+
+```sql
+SELECT e.id_edificio, e.nombre AS edificio FROM edificios AS e LEFT JOIN [B08 · Aulas y plazas por edificio] AS v ON v.id_edificio = e.id_edificio WHERE v.aulas IS NULL ORDER BY e.id_edificio
+```
+
+{{query:E08 · Tabla LEFT JOIN vista con IS NULL}}
+
+##### E09 · Vista de vista (dos niveles de consulta)
+
+Lee la vista E05, que a su vez lee la vista A03: tres niveles de consulta encadenados y una sola fila (planta 1, 240 plazas).
+
+Palabras clave: `educacion`, `vistas`
+
+```sql
+SELECT planta, aulas, plazas FROM [E05 · Plantas con dos o más aulas grandes] WHERE plazas >= 100 ORDER BY plazas DESC
+```
+
+{{query:E09 · Vista de vista (dos niveles de consulta)}}
+
+##### E10 · La misma vista dos veces (auto-unión)
+
+La vista A03 aparece dos veces con alias distintos y se une consigo misma por capacidad: solo P-101 y P-102 empatan a 55 plazas.
+
+Palabras clave: `educacion`, `vistas`, `join`
+
+```sql
+SELECT a.codigo AS aula_1, b.codigo AS aula_2, a.capacidad FROM [A03 · Aulas grandes (>= 55 plazas)] AS a INNER JOIN [A03 · Aulas grandes (>= 55 plazas)] AS b ON b.capacidad = a.capacidad AND b.codigo > a.codigo ORDER BY a.capacidad DESC, a.codigo, b.codigo
+```
+
+{{query:E10 · La misma vista dos veces (auto-unión)}}
+
+##### E11 · Join implícito por comas con una vista
+
+Producto cartesiano de la vista B06 con la tabla sedes, filtrado por la sede 1: los 6 estudios con sus créditos, de más a menos.
+
+Palabras clave: `educacion`, `vistas`, `join`
+
+```sql
+SELECT c.codigo, c.estudio, c.creditos, s.nombre AS sede FROM [B06 · Asignaturas y créditos por estudio (join por código de texto)] AS c, sedes AS s WHERE s.id_sede = 1 ORDER BY c.creditos DESC, c.codigo
+```
+
+{{query:E11 · Join implícito por comas con una vista}}
+
+##### E12 · ORDER BY por alias y LIMIT sobre una vista
+
+Ordena por el alias materia y recorta a 3 filas la vista C02: las tres asignaturas con 5 estudiantes.
+
+Palabras clave: `educacion`, `vistas`
+
+```sql
+SELECT asignatura AS materia, estudiantes FROM [C02 · Asignaturas con cuatro o más estudiantes (grupo grande)] ORDER BY estudiantes DESC, asignatura LIMIT 3
+```
+
+{{query:E12 · ORDER BY por alias y LIMIT sobre una vista}}
+
+##### E13 · Booleano a través de una vista
+
+El booleano es_principal viaja intacto desde la tabla sedes hasta la vista A01: solo el Campus Norte es la sede principal.
+
+Palabras clave: `educacion`, `vistas`
+
+```sql
+SELECT nombre AS sede, es_principal FROM [A01 · Todas las sedes] WHERE es_principal = true ORDER BY id_sede
+```
+
+{{query:E13 · Booleano a través de una vista}}
+
+##### E14 · Nulos a través de una vista (COALESCE)
+
+El teléfono ausente de la sede 3 sigue siendo nulo tras leer la vista A01, y COALESCE lo sustituye por «sin teléfono».
+
+Palabras clave: `educacion`, `vistas`
+
+```sql
+SELECT nombre AS sede, COALESCE(telefono, 'sin teléfono') AS contacto FROM [A01 · Todas las sedes] ORDER BY id_sede
+```
+
+{{query:E14 · Nulos a través de una vista (COALESCE)}}
+
+##### E15 · Agregados sobre una vista ya agregada
+
+Resume la vista ya agregada A32 (una fila por sede): 4 sedes, 24 estudiantes y entre 3 y 9 por sede.
+
+Palabras clave: `educacion`, `vistas`, `agregado`
+
+```sql
+SELECT COUNT(*) AS sedes, SUM(estudiantes) AS estudiantes, MIN(estudiantes) AS minimo, MAX(estudiantes) AS maximo FROM [A32 · Estudiantes y correos por sede]
+```
+
+{{query:E15 · Agregados sobre una vista ya agregada}}
+
+##### E16 · Vista que lee una consulta con LIMIT
+
+La vista C13 lleva LIMIT 5: al leerla como tabla llegan solo esas 5 filas (23 matrículas en total).
+
+Palabras clave: `educacion`, `vistas`, `agregado`
+
+```sql
+SELECT COUNT(*) AS filas, SUM(matriculas) AS matriculas FROM [C13 · Asignaturas con más matrículas (ORDER BY de un agregado)]
+```
+
+{{query:E16 · Vista que lee una consulta con LIMIT}}
+
+##### E17 · Vista de un resultado vacío
+
+La vista C10 no devuelve filas: leerla como tabla da una tabla vacía, y COUNT(*) devuelve 0 en lugar de un error.
+
+Palabras clave: `educacion`, `vistas`, `agregado`
+
+```sql
+SELECT COUNT(*) AS filas FROM [C10 · Nadie cursa asignaturas de dos estudios (solo rowCount)]
+```
+
+{{query:E17 · Vista de un resultado vacío}}
+
+##### E18 · LIMIT y OFFSET sobre una vista
+
+LIMIT 3 OFFSET 2 sobre las 5 filas de la vista A03: la tercera, cuarta y quinta aulas por capacidad.
+
+Palabras clave: `educacion`, `vistas`
+
+```sql
+SELECT codigo, capacidad FROM [A03 · Aulas grandes (>= 55 plazas)] ORDER BY capacidad DESC, codigo LIMIT 3 OFFSET 2
+```
+
+{{query:E18 · LIMIT y OFFSET sobre una vista}}
+
+##### E19 · Filtro con LIKE sobre una vista
+
+LIKE sobre una columna de la vista A03: la única aula grande cuyo código empieza por K.
+
+Palabras clave: `educacion`, `vistas`, `like`
+
+```sql
+SELECT codigo, capacidad FROM [A03 · Aulas grandes (>= 55 plazas)] WHERE codigo LIKE 'K%' ORDER BY codigo
+```
+
+{{query:E19 · Filtro con LIKE sobre una vista}}
+
+##### E20 · Vista de una vista que une dos vistas
+
+Lee la vista E07 (que une C02 y A31) y se queda con las notas medias de 7 o más: 4 asignaturas.
+
+Palabras clave: `educacion`, `vistas`
+
+```sql
+SELECT asignatura, estudiantes, nota_media FROM [E07 · Dos vistas unidas por asignatura] WHERE nota_media >= 7 ORDER BY nota_media DESC, asignatura
+```
+
+{{query:E20 · Vista de una vista que une dos vistas}}
+
+##### E21 · LEFT JOIN entre dos vistas
+
+C02 LEFT JOIN A31: las asignaturas grandes que no llegan al HAVING de A31 (Redes de Computadores y Salud Pública) salen con nota_media nula, las primeras.
+
+Palabras clave: `educacion`, `vistas`, `join`, `having`
+
+```sql
+SELECT c.asignatura, c.estudiantes, n.nota_media FROM [C02 · Asignaturas con cuatro o más estudiantes (grupo grande)] AS c LEFT JOIN [A31 · Nota media por asignatura (HAVING y ORDER BY por alias)] AS n ON n.id_asignatura = c.id_asignatura ORDER BY n.nota_media ASC NULLS FIRST, c.asignatura
+```
+
+{{query:E21 · LEFT JOIN entre dos vistas}}
+
+##### E22 · Proyección con alias y asterisco sobre una vista
+
+El asterisco del alias (v.*) sobre la vista A04: las 10 aulas con proyector, con sus dos columnas.
+
+Palabras clave: `educacion`, `vistas`
+
+```sql
+SELECT v.* FROM [A04 · Aulas con proyector] AS v ORDER BY v.capacidad DESC, v.codigo
+```
+
+{{query:E22 · Proyección con alias y asterisco sobre una vista}}
+
+##### E23 · Vista que lee una consulta con tres tablas
+
+La vista B02 une tres tablas por dentro (sedes, edificios y aulas): al leerla como tabla llegan sus 3 filas.
+
+Palabras clave: `educacion`, `vistas`, `agregado`
+
+```sql
+SELECT COUNT(*) AS filas FROM [B02 · Tres tablas: aulas grandes de la sede 1]
+```
+
+{{query:E23 · Vista que lee una consulta con tres tablas}}
+
+##### E24 · Agrupar por un booleano de una vista
+
+GROUP BY sobre un booleano que llega de la vista A15: cuántas combinaciones nivel/oficialidad hay de cada tipo.
+
+Palabras clave: `educacion`, `vistas`, `agrupacion`, `agregado`, `distinct`
+
+```sql
+SELECT es_oficial, COUNT(*) AS combinaciones FROM [A15 · Combinaciones nivel/oficialidad (DISTINCT de dos columnas)] GROUP BY es_oficial ORDER BY es_oficial
+```
+
+{{query:E24 · Agrupar por un booleano de una vista}}
 
 ### H · Scripts como tablas
 
@@ -2094,228 +2320,6 @@ SELECT nombre, apellidos, codigo_estudio, id_sede FROM estudiantes WHERE es_beca
 ```
 
 {{query:P16 · Becados de un estudio y una sede (dos referencias)}}
-
-### J · PIVOT
-
-#### P01 · Matrículas por estado y curso
-
-PIVOT con estados en filas, cursos en columnas y COUNT(*), con totales de fila y columna.
-
-Palabras clave: `pivot`, `tabla dinámica`, `recuento`, `media`, `subtotal`
-
-```sql
-PIVOT (SELECT estado) BY (SELECT curso_academico) FROM matriculas VALUES COUNT(*) AS matriculas TOTALS ROWS GRAND COLUMNS GRAND;
-```
-
-{{query:P01 · Matrículas por estado y curso}}
-
-#### P02 · Plazas y aulas por planta y proyector
-
-Dos medidas en columnas (plazas y aulas) por planta y proyector, con totales.
-
-Palabras clave: `pivot`, `tabla dinámica`, `recuento`, `media`, `subtotal`
-
-```sql
-PIVOT (SELECT planta) BY (SELECT tiene_proyector) FROM aulas VALUES SUM(capacidad) AS plazas, COUNT(*) AS aulas TOTALS ROWS GRAND COLUMNS GRAND MEASURES ON COLUMNS;
-```
-
-{{query:P02 · Plazas y aulas por planta y proyector}}
-
-#### P03 · Nota media por estado y curso
-
-AVG(nota) por estado y curso; una celda vacía se rellena con «–» y un agregado nulo con «n/d».
-
-Palabras clave: `pivot`, `tabla dinámica`, `recuento`, `media`, `subtotal`
-
-```sql
-PIVOT (SELECT estado) BY (SELECT curso_academico) FROM matriculas VALUES AVG(nota) AS nota_media TOTALS ROWS GRAND COLUMNS GRAND FILL EMPTY '–', NULLVALUE 'n/d';
-```
-
-{{query:P03 · Nota media por estado y curso}}
-
-#### P04 · Carga docente por categoría e investigación
-
-AVG(horas_semanales) y COUNT(*) de docentes por categoría y perfil investigador.
-
-Palabras clave: `pivot`, `tabla dinámica`, `recuento`, `media`, `subtotal`
-
-```sql
-PIVOT (SELECT categoria) BY (SELECT es_investigador) FROM docentes VALUES AVG(horas_semanales) AS horas_medias, COUNT(*) AS docentes TOTALS ROWS GRAND COLUMNS GRAND;
-```
-
-{{query:P04 · Carga docente por categoría e investigación}}
-
-#### P05 · Aulas por planta, proyector y pizarra
-
-Columnas jerárquicas (proyector y tipo de pizarra) con subtotal por el primer nivel.
-
-Palabras clave: `pivot`, `tabla dinámica`, `recuento`, `media`, `subtotal`
-
-```sql
-PIVOT (SELECT planta) BY (SELECT tiene_proyector, tipo_pizarra) FROM aulas VALUES COUNT(*) AS aulas TOTALS ROWS GRAND COLUMNS SUBTOTAL BY tiene_proyector GRAND;
-```
-
-{{query:P05 · Aulas por planta, proyector y pizarra}}
-
-### K · CASE e IF
-
-#### K01 · Aulas por tamaño (CASE buscado)
-
-CASE buscado con condiciones solapadas: menos de 25 es pequeña, entre 25 y 55 mediana y el resto grande. El límite 55 es mediana y 60 es grande.
-
-Palabras clave: `educacion`, `case`, `funciones`, `aulas`
-
-```sql
-SELECT codigo, capacidad, CASE WHEN capacidad < 25 THEN 'Pequeña' WHEN capacidad BETWEEN 25 AND 55 THEN 'Mediana' ELSE 'Grande' END AS tamano FROM aulas WHERE capacidad >= 55 ORDER BY capacidad DESC, codigo
-```
-
-{{query:K01 · Aulas por tamaño (CASE buscado)}}
-
-#### K02 · Estudios por ciclo (CASE simple)
-
-CASE simple: compara el nivel con cada WHEN usando = y convierte Grado y Máster en un ciclo.
-
-Palabras clave: `educacion`, `case`, `funciones`, `estudios`
-
-```sql
-SELECT codigo, CASE nivel WHEN 'Grado' THEN 'Grado' WHEN 'Máster' THEN 'Posgrado' ELSE 'Otro' END AS ciclo FROM estudios ORDER BY codigo
-```
-
-{{query:K02 · Estudios por ciclo (CASE simple)}}
-
-#### K03 · Docentes sin despacho (CASE IS NULL)
-
-El CASE buscado detecta el despacho ausente con IS NULL, así que no cae en ELSE en silencio.
-
-Palabras clave: `educacion`, `case`, `nulos`, `docentes`
-
-```sql
-SELECT nombre, apellidos, CASE WHEN despacho IS NULL THEN 'Sin despacho' ELSE despacho END AS sala FROM docentes WHERE despacho IS NULL ORDER BY apellidos
-```
-
-{{query:K03 · Docentes sin despacho (CASE IS NULL)}}
-
-#### K04 · Aulas grandes con IF
-
-IF(condición, valor, sustituto) es la abreviatura de CASE WHEN condición THEN valor ELSE sustituto END.
-
-Palabras clave: `educacion`, `if`, `funciones`, `aulas`
-
-```sql
-SELECT codigo, IF(capacidad >= 55, 'Grande', 'Pequeña') AS tamano FROM aulas WHERE codigo IN ('B-SALA', 'K-102', 'C-LAB1') ORDER BY capacidad DESC
-```
-
-{{query:K04 · Aulas grandes con IF}}
-
-#### K05 · Docentes por carga (CASE en GROUP BY)
-
-La misma expresión CASE clasifica las filas y se repite en GROUP BY: seis docentes en cada grupo.
-
-Palabras clave: `educacion`, `case`, `group-by`, `docentes`
-
-```sql
-SELECT CASE WHEN horas_semanales >= 15 THEN 'Carga alta' ELSE 'Carga baja' END AS carga, COUNT(*) AS n FROM docentes GROUP BY CASE WHEN horas_semanales >= 15 THEN 'Carga alta' ELSE 'Carga baja' END ORDER BY carga
-```
-
-{{query:K05 · Docentes por carga (CASE en GROUP BY)}}
-
-### L · Funciones en SELECT y PIVOT
-
-#### L01 · Funciones numéricas: ABS y ROUND
-
-Aplica ABS y ROUND al aforo de las aulas: distancia a 50 y un decimal de capacidad / 3.
-
-Palabras clave: `educacion`, `funciones`, `numericas`, `abs`, `round`
-
-```sql
-SELECT codigo, capacidad, ABS(capacidad - 50) AS distancia, ROUND(capacidad / 3.0, 1) AS tercio FROM aulas WHERE capacidad >= 55 ORDER BY capacidad DESC, codigo
-```
-
-{{query:L01 · Funciones numéricas: ABS y ROUND}}
-
-#### L02 · Funciones de texto: UPPER, LOWER, LENGTH, TRIM, SUBSTR y CONCAT
-
-Aplica las seis funciones de texto a los tres primeros docentes.
-
-Palabras clave: `educacion`, `funciones`, `texto`, `upper`, `lower`, `length`, `trim`, `substr`, `concat`
-
-```sql
-SELECT id_docente, UPPER(nombre) AS nombre_mayus, LOWER(apellidos) AS apellidos_minus, LENGTH(apellidos) AS letras, TRIM(nombre) AS recortado, SUBSTR(apellidos, 1, 5) AS prefijo, CONCAT(nombre, ' ', apellidos) AS nombre_completo FROM docentes WHERE id_docente <= 3 ORDER BY id_docente
-```
-
-{{query:L02 · Funciones de texto: UPPER, LOWER, LENGTH, TRIM, SUBSTR y CONCAT}}
-
-#### L03 · Expresiones regulares: REPLACE e INSTR
-
-Usa REGEXPR_REPLACE para enmascarar dígitos y REGEXPR_INSTR para localizar el primero en tres códigos de aula.
-
-Palabras clave: `educacion`, `funciones`, `regex`, `replace`, `instr`
-
-```sql
-SELECT codigo, REGEXPR_REPLACE(codigo, '[0-9]', '#') AS enmascarado, REGEXPR_INSTR(codigo, '[0-9]+') AS primer_digito FROM aulas WHERE codigo IN ('K-101', 'B-SALA', 'C-LAB1') ORDER BY codigo
-```
-
-{{query:L03 · Expresiones regulares: REPLACE e INSTR}}
-
-#### L04 · Funciones de NULL: COALESCE, IFNULL y NULLIF
-
-Usa COALESCE, IFNULL y NULLIF sobre despacho, correo y categoría: los valores ausentes y el valor Asociado se transforman.
-
-Palabras clave: `educacion`, `funciones`, `null`, `coalesce`, `ifnull`, `nullif`
-
-```sql
-SELECT id_docente, COALESCE(despacho, 'Sin despacho') AS despacho, IFNULL(email, 'Sin correo') AS email, NULLIF(categoria, 'Asociado') AS no_asociado FROM docentes WHERE id_docente <= 4 ORDER BY id_docente
-```
-
-{{query:L04 · Funciones de NULL: COALESCE, IFNULL y NULLIF}}
-
-#### L05 · Funciones condicionales: IF y CASE
-
-Usa IF y las dos formas de CASE para clasificar tres aulas por capacidad.
-
-Palabras clave: `educacion`, `funciones`, `condicionales`, `if`, `case`
-
-```sql
-SELECT codigo, IF(capacidad >= 55, 'Grande', 'Pequeña') AS tamano, CASE WHEN capacidad < 25 THEN 'Diminuta' WHEN capacidad BETWEEN 25 AND 55 THEN 'Mediana' ELSE 'Grande' END AS categoria FROM aulas WHERE codigo IN ('B-SALA', 'K-102', 'C-LAB1') ORDER BY capacidad DESC
-```
-
-{{query:L05 · Funciones condicionales: IF y CASE}}
-
-#### L06 · Funciones de agregado: COUNT, SUM, AVG, MIN y MAX
-
-Ejecuta COUNT(*), COUNT(columna), COUNT(DISTINCT), SUM, AVG, MIN y MAX sobre los docentes.
-
-Palabras clave: `educacion`, `funciones`, `agregados`, `count`, `sum`, `avg`, `min`, `max`
-
-```sql
-SELECT COUNT(*) AS total, COUNT(despacho) AS con_despacho, COUNT(DISTINCT categoria) AS categorias, SUM(horas_semanales) AS horas, AVG(horas_semanales) AS horas_medias, MIN(horas_semanales) AS horas_min, MAX(horas_semanales) AS horas_max FROM docentes
-```
-
-{{query:L06 · Funciones de agregado: COUNT, SUM, AVG, MIN y MAX}}
-
-#### L07 · PIVOT con todas las funciones de agregado
-
-PIVOT con COUNT, SUM, AVG, MIN y MAX como medidas, una medida por fila, por planta y proyector.
-
-Palabras clave: `educacion`, `funciones`, `pivot`, `agregados`
-
-```sql
-PIVOT (SELECT planta) BY (SELECT tiene_proyector) FROM aulas VALUES COUNT(*) AS aulas, SUM(capacidad) AS plazas, AVG(capacidad) AS plazas_medias, MIN(capacidad) AS plazas_min, MAX(capacidad) AS plazas_max TOTALS ROWS GRAND COLUMNS GRAND MEASURES ON ROWS;
-```
-
-{{query:L07 · PIVOT con todas las funciones de agregado}}
-
-#### L08 · PIVOT con funciones escalares en el eje de filas
-
-PIVOT con funciones escalares en el eje de filas: UPPER y CASE crean la carga, REGEXPR_INSTR filtra los docentes con correo y COUNT/AVG agregan.
-
-Palabras clave: `educacion`, `funciones`, `pivot`, `escalares`, `case`, `regexpr_instr`
-
-```sql
-PIVOT (SELECT UPPER(CASE WHEN horas_semanales >= 15 THEN 'alta' ELSE 'baja' END) AS carga WHERE REGEXPR_INSTR(email, '@') > 0) BY (SELECT es_investigador) FROM docentes VALUES COUNT(*) AS docentes, AVG(horas_semanales) AS horas_medias TOTALS ROWS GRAND COLUMNS GRAND;
-```
-
-{{query:L08 · PIVOT con funciones escalares en el eje de filas}}
 
 ## Scripts
 
@@ -2943,9 +2947,11 @@ return controles.map(([etiqueta, consulta]) => {
 
 {{script:JavaScript · Lista de control de calidad}}
 
-### C · Consultas relacionadas
+### Consultas y análisis
 
-#### Usar una consulta guardada
+#### C · Consultas relacionadas
+
+##### Usar una consulta guardada
 
 Llama a la consulta A19 (estudiantes con tres o más matrículas) y muestra su resultado.
 
@@ -2961,7 +2967,7 @@ return rows.map((row) => ({
 
 {{script:Usar una consulta guardada}}
 
-#### Informe con forEach y resultado
+##### Informe con forEach y resultado
 
 Construye un informe por estado con forEach, añade una fila TOTAL y lo guarda en resultado.
 
@@ -2991,7 +2997,7 @@ resultado = rows;
 
 {{script:Informe con forEach y resultado}}
 
-#### JavaScript · Directorio de estudiantes con Intl
+##### JavaScript · Directorio de estudiantes con Intl
 
 Directorio ordenado con Intl.Collator, con iniciales, partes del correo y sede.
 
@@ -3019,7 +3025,7 @@ return estudiantes
 
 {{script:JavaScript · Directorio de estudiantes con Intl}}
 
-#### JavaScript · Ficha por estudio
+##### JavaScript · Ficha por estudio
 
 Totales por estudio de las tablas unidos a las notas medias por asignatura de la consulta A31.
 
@@ -3055,7 +3061,7 @@ return [...grupos.values()]
 
 {{script:JavaScript · Ficha por estudio}}
 
-#### JavaScript · Clasificación de estudiantes
+##### JavaScript · Clasificación de estudiantes
 
 La consulta C03 clasificada con puestos compartidos y enriquecida con notas y becas.
 
@@ -3094,7 +3100,7 @@ return carga.map((fila, indice) => {
 
 {{script:JavaScript · Clasificación de estudiantes}}
 
-#### JavaScript · Equilibrio de carga docente
+##### JavaScript · Equilibrio de carga docente
 
 Horas semanales frente a la media del proyecto y asignaturas que imparte cada docente.
 

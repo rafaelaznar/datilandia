@@ -696,6 +696,20 @@
     .data-folder > .data-list {
       margin: 2px 0 2px 8px;
     }
+    .data-subfolders {
+      margin: 0 0 4px 14px;
+      padding-left: 4px;
+      border-left: 2px solid #e4e4e4;
+    }
+
+    .data-folder.data-depth-1 {
+      background: #fcfcfc;
+    }
+
+    .data-folder.data-depth-1 > summary {
+      padding-left: 8px;
+      font-weight: normal;
+    }
 
     .data-list {
       margin: 0;
@@ -1641,6 +1655,22 @@
         "folders.confirmDeleteTables": "Delete the folder “{name}”? Its tables are kept, without a folder.",
         "folders.tablesCount": {"one":"{count} table","other":"{count} tables"},
         "folders.unknown": "There is no folder called “{name}”.",
+        "folders.newSubfolder": "New subfolder",
+        "folders.addSubfolderTip": "Add a subfolder to “{name}”",
+        "folders.subfolderCreated": "Subfolder “{name}” created in “{parent}”.",
+        "folders.moveTitle": "Move folder",
+        "folders.moveDestination": "Destination:",
+        "folders.moveConfirm": "Move",
+        "folders.moveToTop": "Top level",
+        "folders.moveToTip": "Move the folder “{name}” into another folder",
+        "folders.movedTo": "Folder “{name}” moved into “{parent}”.",
+        "folders.movedToTop": "Folder “{name}” moved to the top level.",
+        "folders.cannotMoveWithChildren": "The folder “{name}” has subfolders: only two levels are allowed.",
+        "folders.cannotMoveIntoSelf": "A folder cannot be moved into itself.",
+        "folders.cannotMoveIntoChild": "A folder cannot be moved into a subfolder.",
+        "folders.totalCount": "{total} in total · {direct} direct",
+        "folders.subfoldersCount": {"one":"{count} subfolder","other":"{count} subfolders"},
+        "folders.confirmDeleteParent": "Delete the folder “{name}”? Its {count} queries and scripts are left without a folder and its {folders} subfolders move to the top level.",
         "folders.queriesCount": {"one":"{count} query","other":"{count} queries"},
         "ui.folder": "Folder",
         "ui.folderNone": "No folder",
@@ -1653,6 +1683,12 @@
         "persistence.flagInvalid": "{label}: must be true or false.",
         "persistence.folderNameInvalid": "{label}: every folder name must be a non-empty text.",
         "persistence.duplicateFolder": "{label}: the folder “{name}” appears twice.",
+        "persistence.folderParentsNotObject": "{label}: “folderParents” must be an object of names.",
+        "persistence.folderParentInvalid": "{label}: the parent of “{name}” must be a non-empty text.",
+        "persistence.folderParentUnknownChild": "{label}: the folder “{name}” is not in “folders”.",
+        "persistence.folderParentUnknownParent": "{label}: the parent folder “{name}” is not in “folders”.",
+        "persistence.folderParentSelf": "{label}: the folder “{name}” cannot be its own parent.",
+        "persistence.folderParentTooDeep": "{label}: “{name}” is already a subfolder; three levels are not allowed.",
         "persistence.queryColorInvalid": "{queryLabel}: the colour must be one of the pastel colours.",
         "persistence.queryFolderInvalid": "{queryLabel}: the folder must be a non-empty text.",
         "persistence.tableFolderInvalid": "{tableLabel}: the folder must be a non-empty text.",
@@ -2117,7 +2153,7 @@
         "persistence.tableNameMissing": "{label}: the table name (\"name\") is missing.",
         "persistence.tablesNotList": "\"tables\" must be a list of tables.",
         "persistence.undeclaredFields": "{label}: undeclared fields: {fields}.",
-        "persistence.unsupportedVersion": "Unsupported format version ({version}); version {supported} is supported.",
+        "persistence.unsupportedVersion": "Unsupported format version ({version}); versions {supported} are supported.",
         "persistence.valueTypeInvalid": "{rowLabel}, field \"{fieldName}\": expected text, number, boolean or null (found {kind}).",
         "project.confirmDiscard": "There are unsaved changes that will be lost when you {action}. Continue?",
         "project.confirmNew": "Discard the current project and start a new one?",
@@ -2775,6 +2811,22 @@
         "folders.confirmDeleteTables": "¿Borrar la carpeta «{name}»? Sus tablas se quedan sin carpeta.",
         "folders.tablesCount": {"one":"{count} tabla","other":"{count} tablas"},
         "folders.unknown": "No hay ninguna carpeta llamada «{name}».",
+        "folders.newSubfolder": "Nueva subcarpeta",
+        "folders.addSubfolderTip": "Añadir una subcarpeta a «{name}»",
+        "folders.subfolderCreated": "Subcarpeta «{name}» creada en «{parent}».",
+        "folders.moveTitle": "Mover carpeta",
+        "folders.moveDestination": "Destino:",
+        "folders.moveConfirm": "Mover",
+        "folders.moveToTop": "Nivel superior",
+        "folders.moveToTip": "Mover la carpeta «{name}» a otra carpeta",
+        "folders.movedTo": "Carpeta «{name}» movida a «{parent}».",
+        "folders.movedToTop": "Carpeta «{name}» movida al nivel superior.",
+        "folders.cannotMoveWithChildren": "La carpeta «{name}» tiene subcarpetas: solo se admiten dos niveles.",
+        "folders.cannotMoveIntoSelf": "Una carpeta no puede moverse dentro de sí misma.",
+        "folders.cannotMoveIntoChild": "No se puede meter una carpeta dentro de una subcarpeta.",
+        "folders.totalCount": "{total} en total · {direct} directas",
+        "folders.subfoldersCount": {"one":"{count} subcarpeta","other":"{count} subcarpetas"},
+        "folders.confirmDeleteParent": "¿Borrar la carpeta «{name}»? Sus {count} consultas y scripts quedan sin carpeta y sus {folders} subcarpetas pasan al nivel superior.",
         "folders.queriesCount": {"one":"{count} consulta","other":"{count} consultas"},
         "ui.folder": "Carpeta",
         "ui.folderNone": "Sin carpeta",
@@ -2787,6 +2839,12 @@
         "persistence.flagInvalid": "{label}: debe ser true o false.",
         "persistence.folderNameInvalid": "{label}: cada nombre de carpeta debe ser un texto no vacío.",
         "persistence.duplicateFolder": "{label}: la carpeta «{name}» aparece dos veces.",
+        "persistence.folderParentsNotObject": "{label}: «folderParents» debe ser un objeto de nombres.",
+        "persistence.folderParentInvalid": "{label}: el padre de «{name}» debe ser un texto no vacío.",
+        "persistence.folderParentUnknownChild": "{label}: la carpeta «{name}» no está en «folders».",
+        "persistence.folderParentUnknownParent": "{label}: la carpeta padre «{name}» no está en «folders».",
+        "persistence.folderParentSelf": "{label}: la carpeta «{name}» no puede ser su propio padre.",
+        "persistence.folderParentTooDeep": "{label}: «{name}» ya es una subcarpeta; no se admiten tres niveles.",
         "persistence.queryColorInvalid": "{queryLabel}: el color debe ser uno de los colores pastel.",
         "persistence.queryFolderInvalid": "{queryLabel}: la carpeta debe ser un texto no vacío.",
         "persistence.tableFolderInvalid": "{tableLabel}: la carpeta debe ser un texto no vacío.",
@@ -3251,7 +3309,7 @@
         "persistence.tableNameMissing": "{label}: falta el nombre de la tabla (\"name\").",
         "persistence.tablesNotList": "\"tables\" debe ser una lista de tablas.",
         "persistence.undeclaredFields": "{label}: campos no declarados: {fields}.",
-        "persistence.unsupportedVersion": "Versión de formato no soportada ({version}); se admite la versión {supported}.",
+        "persistence.unsupportedVersion": "Versión de formato no soportada ({version}); se admiten las versiones {supported}.",
         "persistence.valueTypeInvalid": "{rowLabel}, campo \"{fieldName}\": se esperaba texto, número, booleano o null (se encontró {kind}).",
         "project.confirmDiscard": "Hay cambios sin guardar que se perderán al {action}. ¿Continuar?",
         "project.confirmNew": "¿Descartar el proyecto actual y empezar uno nuevo?",
@@ -4273,7 +4331,14 @@
         (source.queries || []).forEach((item) => addFolder(item.folder));
         (source.scripts || []).forEach((item) => addFolder(item.folder));
         Store.project.folders = folders;
-        Store.project.scriptFolders = folders;
+        const parents = Model.normalizeFolderParents(folders, source.folderParents);
+        if (Object.keys(parents).length > 0) {
+          Store.project.folderParents = parents;
+          Store.project.folders = Model.normalizeFolderOrder(folders, parents);
+        } else {
+          delete Store.project.folderParents;
+        }
+        Store.project.scriptFolders = Store.project.folders;
         const folded = [];
         const addFolded = (name) => {
           if ((name === "" || folders.includes(name)) && !folded.includes(name)) {
@@ -4381,9 +4446,9 @@
         const objectFolders = Model.foldersOf(project, "objects");
         const emptyTableFolders = tableFolders
           .filter((name) => !tables.some((table) => table.folder === name)).length;
+        const objectTotals = Model.folderTotals(project, "objects");
         const emptyObjectFolders = objectFolders
-          .filter((name) => !queries.some((query) => query.folder === name)
-            && !scripts.some((script) => script.folder === name)).length;
+          .filter((name) => (objectTotals.get(name) || 0) === 0).length;
         const isolatedTables = tables.filter((table) => !outgoingTables.has(table.name)
           && !incomingTables.has(table.name)
           && ProjectGraph.dependentsIn(graph, "table", table.name).length === 0).length;
@@ -4520,12 +4585,12 @@
       /** Kinds of list that are grouped in folders, with the keys of the project
        *  that hold their state. */
       GROUP_KINDS: {
-        tables: { folders: "tableFolders", folded: "foldedTableFolders", items: "tables" },
-        queries: { folders: "folders", folded: "foldedFolders", items: "queries" },
+        tables: { folders: "tableFolders", folded: "foldedTableFolders", items: "tables", parents: null },
+        queries: { folders: "folders", folded: "foldedFolders", items: "queries", parents: "folderParents" },
         // Queries and scripts share the same folders: one list in the sidebar
         // mixes both and a folder holds the ones of either kind that name it.
-        scripts: { folders: "folders", folded: "foldedFolders", items: "scripts" },
-        objects: { folders: "folders", folded: "foldedFolders", items: null },
+        scripts: { folders: "folders", folded: "foldedFolders", items: "scripts", parents: "folderParents" },
+        objects: { folders: "folders", folded: "foldedFolders", items: null, parents: "folderParents" },
       },
 
       /** Spec of a kind of list. The kind is the last argument everywhere and,
@@ -4539,6 +4604,147 @@
       foldersOf(project, kind) {
         const raw = project[Model.groupOf(kind).folders];
         return Array.isArray(raw) ? raw : [];
+      },
+
+      /** Parents of the folders of a kind: { child: parent }. Only the lists
+       *  of queries and scripts have a second level; the tables answer {}. */
+      folderParentsOf(project, kind) {
+        const key = Model.groupOf(kind).parents;
+        if (!key) {
+          return {};
+        }
+        const raw = project[key];
+        return raw !== null && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+      },
+
+      /** Parent of a folder of that kind, or null when it is a root. */
+      parentOf(project, name, kind) {
+        return Model.folderParentsOf(project, kind)[name] || null;
+      },
+
+      /** Child folders of a folder of that kind, in display order. */
+      childFoldersOf(project, parent, kind) {
+        const parents = Model.folderParentsOf(project, kind);
+        return Model.foldersOf(project, kind).filter((name) => parents[name] === parent);
+      },
+
+      /** Depth of a folder of that kind: 0 for a root, 1 for a subfolder. */
+      folderDepth(project, name, kind) {
+        return Model.parentOf(project, name, kind) ? 1 : 0;
+      },
+
+      /** Full path of a folder, for the menus and the summaries. */
+      folderPath(project, name, kind) {
+        const parent = Model.parentOf(project, name, kind);
+        return parent ? `${parent} / ${name}` : name;
+      },
+
+      /** Every folder of that kind in display order: the roots in their order,
+       *  each one followed by its child folders. A child whose parent is not in
+       *  the list is answered as a root, so a broken hand-written file cannot
+       *  make a folder disappear. */
+      foldersInDisplayOrder(project, kind) {
+        const folders = Model.foldersOf(project, kind);
+        const parents = Model.folderParentsOf(project, kind);
+        const known = new Set(folders);
+        const roots = folders.filter((name) => !parents[name] || !known.has(parents[name]));
+        const ordered = [];
+        const seen = new Set();
+        const add = (name, depth) => {
+          if (seen.has(name)) {
+            return;
+          }
+          seen.add(name);
+          ordered.push({ name: name, parent: depth === 0 ? null : parents[name], depth: depth });
+          if (depth === 0) {
+            folders.filter((child) => parents[child] === name).forEach((child) => add(child, 1));
+          }
+        };
+        roots.forEach((name) => add(name, 0));
+        folders.forEach((name) => add(name, Model.parentOf(project, name, kind) ? 1 : 0));
+        return ordered;
+      },
+
+      /** Sibling folders of a folder of that kind (its parent's children, or
+       *  every root), in display order. */
+      siblingFoldersOf(project, name, kind) {
+        const parent = Model.parentOf(project, name, kind);
+        if (parent) {
+          return Model.childFoldersOf(project, parent, kind);
+        }
+        return Model.foldersOf(project, kind)
+          .filter((candidate) => !Model.parentOf(project, candidate, kind));
+      },
+
+      /** Keeps only the parent entries that point at existing folders, at most
+       *  one level deep. Used when a project is replaced in memory: the strict
+       *  validation of the file lives in Persistence. */
+      normalizeFolderParents(folders, parents) {
+        const known = new Set(folders);
+        const clean = {};
+        if (parents === null || typeof parents !== "object" || Array.isArray(parents)) {
+          return clean;
+        }
+        Object.keys(parents).forEach((child) => {
+          const parent = parents[child];
+          if (typeof child !== "string" || typeof parent !== "string") {
+            return;
+          }
+          if (child === parent || !known.has(child) || !known.has(parent)) {
+            return;
+          }
+          // The parent must be a root: a third level is not allowed.
+          if (Object.hasOwn(parents, parent)) {
+            return;
+          }
+          clean[child] = parent;
+        });
+        Object.keys(clean).forEach((child) => {
+          if (Object.hasOwn(clean, clean[child])) {
+            delete clean[child];
+          }
+        });
+        return clean;
+      },
+
+      /** Sorts a folder list in preorder: roots in their order, each one
+       *  followed by its children. */
+      normalizeFolderOrder(folders, parents) {
+        const known = new Set(folders);
+        const roots = folders.filter((name) => !parents[name] || !known.has(parents[name]));
+        const ordered = [];
+        const seen = new Set();
+        const add = (name) => {
+          if (seen.has(name)) {
+            return;
+          }
+          seen.add(name);
+          ordered.push(name);
+          folders.filter((child) => parents[child] === name).forEach(add);
+        };
+        roots.forEach(add);
+        folders.forEach((name) => {
+          if (!seen.has(name)) {
+            ordered.push(name);
+            seen.add(name);
+          }
+        });
+        return ordered;
+      },
+
+      /** Recursive number of items of every folder of that kind: its own items
+       *  plus the ones of its child folders. */
+      folderTotals(project, kind) {
+        const { counts } = Model.folderCounts(project, kind);
+        const totals = new Map(counts);
+        const parents = Model.folderParentsOf(project, kind);
+        Model.foldersOf(project, kind).forEach((name) => {
+          const parent = parents[name];
+          if (parent && totals.has(parent)) {
+            totals.set(parent, totals.get(parent) + totals.get(name));
+          }
+        });
+        return totals;
       },
 
       /** Key of one object in the shared order of the list of queries and
@@ -4686,6 +4892,103 @@
         return { ok: true, error: "" };
       },
 
+      /** Creates a subfolder of a root folder of queries or scripts. The parent
+       *  must be a root: two levels are the limit. */
+      addSubfolder(project, parent, name, kind) {
+        const spec = Model.groupOf(kind);
+        if (!spec.parents) {
+          return { ok: false, error: "" };
+        }
+        const folders = Model.foldersOf(project, kind);
+        if (!folders.includes(parent)) {
+          return { ok: false, error: I18n.t("folders.unknown", { name: parent }) };
+        }
+        if (Model.parentOf(project, parent, kind)) {
+          return { ok: false, error: I18n.t("folders.cannotMoveIntoChild") };
+        }
+        const clean = String(name === undefined || name === null ? "" : name).trim();
+        if (clean === "") {
+          return { ok: false, error: I18n.t("folders.nameRequired") };
+        }
+        if (folders.includes(clean)) {
+          return { ok: false, error: I18n.t("folders.nameDuplicate", { name: clean }) };
+        }
+        // The new folder goes after the last child of its parent, so the list
+        // keeps its preorder: parent and then its child folders.
+        const children = Model.childFoldersOf(project, parent, kind);
+        const last = children.length > 0 ? children[children.length - 1] : parent;
+        const at = folders.indexOf(last) + 1;
+        project[spec.folders] = folders.slice(0, at).concat([clean], folders.slice(at));
+        const parents = { ...Model.folderParentsOf(project, kind) };
+        parents[clean] = parent;
+        project[spec.parents] = parents;
+        return { ok: true, error: "" };
+      },
+
+      /** Can a folder be moved into `parent` (or to the top level when it is
+       *  null or "")? The rejection says why. */
+      canSetFolderParent(project, name, parent, kind) {
+        const spec = Model.groupOf(kind);
+        if (!spec.parents) {
+          return { ok: false, error: "" };
+        }
+        const folders = Model.foldersOf(project, kind);
+        if (!folders.includes(name)) {
+          return { ok: false, error: I18n.t("folders.unknown", { name: name }) };
+        }
+        const target = parent === undefined || parent === null || parent === "" ? null : String(parent).trim();
+        if (target !== null) {
+          if (!folders.includes(target)) {
+            return { ok: false, error: I18n.t("folders.unknown", { name: target }) };
+          }
+          if (target === name) {
+            return { ok: false, error: I18n.t("folders.cannotMoveIntoSelf") };
+          }
+          if (Model.parentOf(project, target, kind)) {
+            return { ok: false, error: I18n.t("folders.cannotMoveIntoChild") };
+          }
+          if (Model.childFoldersOf(project, name, kind).length > 0) {
+            return { ok: false, error: I18n.t("folders.cannotMoveWithChildren", { name: name }) };
+          }
+          if (Model.parentOf(project, name, kind) === target) {
+            return { ok: true, error: "" };
+          }
+        }
+        return { ok: true, error: "" };
+      },
+
+      /** Moves a folder inside another root, changes its parent or promotes it
+       *  to the top level. The folder goes to the end of its new group and the
+       *  list is normalised to preorder. */
+      setFolderParent(project, name, parent, kind) {
+        const spec = Model.groupOf(kind);
+        const check = Model.canSetFolderParent(project, name, parent, kind);
+        if (!check.ok) {
+          return check;
+        }
+        const target = parent === undefined || parent === null || parent === "" ? null : String(parent).trim();
+        if (Model.parentOf(project, name, kind) === target) {
+          return { ok: true, error: "" };
+        }
+        const folders = Model.foldersOf(project, kind).filter((candidate) => candidate !== name);
+        folders.push(name);
+        if (target !== null) {
+          const parents = { ...Model.folderParentsOf(project, kind) };
+          parents[name] = target;
+          project[spec.parents] = parents;
+        } else if (project[spec.parents]) {
+          const parents = { ...Model.folderParentsOf(project, kind) };
+          delete parents[name];
+          if (Object.keys(parents).length === 0) {
+            delete project[spec.parents];
+          } else {
+            project[spec.parents] = parents;
+          }
+        }
+        project[spec.folders] = Model.normalizeFolderOrder(folders, Model.folderParentsOf(project, kind));
+        return { ok: true, error: "" };
+      },
+
       /** Renames a folder of that kind and takes its items with it. Renaming to
        *  the name it already has is a no-op, not an error. */
       renameFolder(project, from, to, kind) {
@@ -4716,6 +5019,14 @@
           if (Array.isArray(project.foldedFolders)) {
             project.foldedFolders = project.foldedFolders.map((name) => (name === from ? clean : name));
           }
+          if (project.folderParents && typeof project.folderParents === "object" && !Array.isArray(project.folderParents)) {
+            const parents = {};
+            Object.keys(project.folderParents).forEach((child) => {
+              const parent = project.folderParents[child];
+              parents[child === from ? clean : child] = parent === from ? clean : parent;
+            });
+            project.folderParents = parents;
+          }
           return { ok: true, error: "" };
         }
         if (!folders.includes(from)) {
@@ -4740,6 +5051,14 @@
         if (Array.isArray(project[spec.folded])) {
           project[spec.folded] = project[spec.folded].map((name) => (name === from ? clean : name));
         }
+        if (spec.parents && project[spec.parents] && typeof project[spec.parents] === "object" && !Array.isArray(project[spec.parents])) {
+          const parents = {};
+          Object.keys(project[spec.parents]).forEach((child) => {
+            const parent = project[spec.parents][child];
+            parents[child === from ? clean : child] = parent === from ? clean : parent;
+          });
+          project[spec.parents] = parents;
+        }
         return { ok: true, error: "" };
       },
 
@@ -4762,6 +5081,20 @@
           if (Array.isArray(project.foldedFolders)) {
             project.foldedFolders = project.foldedFolders.filter((item) => item !== name);
           }
+          if (project.folderParents && typeof project.folderParents === "object" && !Array.isArray(project.folderParents)) {
+            const parents = {};
+            Object.keys(project.folderParents).forEach((child) => {
+              const parent = project.folderParents[child];
+              if (child !== name && parent !== name) {
+                parents[child] = parent;
+              }
+            });
+            if (Object.keys(parents).length === 0) {
+              delete project.folderParents;
+            } else {
+              project.folderParents = parents;
+            }
+          }
           return { ok: true, error: "" };
         }
         project[spec.folders] = folders.filter((candidate) => candidate !== name);
@@ -4773,27 +5106,47 @@
         if (Array.isArray(project[spec.folded])) {
           project[spec.folded] = project[spec.folded].filter((item) => item !== name);
         }
+        if (spec.parents && project[spec.parents] && typeof project[spec.parents] === "object" && !Array.isArray(project[spec.parents])) {
+          const parents = {};
+          Object.keys(project[spec.parents]).forEach((child) => {
+            const parent = project[spec.parents][child];
+            if (child !== name && parent !== name) {
+              parents[child] = parent;
+            }
+          });
+          if (Object.keys(parents).length === 0) {
+            delete project[spec.parents];
+          } else {
+            project[spec.parents] = parents;
+          }
+        }
         return { ok: true, error: "" };
       },
 
-      /** Moves a folder of that kind one place up (-1) or down (1) inside its
-       *  list, swapping it with its neighbour: the order of the folder list is
-       *  the order on screen and in the project file, so nothing else changes. */
+      /** Moves a folder of that kind one place up (-1) or down (1) among its
+       *  siblings, taking its child folders with it. In a flat list this is the
+       *  old swap with the neighbour. */
       moveFolder(project, name, step, kind) {
         const spec = Model.groupOf(kind);
         const folders = Model.foldersOf(project, kind);
-        const from = folders.indexOf(name);
-        if (from < 0) {
+        if (!folders.includes(name)) {
           return { ok: false, error: I18n.t("folders.unknown", { name: name }) };
         }
-        const to = from + (step < 0 ? -1 : 1);
-        if (to < 0 || to >= folders.length) {
+        const siblings = Model.siblingFoldersOf(project, name, kind);
+        const at = siblings.indexOf(name);
+        const target = siblings[at + (step < 0 ? -1 : 1)];
+        if (!target) {
           return { ok: false, error: "" };
         }
-        const moved = folders.slice();
-        moved[from] = folders[to];
-        moved[to] = folders[from];
-        project[spec.folders] = moved;
+        const block = [name].concat(Model.childFoldersOf(project, name, kind));
+        const without = folders.filter((candidate) => !block.includes(candidate));
+        const targetBlock = [target].concat(Model.childFoldersOf(project, target, kind));
+        let index = without.indexOf(target);
+        if (step > 0) {
+          index += targetBlock.length;
+        }
+        without.splice(index, 0, ...block);
+        project[spec.folders] = Model.normalizeFolderOrder(without, Model.folderParentsOf(project, kind));
         return { ok: true, error: "" };
       },
 
@@ -4967,64 +5320,88 @@
         return result.ok ? { ok: true, query: result.item } : result;
       },
 
-      /** Duplicates a folder of queries with all its queries: the new folder
-       *  goes right after the original and the copies keep their order and
-       *  take free names. */
+      /** Duplicates a folder of a kind of list with all its items. A root
+       *  folder takes its child folders and their items with it; a subfolder
+       *  stays under the same parent. The copies go right after the original
+       *  block and take free names. */
       duplicateFolder(project, name, kind) {
         const spec = Model.groupOf(kind);
         const folders = Model.foldersOf(project, kind);
         if (!folders.includes(name)) {
           return { ok: false, error: I18n.t("folders.unknown", { name: name }) };
         }
-        if (kind === "objects") {
-          const copyName = Model.freeName(new Set(folders), name);
-          const position = folders.indexOf(name) + 1;
-          project.folders = folders.slice(0, position).concat([copyName], folders.slice(position));
-          let queries = 0;
-          let scripts = 0;
-          const duplicate = (items, count, objectKind) => {
-            const taken = new Set(items.map((item) => item.name));
-            const copies = [];
-            items.forEach((item) => {
-              copies.push(item);
-              if (item.folder !== name) {
-                return;
-              }
-              const copy = Utils.cloneJson(item);
-              copy.name = Model.freeName(taken, item.name);
-              taken.add(copy.name);
-              copy.folder = copyName;
-              copies.push(copy);
-              Model.insertObjectOrderAfter(project, objectKind, item.name, copy.name);
-              count();
-            });
-            return copies;
-          };
-          project.queries = duplicate(project.queries || [], () => { queries += 1; }, "query");
-          project.scripts = duplicate(project.scripts || [], () => { scripts += 1; }, "script");
-          return { ok: true, folder: copyName, count: queries + scripts, queries: queries, scripts: scripts };
-        }
-        const copyName = Model.freeName(new Set(folders), name);
-        const position = folders.indexOf(name) + 1;
-        project[spec.folders] = folders.slice(0, position).concat([copyName], folders.slice(position));
-        const items = project[spec.items];
-        const taken = new Set(items.map((item) => item.name));
-        let count = 0;
-        const copies = [];
-        items.forEach((item) => {
-          copies.push(item);
-          if (item.folder !== name) {
-            return;
-          }
-          const copy = Utils.cloneJson(item);
-          copy.name = Model.freeName(taken, item.name);
-          taken.add(copy.name);
-          copy.folder = copyName;
-          copies.push(copy);
-          count += 1;
+        const parents = Model.folderParentsOf(project, kind);
+        const children = Model.childFoldersOf(project, name, kind);
+        const takenFolders = new Set(folders);
+        const copyName = Model.freeName(takenFolders, name);
+        takenFolders.add(copyName);
+        const mapping = new Map([[name, copyName]]);
+        const childCopies = [];
+        children.forEach((child) => {
+          const childCopy = Model.freeName(takenFolders, child);
+          takenFolders.add(childCopy);
+          mapping.set(child, childCopy);
+          childCopies.push(childCopy);
         });
-        project[spec.items] = copies;
-        return { ok: true, folder: copyName, count: count };
+        const block = [name].concat(children);
+        const at = folders.indexOf(block[block.length - 1]) + 1;
+        const newBlock = [copyName].concat(childCopies);
+        project[spec.folders] = folders.slice(0, at).concat(newBlock, folders.slice(at));
+        if (spec.parents) {
+          const parentMap = { ...parents };
+          const originalParent = parents[name];
+          if (originalParent) {
+            parentMap[copyName] = originalParent;
+          } else {
+            delete parentMap[copyName];
+          }
+          children.forEach((child, index) => {
+            parentMap[childCopies[index]] = copyName;
+          });
+          if (Object.keys(parentMap).length === 0) {
+            delete project[spec.parents];
+          } else {
+            project[spec.parents] = parentMap;
+          }
+        }
+        const copyList = (items, objectKind) => {
+          const taken = new Set(items.map((item) => item.name));
+          const copies = [];
+          let count = 0;
+          items.forEach((item) => {
+            copies.push(item);
+            if (!item.folder || !mapping.has(item.folder)) {
+              return;
+            }
+            const copy = Utils.cloneJson(item);
+            copy.name = Model.freeName(taken, item.name);
+            taken.add(copy.name);
+            copy.folder = mapping.get(item.folder);
+            copies.push(copy);
+            if (objectKind) {
+              Model.insertObjectOrderAfter(project, objectKind, item.name, copy.name);
+            }
+            count += 1;
+          });
+          return { items: copies, count: count };
+        };
+        if (kind === "objects") {
+          const queries = copyList(project.queries || [], "query");
+          const scripts = copyList(project.scripts || [], "script");
+          project.queries = queries.items;
+          project.scripts = scripts.items;
+          return {
+            ok: true,
+            folder: copyName,
+            folders: newBlock.length,
+            count: queries.count + scripts.count,
+            queries: queries.count,
+            scripts: scripts.count,
+          };
+        }
+        const copied = copyList(project[spec.items] || []);
+        project[spec.items] = copied.items;
+        return { ok: true, folder: copyName, folders: newBlock.length, count: copied.count };
       },
 
       /** Duplicates a folder of queries with all its queries. */
@@ -5989,9 +6366,25 @@
     }
 
     const Persistence = {
-      /** Identifier and version of the project file format. */
+      /** Identifier and version of the project file format. A project without
+       *  nested folders keeps using version 1; version 2 is written as soon as
+       *  `folderParents` appears. */
       FORMAT: "datilandia",
       VERSION: 1,
+      NESTED_VERSION: 2,
+
+      /** Is that file version one this program can read? */
+      isSupportedVersion(version) {
+        return version === Persistence.VERSION || version === Persistence.NESTED_VERSION;
+      },
+
+      /** Version to write for a file content: 2 when it carries nested folders,
+       *  the flat 1 otherwise. */
+      versionFor(content) {
+        return content && content.folderParents && Object.keys(content.folderParents).length > 0
+          ? Persistence.NESTED_VERSION
+          : Persistence.VERSION;
+      },
 
       /** Serialises the project to a readable JSON text. It fills in the type of
        *  the fields that have none; the types already chosen are respected. */
@@ -6023,7 +6416,17 @@
             }
           });
         });
-        const folders = Model.foldersOf(project, "queries").filter((name) => name);
+        const folders = Model.normalizeFolderOrder(
+          Model.foldersOf(project, "queries").filter((name) => name),
+          Model.folderParentsOf(project, "queries"),
+        );
+        const folderParents = Model.normalizeFolderParents(folders, Model.folderParentsOf(project, "queries"));
+        const orderedParents = {};
+        folders.forEach((folder) => {
+          if (folderParents[folder]) {
+            orderedParents[folder] = folderParents[folder];
+          }
+        });
         const tableFolders = Model.foldersOf(project, "tables").filter((name) => name);
         const scriptFolders = Model.foldersOf(project, "scripts").filter((name) => name);
         const content = {
@@ -6033,6 +6436,9 @@
         };
         if (folders.length > 0) {
           content.folders = folders;
+        }
+        if (Object.keys(orderedParents).length > 0) {
+          content.folderParents = orderedParents;
         }
         // The open or folded state of the folders of the queries and scripts is
         // not written: the file only carries the folders, and opening it shows
@@ -6080,6 +6486,7 @@
           content.objectOrder = objectOrder.slice();
         }
         content.settings = project.settings || Utils.cloneJson(DEFAULT_SETTINGS);
+        content.version = Persistence.versionFor(content);
         return content;
       },
 
@@ -6149,8 +6556,11 @@
         if (root.format !== Persistence.FORMAT) {
           errors.push(I18n.t("persistence.notProject", { format: Persistence.FORMAT }));
         }
-        if (root.version !== Persistence.VERSION) {
-          errors.push(I18n.t("persistence.unsupportedVersion", { version: JSON.stringify(root.version), supported: Persistence.VERSION }));
+        if (!Persistence.isSupportedVersion(root.version)) {
+          errors.push(I18n.t("persistence.unsupportedVersion", {
+            version: JSON.stringify(root.version),
+            supported: `${Persistence.VERSION} ${I18n.t("misc.and")} ${Persistence.NESTED_VERSION}`,
+          }));
         }
 
         const tables = [];
@@ -6172,6 +6582,7 @@
           seen.add(table.name);
         });
         const folders = Persistence.parseFolders(root.folders, "folders", errors);
+        const folderParents = Persistence.parseFolderParents(root.folderParents, folders, "folderParents", errors);
         const foldedFolders = Persistence.parseFoldedFolders(root.foldedFolders, folders, "foldedFolders", errors);
         const tableFolders = Persistence.parseFolders(root.tableFolders, "tableFolders", errors);
         const foldedTableFolders = Persistence.parseFoldedFolders(root.foldedTableFolders, tableFolders, "foldedTableFolders", errors);
@@ -6242,12 +6653,16 @@
           }
         });
         const name = typeof root.name === "string" && root.name.trim() !== "" ? root.name : I18n.t("misc.untitled");
+        const orderedFolders = Model.normalizeFolderOrder(folders, folderParents);
         const project = { name, tables, queries, settings };
         if (scripts.length > 0) {
           project.scripts = scripts;
         }
-        if (folders.length > 0) {
-          project.folders = folders;
+        if (orderedFolders.length > 0) {
+          project.folders = orderedFolders;
+        }
+        if (Object.keys(folderParents).length > 0) {
+          project.folderParents = folderParents;
         }
         if (foldedFolders.length > 0) {
           project.foldedFolders = foldedFolders;
@@ -6524,6 +6939,50 @@
           folders.push(clean);
         });
         return folders;
+      },
+
+      /** Validates the parent map of the folders of queries and scripts:
+       *  { child: parent }. Both names must exist, no folder is its own parent
+       *  and a parent cannot be a child itself (that would be a third level). */
+      parseFolderParents(raw, folders, key, errors) {
+        if (raw === undefined) {
+          return {};
+        }
+        if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+          errors.push(I18n.t("persistence.folderParentsNotObject", { label: key }));
+          return {};
+        }
+        const parents = {};
+        Object.keys(raw).forEach((rawChild) => {
+          const label = `${key}.${rawChild}`;
+          const rawParent = raw[rawChild];
+          if (typeof rawParent !== "string" || rawParent.trim() === "" || rawChild.trim() === "") {
+            errors.push(I18n.t("persistence.folderParentInvalid", { label: label, name: rawChild }));
+            return;
+          }
+          const child = rawChild.trim();
+          const parent = rawParent.trim();
+          if (!folders.includes(child)) {
+            errors.push(I18n.t("persistence.folderParentUnknownChild", { label: label, name: child }));
+            return;
+          }
+          if (!folders.includes(parent)) {
+            errors.push(I18n.t("persistence.folderParentUnknownParent", { label: label, name: parent }));
+            return;
+          }
+          if (child === parent) {
+            errors.push(I18n.t("persistence.folderParentSelf", { label: label, name: child }));
+            return;
+          }
+          parents[child] = parent;
+        });
+        Object.keys(parents).forEach((child) => {
+          if (Object.hasOwn(parents, parents[child])) {
+            errors.push(I18n.t("persistence.folderParentTooDeep", { label: `${key}.${child}`, name: child }));
+            delete parents[child];
+          }
+        });
+        return parents;
       },
 
       /** Validates the list of folded folders of the file. Names that are not
@@ -15974,33 +16433,33 @@ markilandia.
 
     const allEntries = objectsInOrder(state.project);
     const entries = allEntries.filter((entry) => matches(entry.item));
-    if (entries.length > 0) {
-      total += entries.length;
-      parts.push(`<section class="data-group"><h3>${escapeHtml(t('data.queriesAndScripts'))} <span>${entries.length} / ${allEntries.length}</span></h3>`);
+    if (allEntries.length > 0) {
       const folders = Array.isArray(state.project.folders) ? state.project.folders.slice() : [];
-      const totalByFolder = new Map(folders.map((name) => [name, 0]));
+      const tree = Model.foldersInDisplayOrder(state.project, 'objects');
+      const allByFolder = new Map(folders.map((name) => [name, []]));
+      const visibleByFolder = new Map(folders.map((name) => [name, []]));
       let totalUnfiled = 0;
       allEntries.forEach((entry) => {
         const folder = entry.item.folder && String(entry.item.folder).trim();
         if (folder) {
-          if (!totalByFolder.has(folder)) {
-            totalByFolder.set(folder, 0);
+          if (!allByFolder.has(folder)) {
+            allByFolder.set(folder, []);
+            visibleByFolder.set(folder, []);
+            folders.push(folder);
           }
-          totalByFolder.set(folder, totalByFolder.get(folder) + 1);
+          allByFolder.get(folder).push(entry);
         } else {
           totalUnfiled += 1;
         }
       });
-      const byFolder = new Map(folders.map((name) => [name, []]));
       const unfiled = [];
       entries.forEach((entry) => {
         const folder = entry.item.folder && String(entry.item.folder).trim();
         if (folder) {
-          if (!byFolder.has(folder)) {
-            byFolder.set(folder, []);
-            folders.push(folder);
+          if (!visibleByFolder.has(folder)) {
+            visibleByFolder.set(folder, []);
           }
-          byFolder.get(folder).push(entry);
+          visibleByFolder.get(folder).push(entry);
         } else {
           unfiled.push(entry);
         }
@@ -16008,30 +16467,70 @@ markilandia.
       const itemsHtml = (list) => list
         .map((entry) => dataItemHtml(entry.item, entry.kind, entry.kind === 'query' ? 'Q' : 'S'))
         .join('');
-      if (folders.length === 0) {
-        parts.push(`<ul class="data-list">${itemsHtml(entries)}</ul>`);
-      } else {
-        folders.forEach((name) => {
-          const list = byFolder.get(name) || [];
-          if (filter && list.length === 0) {
-            return;
+      const pathOf = (name) => Model.folderPath(state.project, name, 'objects');
+      const stateOf = (node, ancestorMatches) => {
+        const all = allByFolder.get(node.name) || [];
+        const visible = visibleByFolder.get(node.name) || [];
+        const path = pathOf(node.name);
+        const pathMatches = filter !== '' && path.toLowerCase().includes(filter);
+        const forced = ancestorMatches || pathMatches;
+        const directAll = forced ? all : visible;
+        const children = tree
+          .filter((candidate) => candidate.parent === node.name)
+          .map((candidate) => stateOf(candidate, forced));
+        const totalCount = all.length
+          + children.reduce((sum, child) => sum + child.totalCount, 0);
+        const visibleCount = directAll.length
+          + children.reduce((sum, child) => sum + child.visibleCount, 0);
+        const anyVisible = filter === '' || forced || directAll.length > 0
+          || children.some((child) => child.anyVisible);
+        return {
+          node, path, directAll, children, totalCount, visibleCount, anyVisible,
+        };
+      };
+      const roots = tree
+        .filter((node) => !node.parent)
+        .map((node) => stateOf(node, false));
+      const visibleFolders = roots.filter((state) => state.anyVisible);
+      const visibleTotal = visibleFolders.reduce((sum, state) => sum + state.visibleCount, 0)
+        + unfiled.length;
+      if (visibleTotal > 0) {
+        total += visibleTotal;
+        parts.push(`<section class="data-group"><h3>${escapeHtml(t('data.queriesAndScripts'))} <span>${visibleTotal} / ${allEntries.length}</span></h3>`);
+        const renderFolder = (state) => {
+          const countText = filter
+            ? `${state.visibleCount} / ${state.totalCount}`
+            : String(state.totalCount);
+          const label = state.node.depth === 0 ? state.node.name : state.path;
+          const html = [];
+          html.push(`<details class="data-folder data-depth-${state.node.depth}" open>`);
+          html.push(`<summary><span class="folder-name">${escapeHtml(label)}</span><span class="folder-count">${countText}</span></summary>`);
+          html.push(`<ul class="data-list">${itemsHtml(state.directAll)}</ul>`);
+          const children = state.children.filter((child) => child.anyVisible);
+          if (children.length > 0) {
+            html.push('<div class="data-subfolders">');
+            children.forEach((child) => html.push(renderFolder(child)));
+            html.push('</div>');
           }
-          const folderTotal = totalByFolder.get(name) || 0;
-          const countText = filter ? `${list.length} / ${folderTotal}` : String(list.length);
-          parts.push('<details class="data-folder" open>');
-          parts.push(`<summary><span class="folder-name">${escapeHtml(name)}</span><span class="folder-count">${countText}</span></summary>`);
-          parts.push(`<ul class="data-list">${itemsHtml(list)}</ul>`);
-          parts.push('</details>');
-        });
-        if (unfiled.length > 0) {
-          const countText = filter ? `${unfiled.length} / ${totalUnfiled}` : String(unfiled.length);
-          parts.push('<details class="data-folder" open>');
-          parts.push(`<summary><span class="folder-name">${escapeHtml(t('data.noFolder'))}</span><span class="folder-count">${countText}</span></summary>`);
-          parts.push(`<ul class="data-list">${itemsHtml(unfiled)}</ul>`);
-          parts.push('</details>');
+          html.push('</details>');
+          return html.join('');
+        };
+        if (folders.length === 0) {
+          parts.push(`<ul class="data-list">${itemsHtml(entries)}</ul>`);
+        } else {
+          visibleFolders.forEach((state) => {
+            parts.push(renderFolder(state));
+          });
+          if (unfiled.length > 0) {
+            const countText = filter ? `${unfiled.length} / ${totalUnfiled}` : String(unfiled.length);
+            parts.push('<details class="data-folder" open>');
+            parts.push(`<summary><span class="folder-name">${escapeHtml(t('data.noFolder'))}</span><span class="folder-count">${countText}</span></summary>`);
+            parts.push(`<ul class="data-list">${itemsHtml(unfiled)}</ul>`);
+            parts.push('</details>');
+          }
         }
+        parts.push('</section>');
       }
-      parts.push('</section>');
     }
 
     if (total === 0) {
@@ -17025,6 +17524,81 @@ markilandia.
     bindEvents();
   };
 
+  /* Small self-test battery for the nested folder support. It is run by hand
+     from the console (markilandia.selfTest()) and does not need any window. */
+  const selfTest = () => {
+    const results = [];
+    const assert = (condition, message) => {
+      if (!condition) {
+        throw new Error(message);
+      }
+    };
+    const check = (name, body) => {
+      try {
+        body();
+        results.push({ name: name, ok: true, detail: '' });
+      } catch (error) {
+        results.push({ name: name, ok: false, detail: String((error && error.message) || error) });
+      }
+    };
+    const nested = {
+      format: 'datilandia',
+      version: 2,
+      name: 'nested',
+      folders: ['Ventas', '2026', 'Compras'],
+      folderParents: { '2026': 'Ventas' },
+      tables: [],
+      queries: [
+        { name: 'q1', description: '', sql: 'SELECT 1 AS one', folder: 'Ventas' },
+        { name: 'q2', description: '', sql: 'SELECT 1 AS one', folder: '2026' },
+        { name: 'q3', description: '', sql: 'SELECT 1 AS one', folder: 'Compras' },
+      ],
+      scripts: [],
+      settings: {},
+    };
+    const before = { project: state.project, file: state.projectFile, search: el.dataSearch.value };
+    check('When_NestedProject_Expect_Parsed', () => {
+      const result = ENGINE.Persistence.parseProject(JSON.stringify(nested));
+      assert(result.ok, 'the nested project parses: ' + JSON.stringify(result.errors || []));
+      assert(result.project.folderParents && result.project.folderParents['2026'] === 'Ventas', 'the parent map is kept');
+      assert(ENGINE.Model.folderPath(result.project, '2026', 'objects') === 'Ventas / 2026', 'the path is rebuilt');
+    });
+    check('When_FlatProject_Expect_StillRead', () => {
+      const flat = { ...nested, version: 1, folderParents: undefined };
+      delete flat.folderParents;
+      const result = ENGINE.Persistence.parseProject(JSON.stringify(flat));
+      assert(result.ok, 'a flat version 1 project still loads: ' + JSON.stringify(result.errors || []));
+    });
+    check('When_InvalidParent_Expect_Rejected', () => {
+      const broken = { ...nested, folders: ['A', 'B'], folderParents: { 'B': 'Z' } };
+      assert(!ENGINE.Persistence.parseProject(JSON.stringify(broken)).ok, 'an unknown parent is rejected');
+    });
+    check('When_NestedProject_Expect_TwoLevelPanel', () => {
+      const result = loadProjectText(JSON.stringify(nested), 'nested.json');
+      assert(result.ok, 'the project loads');
+      renderDataGroups();
+      assert(document.querySelectorAll('.data-folder').length === 3, 'two roots and their child are painted');
+      assert(document.querySelector('.data-folder.data-depth-1') !== null, 'the child has its depth class');
+      assert(document.querySelector('[data-insert-name="q2"]') !== null, 'the nested query is in the panel');
+    });
+    check('When_SearchChildPath_Expect_ParentKept', () => {
+      loadProjectText(JSON.stringify(nested), 'nested.json');
+      el.dataSearch.value = '2026';
+      renderDataGroups();
+      assert(document.querySelector('[data-insert-name="q2"]') !== null, 'the matching child is shown');
+      assert(document.querySelector('[data-insert-name="q1"]') === null, 'its parent is shown without the items that do not match');
+      assert(document.querySelector('[data-insert-name="q3"]') === null, 'and the unrelated root is left out');
+      assert(document.querySelectorAll('.data-folder').length === 2, 'the parent and the child are painted');
+    });
+    state.project = before.project;
+    state.projectFile = before.file;
+    el.dataSearch.value = before.search;
+    renderDataPanel();
+    renderStatus();
+    const failed = results.filter((item) => !item.ok);
+    return { total: results.length, passed: results.length - failed.length, failed: failed.length, results };
+  };
+
   /* Public API for automation and tests. */
   window.markilandia = {
     get state() {
@@ -17045,6 +17619,7 @@ markilandia.
       renderPreview();
     },
     render: renderPreview,
+    selfTest,
     resolveEmbed,
     exportAs,
   };

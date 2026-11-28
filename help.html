@@ -217,7 +217,7 @@ ORDER BY alumnos DESC;</pre>
 <li><b>Borrar avisa</b>: antes de eliminar una tabla o un campo te dice cuántas consultas lo usan y cuáles, y después te recuerda las que se han quedado citando un nombre que ya no existe.</li>
 <li>El tipo se <b>infiere al importar</b>, se puede <b>cambiar a mano</b> y se guarda en el proyecto. <code>null</code> no es un tipo: es información que falta. <code>number</code> admite decimales.</li>
 <li>Páginas de filas con el total y salto a la primera o a la última.</li>
-<li><b>Carpetas de tablas</b>: las tablas se agrupan en carpetas igual, cada lista con las suyas: <b>añadir carpeta</b> añade una, <b>arrastra</b> una tabla hasta una carpeta para meterla dentro (o hasta «Sin carpeta» para sacarla), su cabecera la sube y la baja con sus flechas <b>▲</b> y <b>▼</b>, la renombra, la borra y la pliega y el botón que hay a su lado pliega o despliega <b>todas las carpetas de tablas</b> de una vez. En el editor de la tabla el campo <b>Carpeta</b> es un desplegable con las carpetas de las tablas (y «Sin carpeta» para sacarla); el botón <b>añadir carpeta</b> del panel crea una nueva. Con carpetas de tablas el grupo «Todas las tablas» deja su sitio y el fichero las guarda en <code>tableFolders</code>, más cuáles están plegadas en <code>foldedTableFolders</code>. Las carpetas <b>nunca</b> cambian el SQL: dos tablas no pueden llamarse igual ni estando en carpetas distintas, y una consulta lee una tabla igual esté donde esté.</li>
+<li><b>Carpetas de tablas</b>: las tablas se agrupan en carpetas igual, cada lista con las suyas: <b>añadir carpeta</b> añade una, <b>arrastra</b> una tabla hasta una carpeta para meterla dentro (o hasta «Sin carpeta» para sacarla), su cabecera la sube y la baja con sus flechas <b>▲</b> y <b>▼</b>, la renombra, la borra y la pliega y el botón que hay a su lado pliega o despliega <b>todas las carpetas de tablas</b> de una vez. En el editor de la tabla el campo <b>Carpeta</b> es un desplegable con las carpetas de las tablas (y «Sin carpeta» para sacarla); el botón <b>añadir carpeta</b> del panel crea una nueva. Con carpetas de tablas el grupo «Todas las tablas» deja su sitio y el fichero las guarda en <code>tableFolders</code>, más cuáles están plegadas en <code>foldedTableFolders</code>. Las carpetas de tablas son de <b>un solo nivel</b>; el segundo nivel es solo para consultas y scripts. Las carpetas <b>nunca</b> cambian el SQL: dos tablas no pueden llamarse igual ni estando en carpetas distintas, y una consulta lee una tabla igual esté donde esté.</li>
 <li>Pulsa el título <b>Tablas</b> o <b>Consultas</b> de la barra lateral para ver a la derecha la lista completa con sus <b>propiedades</b>: descripción, filas, campo ID y campos con su tipo; en las consultas, su assert y el resultado de las pruebas. Cada fila del resumen abre ese elemento.</li>
 <li>En el resumen <b>Tablas del proyecto</b>, <b>Ver estructura JSON…</b> abre una ventana con la estructura de todas las tablas, la misma que muestra <b>Estructura JSON…</b> en cada tabla (sin las filas); dentro de esa ventana, <b>Descargar estructura JSON</b> guarda el JSON en un fichero.</li>
 <li>El enlace <b>Relaciones entre tablas y consultas</b> abre la <b>matriz</b> de relaciones del proyecto: quién apunta a quién y qué consultas citan cada pareja de tablas. El detalle está en el apartado <b>Relaciones</b>.</li>
@@ -279,7 +279,7 @@ ORDER BY alumnos DESC;</pre>
 <li><b>Exportar JSON…</b> descarga el resultado completo como <b>array de objetos</b> (uno por fila, con las columnas como claves), con sangría de dos espacios: van <b>todas las filas</b>, no solo la página que ves. Hay que <b>ejecutar</b> la consulta antes.</li>
 <li>Cada consulta puede llevar su <b>resultado asertado</b> para el <b>modo test</b>: al abrir el proyecto se ejecuta y se compara con él (apartado «Modo test»). El botón <b>Convertir en test</b> del editor guarda el resultado que tienes en pantalla como ese resultado esperado.</li>
 <li><b>Crear tabla…</b> crea una <b>tabla nueva</b> con las columnas y filas del resultado que tienes en pantalla y te pide su nombre; el botón se habilita cuando la consulta tiene un resultado con filas. La consulta no cambia; si el resultado repite nombres de columna, se les añade un sufijo numérico.</li>
-<li><b>Carpetas</b>: crea una con el botón <b>añadir carpeta</b> de la cabecera del panel, <b>arrastra</b> una consulta hasta una carpeta para meterla dentro (o hasta «Sin carpeta» para sacarla) y renómbrala, duplícala con el botón de <b>copiar</b> de su cabecera (copia la carpeta con todas sus consultas) o bórrala desde ahí (las flechas de subir y bajar de su cabecera suben o bajan la carpeta en la lista); cada consulta de la lista lleva además sus acciones a la derecha: las flechas de subir y bajar la suben o la bajan <b>dentro de su carpeta</b> (se apagan en los extremos), el <b>icono de copiar</b> la duplica, la <b>muestra de color</b> pinta su fila con un color pastel (solo en la barra lateral; el fichero lo guarda en <code>color</code>) y el <b>icono de la papelera</b> la borra pidiendo confirmación; <b>pliega</b> o <b>despliega</b> sus consultas con la flecha de la cabecera (pulsar la cabecera hace lo mismo) o todas de una vez con el botón de <b>plegar</b> del panel. Borrar una carpeta <b>no borra sus consultas</b>: se quedan sin carpeta. En el editor, el campo <b>Carpeta</b> hace lo mismo eligiendo una de la lista desplegable (el botón <b>añadir carpeta</b> crea una nueva). El resumen de consultas lleva una columna con la carpeta de cada una y el fichero las guarda en <code>folders</code>; el estado de plegado no se guarda. Al <b>abrir un proyecto</b> todos los grupos empiezan <b>plegados</b>, también el de «Sin carpeta» cuando tiene elementos.</li>
+<li><b>Carpetas y subcarpetas</b>: el botón <b>añadir carpeta</b> de la cabecera del panel crea una carpeta raíz; el botón <b>+</b> de la cabecera de una carpeta raíz crea una <b>subcarpeta</b> (solo se admiten dos niveles). <b>Arrastra</b> una consulta o un script hasta una carpeta para meterlo dentro, o hasta «Sin carpeta» para sacarlo; también puedes <b>arrastrar una carpeta</b> sobre otra, o usar el botón <b>mover</b> y elegir el destino (incluido «Nivel superior» para promover una subcarpeta). Las flechas <b>▲</b> y <b>▼</b> de la cabecera mueven la carpeta entre sus hermanas, con sus subcarpetas. Renombrar, duplicar y borrar siguen en la cabecera: duplicar copia el subárbol con sus consultas y scripts, y borrar una carpeta <b>no borra nada</b>: sus consultas y scripts se quedan sin carpeta y sus subcarpetas pasan al nivel superior. El nombre de una carpeta es único en todo el árbol. En el editor, el campo <b>Carpeta</b> es un desplegable con las rutas («Ventas / 2026») y las consultas y scripts se pliegan con la flecha de la cabecera o todos de una vez con el botón de <b>plegar</b> del panel. El fichero guarda las carpetas en <code>folders</code> y el anidamiento en <code>folderParents</code>.</li>
 </ul>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Volver arriba</a></div></section>
 <section class="help-bloque" id="es-scripts">
@@ -296,7 +296,7 @@ ORDER BY alumnos DESC;</pre>
 <li>Si renombras una tabla, una consulta o un script, se actualizan las consultas y los scripts que lo usan. Al borrarlo se avisa de los dependientes que quedarán rotos.</li>
 <li>Los botones <b>Orígenes de datos</b> y <b>Es origen de...</b> muestran, agrupados, las tablas, consultas y scripts que usa o que lo leen. La marca <b>vista</b> indica que otro objeto lo usa como fuente.</li>
 <li>La entrada <b>Dependencias</b>, al final de la barra lateral, abre un árbol para explorar lo que lee un objeto y lo que lo lee, con selector de objeto y ambos sentidos.</li>
-<li><b>Carpetas y color</b>: consultas y scripts comparten las mismas carpetas (crear, arrastrar, plegar, renombrar, duplicar y borrar) y se pueden mezclar y reordenar libremente dentro y fuera de ellas; el orden mixto se guarda en <code>objectOrder</code>. La muestra de color pinta la fila; los ficheros de prueba agrupan ambos tipos por afinidad y usan un color para cada grupo.</li>
+<li><b>Carpetas y color</b>: consultas y scripts comparten las mismas carpetas, con dos niveles (crear, arrastrar, mover, plegar, renombrar, duplicar y borrar) y se pueden mezclar y reordenar libremente dentro y fuera de ellas; el orden mixto se guarda en <code>objectOrder</code>. La muestra de color pinta la fila; los ficheros de prueba agrupan ambos tipos por afinidad y usan un color para cada grupo.</li>
 <li><b>Convertir en test</b> guarda el resultado del script como <code>assert</code>; <b>Quitar test</b> lo elimina. Los scripts con test aparecen en <b>Pruebas</b> como un caso más del proyecto.</li>
 <li><b>Crear tabla…</b>, <b>Exportar CSV…</b> y <b>Exportar JSON…</b> trabajan sobre el resultado del script, igual que en las consultas.</li>
 <li><b>Insertar tabla, consulta o campo…</b> (o <b>Ctrl+Space</b> en el editor) escribe <code>tables["…"]</code>, <code>queries["…"]()</code>, <code>scripts["…"]()</code> o <code>["campo"]</code> en el cursor.</li>
@@ -427,7 +427,7 @@ return summary.map((row, index) =&gt; {
 <p>Al guardar se crea un fichero cuyo nombre sale del proyecto y del tipo: <code>mi_proyecto_tablas.json</code> o <code>mi_proyecto_consultas.json</code>.</p>
 <p><b>Cargar</b> no sustituye el proyecto entero: <b>mezcla</b> el contenido del fichero con el proyecto abierto. Las tablas (o las consultas y scripts) que ya existan <b>con el mismo nombre se machacan</b>: se sustituyen por las del fichero. Las demás se añaden al final y lo que no esté en el fichero se conserva. Antes de cargar, datilandia avisa y enumera los nombres que va a sustituir; si cancelas, no cambia nada. Los cambios quedan pendientes de guardar en el proyecto.</p>
 <p>Al sustituir una tabla se reemplazan también sus campos y filas: si la definición nueva no tiene algún campo, las claves ajenas o las consultas que lo usaban dejarán de cuadrar (lo verás en <b>Relaciones</b> y <b>Dependencias</b>).</p>
-<p>El fichero de tablas tiene esta forma; el de consultas y scripts es igual, con <code>"kind": "objects"</code>, <code>"folders"</code>, <code>"queries"</code>, <code>"scripts"</code> y <code>"objectOrder"</code>:</p>
+<p>El fichero de tablas tiene esta forma; el de consultas y scripts es igual, con <code>"kind": "objects"</code>, <code>"folders"</code>, <code>"folderParents"</code> (si hay subcarpetas), <code>"queries"</code>, <code>"scripts"</code> y <code>"objectOrder"</code>:</p>
 <pre class="sql-ejemplo mono">{
   "format": "datilandia",
   "version": 1,
@@ -436,7 +436,7 @@ return summary.map((row, index) =&gt; {
   "tableFolders": ["Personas"],
   "tables": [ … ]
 }</pre>
-<p>También se puede cargar un <b>proyecto completo</b> con estos botones: se toma solo la parte del botón pulsado. Las claves <code>format</code> y <code>version</code> se validan igual que al abrir un proyecto; si el fichero no es del tipo pedido, el aviso lo dice y no se toca nada.</p>
+<p>También se puede cargar un <b>proyecto completo</b> con estos botones: se toma solo la parte del botón pulsado. Las claves <code>format</code> y <code>version</code> se validan igual que al abrir un proyecto (versiones 1 y 2); si el fichero no es del tipo pedido, el aviso lo dice y no se toca nada.</p>
 <div class="help-callout"><b>Barra del proyecto:</b> la línea bajo la cabecera muestra el <b>nombre completo del proyecto</b>, la <b>ruta completa y nombre del fichero</b> cargado y si está <b>Guardado</b>, <b>Sin guardar</b> o con <b>Cambios pendientes</b>, además de si está en <b>modo test</b>. Por seguridad, el navegador solo entrega el <b>nombre</b> del fichero, no su carpeta; cuando la ruta completa está disponible (por ejemplo, en un entorno de escritorio), se muestra entera. En el resto de casos se muestra el nombre completo del fichero.</div>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Volver arriba</a></div></section>
 <section class="help-bloque" id="es-project-format">
@@ -444,9 +444,10 @@ return summary.map((row, index) =&gt; {
 <p>El proyecto es un fichero JSON legible. La aplicación lo escribe y lo lee; no hace falta editarlo a mano, pero conocer su forma ayuda a entender qué se guarda y a preparar datos o proyectos por lotes.</p>
 <pre class="sql-ejemplo mono">{
   "format": "datilandia",
-  "version": 1,
+  "version": 2,
   "name": "Mi proyecto",
-  "folders": ["Ventas", "2026"],
+  "folders": ["Ventas", "2026", "Compras"],
+  "folderParents": { "2026": "Ventas" },
   "tableFolders": ["Estructura", "Personas"],
   "tables": [ … ],
   "queries": [ … ],
@@ -456,11 +457,13 @@ return summary.map((row, index) =&gt; {
 }</pre>
 <dl class="help-list">
 <dt>format / version</dt>
-<dd>Marcan el tipo y la versión del fichero. Se validan al abrirlo.</dd>
+<dd>Marcan el tipo y la versión del fichero. Se admiten la versión 1 (sin anidamiento) y la 2 (con <code>folderParents</code>); se validan al abrirlo.</dd>
 <dt>name</dt>
 <dd>Nombre del proyecto. También decide el nombre del fichero al guardarlo.</dd>
 <dt>folders</dt>
-<dd>Carpetas de consultas y scripts, en orden. Ambos tipos comparten la misma lista.</dd>
+<dd>Carpetas de consultas y scripts, en orden de visualización (primero cada raíz y después sus subcarpetas). Ambos tipos comparten la misma lista.</dd>
+<dt>folderParents</dt>
+<dd>Opcional. Objeto que dice de qué carpeta raíz cuelga cada subcarpeta: <code>{ "2026": "Ventas" }</code>. Solo se admiten dos niveles y los nombres deben existir en <code>folders</code>. Los proyectos sin anidamiento siguen en versión 1; los que lo usan se guardan en versión 2.</dd>
 <dt>tableFolders</dt>
 <dd>Carpetas de tablas, en orden. Las carpetas nunca cambian el SQL.</dd>
 <dt>tables</dt>
@@ -510,7 +513,7 @@ return summary.map((row, index) =&gt; {
 <tr><td><code>tests-sql-health.json</code></td><td>Inglés</td><td>20 tablas, 246 consultas y 35 scripts</td></tr>
 </tbody>
 </table>
-<p>Las versiones en español y en inglés son equivalentes: los mismos casos con los nombres traducidos. <b>Educación</b> usa las carpetas de tablas <b>Estructura</b>, <b>Personas</b>, <b>Académico</b> y <b>Matrículas</b>; <b>salud</b>, <b>Centro</b>, <b>Catálogos</b>, <b>Personas</b>, <b>Asistencial</b> y <b>Facturación</b>. Consultas y scripts se agrupan en las carpetas <b>A · Básicas y agregados</b>, <b>B · Uniones (join)</b>, <b>C · Consultas relacionadas</b>, <b>D · Integridad</b>, <b>E · Vistas</b>, <b>F · Subconsultas</b>, <b>G · Uniones</b>, <b>H · Scripts como tablas</b> e <b>I · Parámetros</b>, que reúne los ejemplos de parametrización de consultas y scripts con <code>{{ … }}</code>, incluidas varias consultas y scripts con dos parámetros cada uno. Hay además <b>J · PIVOT</b>, <b>K · CASE e IF</b> y <b>L · Funciones en SELECT y PIVOT</b>.</p>
+<p>Las versiones en español y en inglés son equivalentes: los mismos casos con los nombres traducidos. <b>Educación</b> usa las carpetas de tablas <b>Estructura</b>, <b>Personas</b>, <b>Académico</b> y <b>Matrículas</b>; <b>salud</b>, <b>Centro</b>, <b>Catálogos</b>, <b>Personas</b>, <b>Asistencial</b> y <b>Facturación</b>. Consultas y scripts se agrupan en dos niveles: las carpetas raíz <b>A · Básicas y agregados</b>, <b>B · Uniones (join)</b>, <b>H · Scripts como tablas</b> e <b>I · Parámetros</b>; la raíz <b>Consultas y análisis</b>, con las subcarpetas <b>C · Consultas relacionadas</b>, <b>F · Subconsultas</b>, <b>G · Uniones</b>, <b>J · PIVOT</b>, <b>K · CASE e IF</b> y <b>L · Funciones en SELECT y PIVOT</b>; y la raíz <b>Integridad y vistas</b>, con <b>D · Integridad</b> y <b>E · Vistas</b>. <b>I · Parámetros</b> reúne los ejemplos de parametrización con <code>{{ … }}</code>, incluidas varias consultas y scripts con dos parámetros cada uno.</p>
 <p>Al abrirlos se ejecuta la batería automáticamente: el informe debe salir todo correcto. Si quieres modificar uno, usa <b>Guardar proyecto como</b> para no sobrescribir el original. El botón <b>Pruebas</b> vuelve a lanzar la batería cuando quieras.</p>
 <div class="help-callout"><b>Para practicar:</b> abre un fichero, elige una consulta de la carpeta A, cámbiala y usa <b>Convertir en test</b> para guardar tu propio resultado esperado.</div>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Volver arriba</a></div>
@@ -1392,6 +1395,7 @@ hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
 <dt>Clave ajena</dt><dd>Campo que apunta al campo ID de otra tabla (o de la misma). Sirve para expresar relaciones y para generar consultas de cruce.</dd>
 <dt>Consulta</dt><dd>Una sentencia SQL guardada con nombre. Devuelve una tabla de resultado y es de solo lectura.</dd>
 <dt>Vista</dt><dd>Una consulta que otra consulta lee como si fuera una tabla. Se materializa antes de leerla.</dd>
+<dt>Carpeta</dt><dd>Agrupación de consultas y scripts, con hasta dos niveles (carpeta y subcarpeta). Las carpetas de tablas son de un solo nivel.</dd>
 <dt>Script</dt><dd>Código JavaScript guardado con nombre. Lee tablas, consultas y otros scripts y devuelve filas.</dd>
 <dt>Dependencia</dt><dd>Relación entre objetos: una consulta o un script que lee una tabla, otra consulta u otro script.</dd>
 <dt>Assert</dt><dd>Resultado esperado de una consulta o script. Puede fijar <code>columns</code>, <code>rows</code>, <code>rowCount</code> y <code>ignoreOrder</code>.</dd>
@@ -1409,7 +1413,7 @@ hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
 <li><b>Define el campo ID</b> de cada tabla y marca las <b>claves ajenas</b>: así las relaciones, el árbol de dependencias y las consultas de integridad funcionan mejor.</li>
 <li><b>Evita <code>SELECT *</code></b> en consultas que vayas a guardar: si cambia la tabla, el resultado cambia sin avisar. Selecciona solo las columnas que necesitas.</li>
 <li><b>Usa alias <code>AS</code></b> para las columnas calculadas y para las tablas en los joins. Evitas nombres repetidos y consultas ambiguas.</li>
-<li><b>Organiza con carpetas y colores</b>: las consultas y los scripts comparten carpetas y orden; las tablas tienen las suyas.</li>
+<li><b>Organiza con carpetas y colores</b>: las consultas y los scripts comparten carpetas de hasta dos niveles y orden; las tablas tienen las suyas, de un solo nivel.</li>
 <li><b>Convierte en test</b> las consultas importantes. El proyecto se valida solo al abrirlo y detectas pronto cualquier cambio no deseado.</li>
 <li><b>Guarda una copia</b> antes de renombrar o borrar mucho. Renombrar reescribe dependientes; borrar avisa, pero no reescribe.</li>
 <li><b>Revisa el salpicadero</b>: tablas vacías, objetos sin uso, claves huérfanas y cobertura de pruebas son buenas señales de mantenimiento.</li>
@@ -1529,7 +1533,7 @@ ORDER BY students DESC;</pre>
 <li><b>Deleting warns you</b>: before removing a table or a field it tells you how many queries use it and which ones, and afterwards it reminds you of the ones left citing a name that no longer exists.</li>
 <li>The type is <b>inferred on import</b>, it can be <b>changed by hand</b> and it is saved in the project. <code>null</code> is not a type: it is missing information. <code>number</code> accepts decimals.</li>
 <li>Row pages with the total and a jump to the first or the last one.</li>
-<li><b>Table folders</b>: the tables are grouped in folders the same way, each one in its own list: <b>add folder</b> adds one, <b>drag</b> a table onto a folder to put it inside (or onto «No folder» to take it out), its header moves it up or down with its <b>▲</b> and <b>▼</b> arrows, renames it, deletes it and folds it and the button beside it folds or unfolds <b>every folder of the tables</b> at once. In the table editor the field <b>Folder</b> is a drop-down with the folders of the tables (and «No folder» to take the table out); the <b>add folder</b> button of the panel creates a new one. With folders of tables the «All tables» group steps aside and the file keeps them in <code>tableFolders</code>, plus which ones are folded in <code>foldedTableFolders</code>. Folders <b>never</b> change the SQL: two tables cannot share a name even if they are in different folders, and a query reads a table the same wherever it is.</li>
+<li><b>Table folders</b>: the tables are grouped in folders the same way, each one in its own list: <b>add folder</b> adds one, <b>drag</b> a table onto a folder to put it inside (or onto «No folder» to take it out), its header moves it up or down with its <b>▲</b> and <b>▼</b> arrows, renames it, deletes it and folds it and the button beside it folds or unfolds <b>every folder of the tables</b> at once. In the table editor the field <b>Folder</b> is a drop-down with the folders of the tables (and «No folder» to take the table out); the <b>add folder</b> button of the panel creates a new one. With folders of tables the «All tables» group steps aside and the file keeps them in <code>tableFolders</code>, plus which ones are folded in <code>foldedTableFolders</code>. Table folders have a <b>single level</b>; the second level is only for queries and scripts. Folders <b>never</b> change the SQL: two tables cannot share a name even if they are in different folders, and a query reads a table the same wherever it is.</li>
 <li>Press the <b>Tables</b> or <b>Queries</b> title in the sidebar to see the full list with its <b>properties</b> on the right: description, rows, ID field and fields with their type; in the queries, their assert and the test result. Every row of the summary opens that item.</li>
 <li>In the <b>Project tables</b> summary, <b>View structure JSON…</b> opens a window with the structure of every table, the same one shown by <b>Structure JSON…</b> for each table (without the rows); inside that window, <b>Download structure JSON</b> saves the JSON to a file.</li>
 <li>The link <b>Relations between tables and queries</b> opens the project's relation <b>matrix</b>: who points to whom and which queries cite each pair of tables. The detail is in the <b>Relations</b> section.</li>
@@ -1591,7 +1595,7 @@ ORDER BY students DESC;</pre>
 <li><b>Export JSON…</b> downloads the whole result as an <b>array of objects</b> (one per row, with the columns as keys), indented with two spaces: <b>every row</b> goes in, not only the page on screen. The query has to be <b>run</b> first.</li>
 <li>Every query can carry its <b>asserted result</b> for <b>test mode</b>: when the project is opened it is run and compared with it (section «Test mode»). The editor's <b>Turn into a test</b> button saves the result you have on screen as that expected result.</li>
 <li><b>Create table…</b> creates a <b>new table</b> with the columns and rows of the result on screen and asks for its name; the button is enabled when the query has a result with rows. The query does not change; if the result repeats column names, a numeric suffix is added.</li>
-<li><b>Folders</b>: create one with the <b>add folder</b> button of the panel header, <b>drag</b> a query onto a folder to put it inside (or onto «No folder» to take it out) and rename it, duplicate it with the <b>copy</b> button of its header (it copies the folder with all its queries) or delete it from there (the up and down arrows of its header move it up or down in the list); every query of the list also carries its own actions on the right: the up and down arrows move it up or down <b>inside its folder</b> (they are greyed out at the ends), the <b>copy icon</b> duplicates it, the <b>colour swatch</b> paints its row with a pastel colour (only in the sidebar; the file keeps it in <code>color</code>) and the <b>bin icon</b> deletes it after a confirmation; <b>fold</b> or <b>unfold</b> its queries with the arrow of the header (clicking the header does the same) or every folder at once with the <b>fold</b> button of the panel. Deleting a folder <b>does not delete its queries</b>: they are left without a folder. In the editor, the <b>Folder</b> field does the same by choosing one from the drop-down (the <b>add folder</b> button creates a new one). The query summary carries a column with the folder of each one and the file keeps them in <code>folders</code>; the folded state is not saved. When a project is <b>opened</b> every group starts <b>folded</b>, including the «No folder» one when it has items.</li>
+<li><b>Folders and subfolders</b>: the <b>add folder</b> button of the panel header creates a root folder; the <b>+</b> button of a root folder header creates a <b>subfolder</b> (only two levels are allowed). <b>Drag</b> a query or a script onto a folder to put it inside, or onto «No folder» to take it out; you can also <b>drag a folder</b> onto another one, or use the <b>move</b> button and choose the destination (including «Top level» to promote a subfolder). The <b>▲</b> and <b>▼</b> arrows of the header move the folder among its siblings, with its subfolders. Renaming, duplicating and deleting stay in the header: duplicating copies the subtree with its queries and scripts, and deleting a folder <b>deletes nothing</b>: its queries and scripts are left without a folder and its subfolders move to the top level. A folder name is unique across the whole tree. In the editor, the <b>Folder</b> field is a drop-down with the paths («Sales / 2026») and the list folds with the arrow of the header or all at once with the <b>fold</b> button of the panel. The file keeps the folders in <code>folders</code> and the nesting in <code>folderParents</code>.</li>
 </ul>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Back to top</a></div></section>
 <section class="help-bloque" id="en-scripts">
@@ -1608,7 +1612,7 @@ ORDER BY students DESC;</pre>
 <li>If you rename a table, a query or a script, the queries and scripts that use it are updated. When deleting it, the dependents that will stop working are named.</li>
 <li>The <b>Data sources</b> and <b>Is source of...</b> buttons show, grouped, the tables, queries and scripts it reads or that read it. The <b>view</b> mark means another object uses it as a source.</li>
 <li>The <b>Dependencies</b> entry at the end of the sidebar opens a tree to explore what an object reads and what reads it, with an object selector and both directions.</li>
-<li><b>Folders and colour</b>: queries and scripts share the same folders (create, drag, fold, rename, duplicate and delete) and can be mixed and reordered freely inside and outside them; the mixed order is kept in <code>objectOrder</code>. The colour swatch paints the row; the test files group both kinds by affinity and use one colour per group.</li>
+<li><b>Folders and colour</b>: queries and scripts share the same folders, with two levels (create, drag, move, fold, rename, duplicate and delete) and can be mixed and reordered freely inside and outside them; the mixed order is kept in <code>objectOrder</code>. The colour swatch paints the row; the test files group both kinds by affinity and use one colour per group.</li>
 <li><b>Turn into test</b> stores the script result as its <code>assert</code>; <b>Remove test</b> removes it. Scripts with a test appear in <b>Tests</b> as one more case of the project.</li>
 <li><b>Create table…</b>, <b>Export CSV…</b> and <b>Export JSON…</b> work on the script result, just like in the queries.</li>
 <li><b>Insert table, query or field…</b> (or <b>Ctrl+Space</b> in the editor) writes <code>tables["…"]</code>, <code>queries["…"]()</code>, <code>scripts["…"]()</code> or <code>["field"]</code> at the cursor.</li>
@@ -1739,7 +1743,7 @@ return summary.map((row, index) =&gt; {
 <p>When saving, a file is created whose name comes from the project and the kind: <code>my_project_tables.json</code> or <code>my_project_queries.json</code>.</p>
 <p><b>Load</b> does not replace the whole project: it <b>merges</b> the content of the file into the open project. Tables (or queries and scripts) that already exist <b>with the same name are overwritten</b> by the ones in the file. The rest are appended and whatever is not in the file is kept. Before loading, datilandia warns you and lists the names it is going to replace; if you cancel, nothing changes. The changes are then pending save in the project.</p>
 <p>Replacing a table also replaces its fields and rows: if the new definition lacks a field, the foreign keys or queries that used it will no longer add up (you will see it in <b>Relations</b> and <b>Dependencies</b>).</p>
-<p>The tables file looks like this; the queries and scripts one is the same, with <code>"kind": "objects"</code>, <code>"folders"</code>, <code>"queries"</code>, <code>"scripts"</code> and <code>"objectOrder"</code>:</p>
+<p>The tables file looks like this; the queries and scripts one is the same, with <code>"kind": "objects"</code>, <code>"folders"</code>, <code>"folderParents"</code> (when there are subfolders), <code>"queries"</code>, <code>"scripts"</code> and <code>"objectOrder"</code>:</p>
 <pre class="sql-ejemplo mono">{
   "format": "datilandia",
   "version": 1,
@@ -1748,7 +1752,7 @@ return summary.map((row, index) =&gt; {
   "tableFolders": ["People"],
   "tables": [ … ]
 }</pre>
-<p>A <b>whole project</b> can be loaded with these buttons too: only the part of the button pressed is taken. <code>format</code> and <code>version</code> are validated as when a project is opened; if the file is not of the requested kind, the message says so and nothing is touched.</p>
+<p>A <b>whole project</b> can be loaded with these buttons too: only the part of the button pressed is taken. <code>format</code> and <code>version</code> are validated as when a project is opened (versions 1 and 2); if the file is not of the requested kind, the message says so and nothing is touched.</p>
 <div class="help-callout"><b>Project bar:</b> the line under the header shows the <b>whole project name</b>, the <b>whole path and name of the loaded file</b> and whether it is <b>Saved</b>, <b>Not saved</b> or has <b>Unsaved changes</b>, as well as whether it is in <b>test mode</b>. For security, the browser only gives the <b>file name</b>, not its folder; when the whole path is available (for example, in a desktop environment), it is shown in full. Otherwise the whole file name is shown.</div>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Back to top</a></div></section>
 <section class="help-bloque" id="en-project-format">
@@ -1756,9 +1760,10 @@ return summary.map((row, index) =&gt; {
 <p>A project is a readable JSON file. The application writes and reads it; you do not need to edit it by hand, but knowing its shape helps you understand what is stored and prepare data or projects in bulk.</p>
 <pre class="sql-ejemplo mono">{
   "format": "datilandia",
-  "version": 1,
+  "version": 2,
   "name": "My project",
-  "folders": ["Sales", "2026"],
+  "folders": ["Sales", "2026", "Purchases"],
+  "folderParents": { "2026": "Sales" },
   "tableFolders": ["Structure", "People"],
   "tables": [ … ],
   "queries": [ … ],
@@ -1768,11 +1773,13 @@ return summary.map((row, index) =&gt; {
 }</pre>
 <dl class="help-list">
 <dt>format / version</dt>
-<dd>They mark the type and version of the file. They are validated when it is opened.</dd>
+<dd>They mark the type and version of the file. Versions 1 (no nesting) and 2 (with <code>folderParents</code>) are accepted; they are validated when it is opened.</dd>
 <dt>name</dt>
 <dd>Project name. It also decides the file name when saving.</dd>
 <dt>folders</dt>
-<dd>Folders of queries and scripts, in order. Both kinds share the same list.</dd>
+<dd>Folders of queries and scripts, in display order (each root first and then its subfolders). Both kinds share the same list.</dd>
+<dt>folderParents</dt>
+<dd>Optional. An object that says which root folder each subfolder hangs from: <code>{ "2026": "Sales" }</code>. Only two levels are allowed and both names must exist in <code>folders</code>. Projects without nesting stay in version 1; those that use it are saved in version 2.</dd>
 <dt>tableFolders</dt>
 <dd>Folders of tables, in order. Folders never change the SQL.</dd>
 <dt>tables</dt>
@@ -1822,7 +1829,7 @@ return summary.map((row, index) =&gt; {
 <tr><td><code>tests-sql-health.json</code></td><td>English</td><td>20 tables, 246 queries and 35 scripts</td></tr>
 </tbody>
 </table>
-<p>The Spanish and English versions are equivalent: the same cases with translated names. <b>Education</b> uses the table folders <b>Structure</b>, <b>People</b>, <b>Academic</b> and <b>Enrollments</b>; <b>health</b> uses <b>Hospital</b>, <b>Catalogues</b>, <b>People</b>, <b>Care</b> and <b>Billing</b>. Queries and scripts are grouped in the folders <b>A · Basics and aggregation</b>, <b>B · Joins</b>, <b>C · Related queries</b>, <b>D · Integrity</b>, <b>E · Views</b>, <b>F · Subqueries</b>, <b>G · Unions</b>, <b>H · Scripts as tables</b> and <b>I · Parameters</b>, which gathers the examples of parameterised queries and scripts with <code>{{ … }}</code>, including several queries and scripts with two parameters each. There are also <b>J · PIVOT</b>, <b>K · CASE and IF</b> and <b>L · Functions in SELECT and PIVOT</b>.</p>
+<p>The Spanish and English versions are equivalent: the same cases with translated names. <b>Education</b> uses the table folders <b>Structure</b>, <b>People</b>, <b>Academic</b> and <b>Enrollments</b>; <b>health</b> uses <b>Hospital</b>, <b>Catalogues</b>, <b>People</b>, <b>Care</b> and <b>Billing</b>. Queries and scripts are grouped in two levels: the root folders <b>A · Basics and aggregation</b>, <b>B · Joins</b>, <b>H · Scripts as tables</b> and <b>I · Parameters</b>; the root <b>Queries and analysis</b>, with the subfolders <b>C · Related queries</b>, <b>F · Subqueries</b>, <b>G · Unions</b>, <b>J · PIVOT</b>, <b>K · CASE and IF</b> and <b>L · Functions in SELECT and PIVOT</b>; and the root <b>Integrity and views</b>, with <b>D · Integrity</b> and <b>E · Views</b>. <b>I · Parameters</b> gathers the parameterised examples with <code>{{ … }}</code>, including several queries and scripts with two parameters each.</p>
 <p>Opening them runs the battery automatically: the report should be all correct. If you want to change one, use <b>Save project as</b> so you do not overwrite the original. The <b>Tests</b> button runs the battery again whenever you want.</p>
 <div class="help-callout"><b>To practise:</b> open a file, choose a query from folder A, change it and use <b>Turn into test</b> to store your own expected result.</div>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Back to top</a></div>
@@ -2704,6 +2711,7 @@ hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
 <dt>Foreign key</dt><dd>A field pointing to the ID field of another table (or the same one). It expresses relationships and generates cross queries.</dd>
 <dt>Query</dt><dd>A named, saved SQL statement. It returns a result table and is read-only.</dd>
 <dt>View</dt><dd>A query that another query reads as if it were a table. It is materialised before being read.</dd>
+<dt>Folder</dt><dd>A group of queries and scripts, with up to two levels (folder and subfolder). Table folders have a single level.</dd>
 <dt>Script</dt><dd>Named JavaScript code. It reads tables, queries and other scripts and returns rows.</dd>
 <dt>Dependency</dt><dd>A relationship between objects: a query or script that reads a table, another query or another script.</dd>
 <dt>Assert</dt><dd>Expected result of a query or script. It can set <code>columns</code>, <code>rows</code>, <code>rowCount</code> and <code>ignoreOrder</code>.</dd>
@@ -2721,7 +2729,7 @@ hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
 <li><b>Define the ID field</b> of every table and mark the <b>foreign keys</b>: relationships, the dependency tree and integrity queries all work better.</li>
 <li><b>Avoid <code>SELECT *</code></b> in queries you are going to save: if the table changes, the result changes without warning. Select only the columns you need.</li>
 <li><b>Use <code>AS</code> aliases</b> for calculated columns and for tables in joins. You avoid repeated names and ambiguous queries.</li>
-<li><b>Organise with folders and colours</b>: queries and scripts share folders and order; tables have their own.</li>
+<li><b>Organise with folders and colours</b>: queries and scripts share folders of up to two levels and order; tables have their own, with a single level.</li>
 <li><b>Turn important queries into tests.</b> The project validates itself when opened and you catch unwanted changes early.</li>
 <li><b>Keep a backup</b> before renaming or deleting a lot. Renaming rewrites dependents; deleting warns, but does not rewrite.</li>
 <li><b>Check the dashboard</b>: empty tables, unused objects, orphan keys and test coverage are good maintenance signals.</li>
