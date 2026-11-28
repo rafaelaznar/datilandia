@@ -4383,6 +4383,8 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         "sqlParser.ofJoin": "of the JOIN",
         "sqlParser.tableAlias": "the table alias",
         "sqlParser.tableName": "the table name {context}",
+        "sqlParser.valuesColumnAlias": "the column alias of the VALUES",
+        "sqlParser.valuesRowWidth": "All VALUES rows must have the same number of columns (the first has {expected}; this one has {found}).",
         "sqlPlanner.filterHaving": "HAVING filter",
         "sqlPlanner.filterWhere": "WHERE filter",
         "sqlPlanner.filterWhereAfterJoin": "WHERE filter (after JOIN)",
@@ -4390,11 +4392,13 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         "sqlPlanner.groupByKeys": "Grouping by {count} key(s)",
         "sqlPlanner.limit": "Limit {limit}{suffix}",
         "sqlPlanner.limitSkip": ", skip {offset}",
+        "sqlPlanner.oneRow": "Single row (no FROM)",
         "sqlPlanner.projection": "Projection of {count} column(s)",
         "sqlPlanner.scan": "Scan “{alias}”",
         "sqlPlanner.scanQuery": "Scan “{alias}” (query “{queryName}”)",
         "sqlPlanner.scanScript": "Scan “{alias}” (script “{scriptName}”)",
         "sqlPlanner.scanSubquery": "Scan “{alias}” (subquery of the FROM)",
+        "sqlPlanner.scanValues": "Scan “{alias}” (VALUES, {rows} row(s))",
         "sqlPlanner.sortKeys": "Sort by {count} key(s)",
         "sqlPlanner.subqueryColumn": "(subquery)",
         "sqlPlanner.union": "UNION of both results",
@@ -4402,6 +4406,8 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         "sqlRename.andMore": "{visibles} and {remaining} more",
         "sqlValidator.aggregateInGroupBy": "The aggregate function “{functionName}” cannot be used in GROUP BY.",
         "sqlValidator.aggregateInGroupByHint": "Group by columns and use the aggregate in the column list or in HAVING.",
+        "sqlValidator.aggregateInValues": "The aggregate function “{functionName}” cannot be used in VALUES.",
+        "sqlValidator.aggregateInValuesHint": "Aggregates work over the rows of a table; a VALUES list only builds rows.",
         "sqlValidator.aggregateNested": "Aggregate functions cannot be nested ({functionName} inside another).",
         "sqlValidator.aggregateNestedHint": "Use a single aggregate function per expression.",
         "sqlValidator.aggregateNotAllowed": "The aggregate function “{functionName}” cannot be used in {clause}.",
@@ -4422,6 +4428,8 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         "sqlValidator.columnNeedsGroupByHint": "Add “{columnName}” to GROUP BY or wrap it in an aggregate function (for example, MIN({columnName})).",
         "sqlValidator.columnNotInAnyTable": "Column “{columnName}” does not exist in any of the tables in the query. Available columns: {available}.",
         "sqlValidator.columnNotInTable": "Column “{columnName}” does not exist in table “{tableName}”. Available columns: {available}.",
+        "sqlValidator.columnWithoutFrom": "Column “{columnName}” cannot be used: this SELECT has no FROM.",
+        "sqlValidator.columnWithoutFromHint": "Without a FROM there are no columns: write numbers, text or functions (for example: SELECT 1 + 1), or add a FROM to read a table.",
         "sqlValidator.didYouMeanLeading": " Did you mean “{suggestion}”?",
         "sqlValidator.distinctOutsideAggregate": "DISTINCT can only be used inside an aggregate function.",
         "sqlValidator.distinctOutsideAggregateHint": "Example: COUNT(DISTINCT column).",
@@ -4432,6 +4440,8 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         "sqlValidator.orderByPositionOutOfRange": "ORDER BY {position} does not match any column: the result has {columnCount} column(s).",
         "sqlValidator.queriesAsTablesHint": " Any query or script in the project can also be used as a table: just write its name in the FROM.",
         "sqlValidator.sourceNotFound": "Table or alias “{alias}” does not exist in the query. Available sources: {sources}.",
+        "sqlValidator.starWithoutFrom": "The asterisk (*) needs a FROM: without a table there are no columns to expand.",
+        "sqlValidator.starWithoutFromHint": "Write the expressions you want (for example: SELECT 1) or add a FROM.",
         "sqlValidator.subqueryOneColumn": "The subquery used here must return a single column.",
         "sqlValidator.subqueryOneColumnHint": "Write one expression in the SELECT of the subquery, or pick one of its columns.",
         "sqlValidator.tableNotFoundNoTables": "Table “{tableName}” does not exist in the project, which has no tables yet.",
@@ -4442,6 +4452,10 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         "sqlValidator.unionOrderByHint": "Use the name of an output column (with AS) or its position: ORDER BY 2.",
         "sqlValidator.unsupportedExpression": "Unsupported expression: “{type}”.",
         "sqlValidator.usageHint": "Usage: {doc}.",
+        "sqlValidator.valuesAliasCount": "The VALUES has {columns} column(s), but {aliases} name(s) were given.",
+        "sqlValidator.valuesAliasCountHint": "Write one name per column, for example: AS t (a, b).",
+        "sqlValidator.valuesColumnDuplicated": "The name “{columnName}” is repeated in the column names of the VALUES.",
+        "sqlValidator.valuesColumnDuplicatedHint": "Give each column of the VALUES a different name.",
         "sqlValidator.wrongArgCount": "Function “{functionName}” expects {expected}, but received {received}.",
         "sqlValidator.caseTypes": "The result branches of {expression} must share a common type; found: {types}.",
         "sqlValidator.caseTypesHint": "Use the same type in every THEN/ELSE branch; NULL fits any type. Example: CASE WHEN … THEN 'text' ELSE 'other text' END.",
@@ -5662,6 +5676,8 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         "sqlParser.ofJoin": "del JOIN",
         "sqlParser.tableAlias": "el alias de la tabla",
         "sqlParser.tableName": "el nombre de la tabla {context}",
+        "sqlParser.valuesColumnAlias": "el alias de la columna del VALUES",
+        "sqlParser.valuesRowWidth": "Todas las filas del VALUES deben tener el mismo número de columnas (la primera tiene {expected}; esta, {found}).",
         "sqlPlanner.filterHaving": "Filtro HAVING",
         "sqlPlanner.filterWhere": "Filtro WHERE",
         "sqlPlanner.filterWhereAfterJoin": "Filtro WHERE (tras JOIN)",
@@ -5669,11 +5685,13 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         "sqlPlanner.groupByKeys": "Agrupación por {count} clave(s)",
         "sqlPlanner.limit": "Límite {limit}{suffix}",
         "sqlPlanner.limitSkip": ", salto {offset}",
+        "sqlPlanner.oneRow": "Fila única (sin FROM)",
         "sqlPlanner.projection": "Proyección de {count} columna(s)",
         "sqlPlanner.scan": "Escaneo «{alias}»",
         "sqlPlanner.scanQuery": "Escaneo «{alias}» (consulta «{queryName}»)",
         "sqlPlanner.scanScript": "Escaneo «{alias}» (script «{scriptName}»)",
         "sqlPlanner.scanSubquery": "Escaneo «{alias}» (subconsulta del FROM)",
+        "sqlPlanner.scanValues": "Escaneo «{alias}» (VALUES, {rows} fila(s))",
         "sqlPlanner.sortKeys": "Orden por {count} clave(s)",
         "sqlPlanner.subqueryColumn": "(subconsulta)",
         "sqlPlanner.union": "UNION de ambos resultados",
@@ -5681,6 +5699,8 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         "sqlRename.andMore": "{visibles} y {remaining} más",
         "sqlValidator.aggregateInGroupBy": "La función de agregado «{functionName}» no se puede usar en GROUP BY.",
         "sqlValidator.aggregateInGroupByHint": "Agrupa por columnas y usa el agregado en la lista de columnas o en HAVING.",
+        "sqlValidator.aggregateInValues": "La función de agregado «{functionName}» no se puede usar en VALUES.",
+        "sqlValidator.aggregateInValuesHint": "Los agregados trabajan sobre las filas de una tabla; un VALUES solo construye filas.",
         "sqlValidator.aggregateNested": "No se pueden anidar funciones de agregado ({functionName} dentro de otra).",
         "sqlValidator.aggregateNestedHint": "Usa una sola función de agregado por expresión.",
         "sqlValidator.aggregateNotAllowed": "La función de agregado «{functionName}» no se puede usar en {clause}.",
@@ -5701,6 +5721,8 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         "sqlValidator.columnNeedsGroupByHint": "Añade «{columnName}» a GROUP BY o envuélvela en una función de agregado (por ejemplo, MIN({columnName})).",
         "sqlValidator.columnNotInAnyTable": "La columna «{columnName}» no existe en ninguna de las tablas de la consulta. Columnas disponibles: {available}.",
         "sqlValidator.columnNotInTable": "La columna «{columnName}» no existe en la tabla «{tableName}». Columnas disponibles: {available}.",
+        "sqlValidator.columnWithoutFrom": "La columna «{columnName}» no se puede usar: este SELECT no tiene FROM.",
+        "sqlValidator.columnWithoutFromHint": "Sin FROM no hay columnas: escribe números, textos o funciones (por ejemplo: SELECT 1 + 1), o añade un FROM para leer una tabla.",
         "sqlValidator.didYouMeanLeading": " ¿Quisiste decir «{suggestion}»?",
         "sqlValidator.distinctOutsideAggregate": "DISTINCT solo se puede usar dentro de una función de agregado.",
         "sqlValidator.distinctOutsideAggregateHint": "Ejemplo: COUNT(DISTINCT columna).",
@@ -5711,6 +5733,8 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         "sqlValidator.orderByPositionOutOfRange": "ORDER BY {position} no corresponde a ninguna columna: el resultado tiene {columnCount} columna(s).",
         "sqlValidator.queriesAsTablesHint": " Cualquier consulta o script del proyecto también se puede usar como tabla: basta con escribir su nombre en el FROM.",
         "sqlValidator.sourceNotFound": "La tabla o alias «{alias}» no existe en la consulta. Fuentes disponibles: {sources}.",
+        "sqlValidator.starWithoutFrom": "El asterisco (*) necesita un FROM: sin tabla no hay columnas que expandir.",
+        "sqlValidator.starWithoutFromHint": "Escribe las expresiones que quieras (por ejemplo: SELECT 1) o añade un FROM.",
         "sqlValidator.subqueryOneColumn": "La subconsulta usada aquí debe devolver una sola columna.",
         "sqlValidator.subqueryOneColumnHint": "Escribe una única expresión en el SELECT de la subconsulta, o elige una de sus columnas.",
         "sqlValidator.tableNotFoundNoTables": "La tabla «{tableName}» no existe en el proyecto, que todavía no tiene tablas.",
@@ -5721,6 +5745,10 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         "sqlValidator.unionOrderByHint": "Usa el nombre de una columna de salida (con AS) o su posición: ORDER BY 2.",
         "sqlValidator.unsupportedExpression": "Expresión no soportada: «{type}».",
         "sqlValidator.usageHint": "Uso: {doc}.",
+        "sqlValidator.valuesAliasCount": "El VALUES tiene {columns} columna(s), pero se dieron {aliases} nombre(s).",
+        "sqlValidator.valuesAliasCountHint": "Escribe un nombre por columna, por ejemplo: AS t (a, b).",
+        "sqlValidator.valuesColumnDuplicated": "El nombre «{columnName}» está repetido en las columnas del VALUES.",
+        "sqlValidator.valuesColumnDuplicatedHint": "Da un nombre distinto a cada columna del VALUES.",
         "sqlValidator.wrongArgCount": "La función «{functionName}» espera {expected}, y recibió {received}.",
         "sqlValidator.caseTypes": "Las ramas de resultado de {expression} deben compartir un tipo común; se encontraron: {types}.",
         "sqlValidator.caseTypesHint": "Usa el mismo tipo en todas las ramas THEN/ELSE; NULL encaja con cualquiera. Ejemplo: CASE WHEN … THEN 'texto' ELSE 'otro texto' END.",
@@ -10978,6 +11006,115 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
        *  too: the SELECT that follows brings its own FROM. */
       SOURCE_END_KEYWORDS: ["ON", "WHERE", "GROUP", "HAVING", "ORDER", "LIMIT", "OFFSET", "UNION"],
 
+      /** Token indexes of a VALUES source that the analysis of the FROM must
+       *  ignore: the word VALUES, its rows and the optional column alias list.
+       *  They are data, not tables or source aliases. A PIVOT also writes
+       *  VALUES, but what follows is a measure, not a parenthesised row, so it
+       *  is left alone. */
+      valuesTokenIndexes(tokens) {
+        const ignored = new Set();
+        const columns = new Set();
+        const aliases = new Set();
+        tokens.forEach((token, index) => {
+          if (token.type !== "identifier" || String(token.value).toUpperCase() !== "VALUES") {
+            return;
+          }
+          let cursor = index + 1;
+          const skipParentheses = () => {
+            if (!(tokens[cursor] && tokens[cursor].type === "punct" && tokens[cursor].value === "(")) {
+              return false;
+            }
+            let depth = 0;
+            for (; cursor < tokens.length; cursor += 1) {
+              const current = tokens[cursor];
+              if (current.type === "eof") {
+                return false;
+              }
+              ignored.add(cursor);
+              if (current.type === "punct" && current.value === "(") {
+                depth += 1;
+              } else if (current.type === "punct" && current.value === ")") {
+                depth -= 1;
+                if (depth === 0) {
+                  cursor += 1;
+                  return true;
+                }
+              }
+            }
+            return false;
+          };
+          const firstRowStart = cursor;
+          if (!skipParentheses()) {
+            return;
+          }
+          // Whole number of columns of the first row: what a bare comma at
+          // depth 1 separates. It gives the default names column1, column2…
+          let depth = 0;
+          let width = 1;
+          for (let position = firstRowStart; position < cursor; position += 1) {
+            const current = tokens[position];
+            if (current.type === "punct" && current.value === "(") {
+              depth += 1;
+            } else if (current.type === "punct" && current.value === ")") {
+              depth -= 1;
+            } else if (current.type === "punct" && current.value === "," && depth === 1) {
+              width += 1;
+            }
+          }
+          while (tokens[cursor] && tokens[cursor].type === "punct" && tokens[cursor].value === ",") {
+            const comma = cursor;
+            cursor += 1;
+            if (!skipParentheses()) {
+              cursor = comma;
+              break;
+            }
+            ignored.add(comma);
+          }
+          // A derived values source closes its parenthesis and may declare an
+          // alias with its own list of column names: `(VALUES …) AS t (a, b)`.
+          let after = cursor;
+          let declared = false;
+          if (tokens[after] && tokens[after].type === "punct" && tokens[after].value === ")") {
+            after += 1;
+            if (tokens[after] && tokens[after].type === "keyword" && tokens[after].value === "AS") {
+              after += 1;
+              if (tokens[after] && tokens[after].type === "identifier") {
+                aliases.add(String(tokens[after].value).toLowerCase());
+                after += 1;
+                if (tokens[after] && tokens[after].type === "punct" && tokens[after].value === "(") {
+                  declared = true;
+                  let aliasDepth = 0;
+                  for (; after < tokens.length; after += 1) {
+                    const current = tokens[after];
+                    if (current.type === "eof") {
+                      break;
+                    }
+                    ignored.add(after);
+                    if (current.type === "punct" && current.value === "(") {
+                      aliasDepth += 1;
+                    } else if (current.type === "punct" && current.value === ")") {
+                      aliasDepth -= 1;
+                      if (aliasDepth === 0) {
+                        break;
+                      }
+                    } else if (current.type === "identifier" && aliasDepth === 1) {
+                      columns.add(String(current.value).toLowerCase());
+                    }
+                  }
+                }
+              }
+            }
+          }
+          if (!declared) {
+            for (let position = 1; position <= width; position += 1) {
+              columns.add(`column${position}`);
+            }
+          }
+          ignored.add(index);
+        });
+        return { ignored, columns, aliases };
+      },
+
       /** Parses the SQL and works out what each identifier is: table name
        *  positions, identifiers of the FROM/JOIN block, declared aliases (of
        *  table and of output) and keys of the ORDER BY. Everything comes from
@@ -10988,14 +11125,23 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         const aliasFuente = new Set();
         const aliasOutput = new Set();
         const enOrden = new Set();
+        const values = SqlRename.valuesTokenIndexes(tokens);
+        const ignored = values.ignored;
         let enTables = false;
         let esperandoTable = false;
         let esperandoAlias = false;
         let enOrderBy = false;
         tokens.forEach((token, index) => {
+          if (ignored.has(index)) {
+            return;
+          }
           // In a PIVOT query the table block ends at VALUES: the identifiers
-          // that follow are dimensions and measures, not table aliases.
-          if (token.type === "identifier" && String(token.value).toUpperCase() === "VALUES") {
+          // that follow are dimensions and measures, not table aliases. A
+          // table that happens to be called «values» —or an alias declared
+          // with AS values— is a normal source.
+          if (token.type === "identifier" && String(token.value).toUpperCase() === "VALUES"
+            && !(enTables && esperandoTable)
+            && !(tokens[index - 1] && tokens[index - 1].type === "keyword" && tokens[index - 1].value === "AS")) {
             enTables = false;
             esperandoTable = false;
             esperandoAlias = false;
@@ -11064,6 +11210,9 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
           aliasOutput,
           alias: new Set([...aliasFuente, ...aliasOutput]),
           enOrden,
+          values: ignored,
+          valuesColumns: values.columns,
+          valuesAliases: values.aliases,
         };
       },
 
@@ -11075,8 +11224,19 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
           if (token.type !== "identifier" || token.value.toLowerCase() !== buscado) {
             return;
           }
-          if (info.enFuentes.has(index)) {
+          if (info.enFuentes.has(index) || info.values.has(index)) {
             return;
+          }
+          if (info.valuesColumns.has(buscado)) {
+            const before = tokens[index - 1];
+            if (!before || before.type !== "punct" || before.value !== ".") {
+              return;
+            }
+            const qualifier = tokens[index - 2];
+            if (qualifier && qualifier.type === "identifier"
+              && info.valuesAliases.has(String(qualifier.value).toLowerCase())) {
+              return;
+            }
           }
           const previous = tokens[index - 1];
           if (previous && previous.type === "keyword" && previous.value === "AS") {
@@ -11096,6 +11256,9 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         const refs = [];
         tokens.forEach((token, index) => {
           if (token.type !== "identifier" || token.value.toLowerCase() !== buscado) {
+            return;
+          }
+          if (info.values.has(index)) {
             return;
           }
           const next = tokens[index + 1];
@@ -11344,16 +11507,16 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         return ast;
       }
 
-      /** Parses a SELECT or the SELECTs joined by UNION [ALL], plus the
-       *  ORDER BY and LIMIT of the whole result. */
+      /** Parses a SELECT, a VALUES query or the SELECTs/VALUES joined by
+       *  UNION [ALL], plus the ORDER BY and LIMIT of the whole result. */
       parseQuery() {
-        let query = this.parseSelect();
+        let query = this.parseQueryBody();
         while (this.matchKeyword("UNION")) {
           const all = this.matchKeyword("ALL") !== null;
           if (!all) {
             this.matchKeyword("DISTINCT");
           }
-          const right = this.parseSelect();
+          const right = this.parseQueryBody();
           query = { type: "union", all, left: query, right, orderBy: [], limit: null, offset: null };
         }
         const orderBy = [];
@@ -11383,24 +11546,53 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         return query;
       }
 
+      /** A SELECT block or a VALUES list. Both are queries: they can be
+       *  united, ordered and read as subqueries. */
+      parseQueryBody() {
+        if (this.isValuesWord(this.peek())) {
+          return this.parseValuesQuery();
+        }
+        return this.parseSelect();
+      }
+
+      /** Is this token the word VALUES? It is not reserved: it only starts a
+       *  VALUES query or a derived values source, so a table or a column may
+       *  still be called «values». */
+      isValuesWord(token) {
+        return Boolean(token)
+          && (token.type === "identifier" || token.type === "keyword")
+          && String(token.value).toUpperCase() === "VALUES";
+      }
+
       /** One SELECT block: everything up to HAVING (ORDER BY and LIMIT belong
-       *  to the query that may combine several SELECTs). */
+       *  to the query that may combine several SELECTs). FROM is optional:
+       *  without it the query works over a single row with no columns. */
       parseSelect() {
         this.expectKeyword("SELECT");
         const distinct = this.matchKeyword("DISTINCT") !== null;
         const columns = this.parseSelectList();
         const from = this.parseFrom();
         const joins = [];
-        while (this.matchPunct(",")) {
-          const ref = this.parseTableRef(I18n.t("sqlParser.afterComma"));
-          joins.push({ kind: "inner", table: ref.table, alias: ref.alias, on: null });
-        }
-        while (true) {
-          const join = this.tryParseJoin();
-          if (!join) {
-            break;
+        if (from) {
+          while (this.matchPunct(",")) {
+            const ref = this.parseTableRef(I18n.t("sqlParser.afterComma"));
+            joins.push({
+              kind: "inner",
+              table: ref.table,
+              alias: ref.alias,
+              subquery: ref.subquery,
+              values: ref.values,
+              columnAliases: ref.columnAliases,
+              on: null,
+            });
           }
-          joins.push(join);
+          while (true) {
+            const join = this.tryParseJoin();
+            if (!join) {
+              break;
+            }
+            joins.push(join);
+          }
         }
         const where = this.matchKeyword("WHERE") ? this.parseExpression() : null;
         let groupBy = [];
@@ -11430,22 +11622,116 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         return columns;
       }
 
-      /** FROM table [AS alias]. Aliases require AS so a misspelled word
-       *  (for example WERE) is not taken for an alias. */
+      /** FROM table [AS alias]. Returns null when the SELECT has no FROM:
+       *  aliases require AS so a misspelled word (for example WERE) is not
+       *  taken for an alias. */
       parseFrom() {
-        this.expectKeyword("FROM");
+        if (!this.matchKeyword("FROM")) {
+          return null;
+        }
         return this.parseTableRef(I18n.t("sqlParser.afterFrom"));
       }
 
-      /** Table reference with an optional alias: «table» or «table AS alias». */
+      /** A VALUES query: `VALUES (expr, …), (expr, …)`. It is read as a
+       *  SELECT * over a source of rows, so UNION, ORDER BY, LIMIT and the
+       *  subqueries work the same as with any other query. The columns are
+       *  named column1, column2… unless the source declares aliases. */
+      parseValuesQuery() {
+        const rows = this.parseValuesRows();
+        return {
+          type: "select",
+          distinct: false,
+          columns: [{ expr: { type: "star" }, alias: null }],
+          from: { table: null, subquery: null, values: rows, alias: null, columnAliases: [] },
+          joins: [],
+          where: null,
+          groupBy: [],
+          having: null,
+          orderBy: [],
+          limit: null,
+          offset: null,
+        };
+      }
+
+      /** Rows of a VALUES list, already consumed the word VALUES. Every row
+       *  is a parenthesised list of expressions and all rows must have the
+       *  same number of columns. */
+      parseValuesRows() {
+        const start = this.peek();
+        if (!this.isValuesWord(start)) {
+          throw this.expectedError(start, "VALUES");
+        }
+        this.next();
+        const rows = [];
+        const starts = [];
+        do {
+          starts.push(this.peek());
+          this.expectPunct("(");
+          const row = [];
+          if (!(this.peek().type === "punct" && this.peek().value === ")")) {
+            do {
+              row.push(this.parseExpression());
+            } while (this.matchPunct(","));
+          }
+          if (row.length === 0) {
+            throw this.expectedError(this.peek(), I18n.t("sqlParser.expression"));
+          }
+          this.expectPunct(")");
+          rows.push(row);
+        } while (this.matchPunct(","));
+        const width = rows[0].length;
+        rows.forEach((row, index) => {
+          if (row.length !== width) {
+            const where = starts[index];
+            throw new SqlParseError(
+              I18n.t("sqlParser.valuesRowWidth", { expected: width, found: row.length }),
+              {
+                line: where.line,
+                col: where.col,
+                snippet: sqlSnippet(this.sql, where.line, where.col),
+              },
+            );
+          }
+        });
+        return rows;
+      }
+
+      /** Optional names after the alias of a values source:
+       *  `(VALUES …) AS t (a, b)`. */
+      parseColumnAliasList() {
+        if (!this.matchPunct("(")) {
+          return [];
+        }
+        const names = [];
+        do {
+          names.push(this.expectIdentifierName(I18n.t("sqlParser.valuesColumnAlias")));
+        } while (this.matchPunct(","));
+        this.expectPunct(")");
+        return names;
+      }
+
+      /** Table reference with an optional alias: «table», «table AS alias»,
+       *  «(SELECT …) AS alias» or «(VALUES …) AS alias (column, …)». */
       parseTableRef(contexto) {
         if (this.peek().type === "punct" && this.peek().value === "(") {
-          const subquery = this.parseSubquery();
+          this.next();
+          let ref;
+          if (this.isValuesWord(this.peek())) {
+            ref = { table: null, subquery: null, values: this.parseValuesRows() };
+          } else {
+            const token = this.peek();
+            if (!(token.type === "keyword" && token.value === "SELECT")) {
+              throw this.expectedError(token, "SELECT");
+            }
+            ref = { table: null, subquery: this.parseQuery() };
+          }
+          this.expectPunct(")");
           if (!this.matchKeyword("AS")) {
             throw this.expectedError(this.peek(), I18n.t("sqlParser.derivedTableAlias"));
           }
           const alias = this.expectIdentifierName(I18n.t("sqlParser.tableAlias"));
-          return { table: null, subquery, alias };
+          const columnAliases = ref.values ? this.parseColumnAliasList() : [];
+          return Object.assign(ref, { alias, columnAliases });
         }
         const table = this.expectIdentifierName(I18n.t("sqlParser.tableName", { context: contexto }));
         let alias = null;
@@ -11465,13 +11751,13 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         return null;
       }
 
-      /** «(SELECT …)» read as a subquery: returns the AST of the inner SELECT.
-       *  It is used for the derived tables of the FROM, the predicates
-       *  (IN, ANY/ALL, EXISTS) and the scalar subqueries. */
+      /** «(SELECT …)» or «(VALUES …)» read as a subquery: returns the AST of
+       *  the inner query. It is used for the predicates (IN, ANY/ALL, EXISTS)
+       *  and the scalar subqueries. */
       parseSubquery() {
         this.expectPunct("(");
         const token = this.peek();
-        if (!(token.type === "keyword" && token.value === "SELECT")) {
+        if (!(token.type === "keyword" && token.value === "SELECT") && !this.isValuesWord(token)) {
           throw this.expectedError(token, "SELECT");
         }
         const ast = this.parseQuery();
@@ -11496,7 +11782,7 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         const ref = this.parseTableRef(I18n.t("sqlParser.ofJoin"));
         this.expectKeyword("ON");
         const on = this.parseExpression();
-        return { kind, table: ref.table, alias: ref.alias, on };
+        return { kind, table: ref.table, alias: ref.alias, subquery: ref.subquery, values: ref.values, columnAliases: ref.columnAliases, on };
       }
 
       parseOrderList() {
@@ -11632,7 +11918,7 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
               continue;
             }
             this.expectPunct("(");
-            if (this.peek().type === "keyword" && this.peek().value === "SELECT") {
+            if ((this.peek().type === "keyword" && this.peek().value === "SELECT") || this.isValuesWord(this.peek())) {
               const query = this.parseQuery();
               this.expectPunct(")");
               left = { type: "in", expr: left, query, values: null, not: negated };
@@ -11730,7 +12016,7 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         }
         if (token.type === "punct" && token.value === "(") {
           this.next();
-          if (this.peek().type === "keyword" && this.peek().value === "SELECT") {
+          if ((this.peek().type === "keyword" && this.peek().value === "SELECT") || this.isValuesWord(this.peek())) {
             const ast = this.parseQuery();
             this.expectPunct(")");
             return { type: "subquery", ast };
@@ -12689,18 +12975,36 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
       },
 
       /** Resolves the sources of the FROM and the JOINs against the project: a
-       *  table or a query used as a table (SqlViews). */
+       *  table, a query used as a table (SqlViews) or a VALUES list. A SELECT
+       *  without FROM has no sources: it works over a single row. */
       resolveSources(ast, project, state) {
+        if (!ast.from) {
+          return [];
+        }
         const ejecucion = state || SqlViews.newState();
-        const refs = [{ name: ast.from.table, alias: ast.from.alias, subquery: ast.from.subquery }];
-        ast.joins.forEach((join) => refs.push({ name: join.table, alias: join.alias, subquery: join.subquery }));
+        const refs = [{
+          name: ast.from.table,
+          alias: ast.from.alias,
+          subquery: ast.from.subquery,
+          values: ast.from.values,
+          columnAliases: ast.from.columnAliases,
+        }];
+        ast.joins.forEach((join) => refs.push({
+          name: join.table,
+          alias: join.alias,
+          subquery: join.subquery,
+          values: join.values,
+          columnAliases: join.columnAliases,
+        }));
         const sources = [];
         const used = new Set();
         refs.forEach((ref) => {
           let table;
           let fromQuery = null;
           let fromScript = null;
-          if (ref.subquery) {
+          if (ref.values) {
+            table = SqlValidator.valuesTable(ref, project, ejecucion);
+          } else if (ref.subquery) {
             table = SqlViews.materializeAst(ref.subquery, project, ejecucion, ref.alias);
           } else {
             const encontrada = SqlViews.findSource(ref.name, project, ejecucion);
@@ -12726,10 +13030,75 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
             fromQuery,
             fromScript,
             fromSubquery: Boolean(ref.subquery),
+            fromValues: Boolean(ref.values),
             fields: new Map(table.fields.map((field) => [field.name.toLowerCase(), field.name])),
           });
         });
         return sources;
+      },
+
+      /** Synthetic table with the rows of a VALUES source. Every expression is
+       *  validated and evaluated once, with no columns at hand (a VALUES list
+       *  is data, not a query over other sources). The names come from the
+       *  alias list, or column1, column2… when there is none. */
+      valuesTable(ref, project, state) {
+        const width = ref.values[0].length;
+        const aliases = ref.columnAliases || [];
+        if (aliases.length > 0 && aliases.length !== width) {
+          throw new SqlValidationError(
+            I18n.t("sqlValidator.valuesAliasCount", { aliases: aliases.length, columns: width }),
+            { hint: I18n.t("sqlValidator.valuesAliasCountHint") },
+          );
+        }
+        const names = [];
+        const seen = new Set();
+        for (let index = 0; index < width; index += 1) {
+          const name = aliases[index] || `column${index + 1}`;
+          if (seen.has(name.toLowerCase())) {
+            throw new SqlValidationError(
+              I18n.t("sqlValidator.valuesColumnDuplicated", { columnName: name }),
+              { hint: I18n.t("sqlValidator.valuesColumnDuplicatedHint") },
+            );
+          }
+          seen.add(name.toLowerCase());
+          names.push(name);
+        }
+        const context = {
+          sources: [],
+          outer: [],
+          project,
+          state: state || SqlViews.newState(),
+          groupKeys: new Set(),
+          requiresGrouping: false,
+          outerRefs: new Set(),
+          outputAliases: [],
+        };
+        ref.values.forEach((row) => {
+          row.forEach((expr) => SqlValidator.walk(expr, "values", context, false));
+        });
+        ref.values.forEach((row) => {
+          row.forEach((expr) => SqlPlanner.prepareExpression(expr));
+        });
+        const rows = ref.values.map((row) => {
+          const values = row.map((expr) => SqlExecutor.evalExpr(expr, { sources: {}, aggregates: null, outer: null }));
+          const object = {};
+          names.forEach((name, index) => {
+            object[name] = values[index] === undefined ? null : values[index];
+          });
+          return object;
+        });
+        return {
+          name: ref.alias || "values",
+          description: "",
+          idField: null,
+          nextId: 0,
+          fields: names.map((name) => ({
+            name,
+            description: null,
+            type: Model.fieldTypeFromRows(rows, name),
+          })),
+          rows,
+        };
       },
 
       /** Validates the inner SELECT of a subquery node against the project and
@@ -12957,6 +13326,12 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         } else {
           const matches = context.sources.filter((candidate) => candidate.fields.has(node.name.toLowerCase()));
           if (matches.length === 0) {
+            if (context.sources.length === 0 && (!context.outer || context.outer.length === 0)) {
+              throw new SqlValidationError(
+                I18n.t("sqlValidator.columnWithoutFrom", { columnName: node.name }),
+                { hint: I18n.t("sqlValidator.columnWithoutFromHint") },
+              );
+            }
             const outerMatches = (context.outer || []).filter(
               (candidate) => candidate.fields.has(node.name.toLowerCase()),
             );
@@ -13051,6 +13426,12 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
       /** Checks the use of the asterisk as an item of the column list. */
       checkStar(expr, context) {
         if (!expr.table) {
+          if (context.sources.length === 0) {
+            throw new SqlValidationError(
+              I18n.t("sqlValidator.starWithoutFrom"),
+              { hint: I18n.t("sqlValidator.starWithoutFromHint") },
+            );
+          }
           return;
         }
         const source = context.sources.find(
@@ -13231,6 +13612,12 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
             { hint: I18n.t("sqlValidator.aggregateInGroupByHint") },
           );
         }
+        if (aggregate && contextName === "values") {
+          throw new SqlValidationError(
+            I18n.t("sqlValidator.aggregateInValues", { functionName: name }),
+            { hint: I18n.t("sqlValidator.aggregateInValuesHint") },
+          );
+        }
         if (aggregate && insideAggregate) {
           throw new SqlValidationError(
             I18n.t("sqlValidator.aggregateNested", { functionName: name }),
@@ -13344,6 +13731,9 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
       /** Label of the scan step: it warns when the source is not a project
        *  table but a query read as a table. */
       sourceLabel(source) {
+        if (source.fromValues) {
+          return I18n.t("sqlPlanner.scanValues", { alias: source.alias, rows: source.table.rows.length });
+        }
         if (source.fromQuery) {
           return I18n.t("sqlPlanner.scanQuery", { alias: source.alias, queryName: source.fromQuery });
         }
@@ -13384,16 +13774,21 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
           return SqlPlanner.buildUnion(ast);
         }
         SqlPlanner.prepareSubqueries(ast);
-        const fromSource = resolved.sources[0];
-        let op = { op: "scan", source: fromSource, label: SqlPlanner.sourceLabel(fromSource) };
+        const fromSource = resolved.sources[0] || null;
+        let op = fromSource
+          ? { op: "scan", source: fromSource, label: SqlPlanner.sourceLabel(fromSource) }
+          : { op: "oneRow", label: I18n.t("sqlPlanner.oneRow") };
 
         // 1. Filters: the conditions that only use the first table are
-        //    pushed into the scan; the rest are applied at the end.
+        //    pushed into the scan; the rest are applied at the end. Without a
+        //    FROM there is nothing to push into: they filter the single row.
         const whereConjuncts = splitConjuncts(ast.where);
-        const pushed = whereConjuncts.filter((condition) => {
-          const aliases = expressionSources(condition);
-          return aliases.size === 1 && aliases.has(fromSource.alias);
-        });
+        const pushed = fromSource
+          ? whereConjuncts.filter((condition) => {
+            const aliases = expressionSources(condition);
+            return aliases.size === 1 && aliases.has(fromSource.alias);
+          })
+          : [];
         const remaining = whereConjuncts.filter((condition) => !pushed.includes(condition));
         if (pushed.length > 0) {
           op = { op: "filter", input: op, condition: combineAnd(pushed), label: I18n.t("sqlPlanner.filterWhere") };
@@ -13402,7 +13797,7 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         // 2. JOINs in the written order; equalities between sides use hashing.
         //    sources[0] is the FROM: JOIN number i is sources[i + 1] (the name
         //    written can differ in case from the table's, which is the alias).
-        const leftAliases = new Set([fromSource.alias]);
+        const leftAliases = new Set(fromSource ? [fromSource.alias] : []);
         ast.joins.forEach((join, joinIndex) => {
           const rightSource = resolved.sources[joinIndex + 1];
           op = SqlPlanner.buildJoin(op, join, rightSource, leftAliases, remaining);
@@ -13480,23 +13875,27 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
        *  and scalar subqueries). The node keeps it and the executor runs it,
        *  row by row, with the outer row at hand (correlation). */
       prepareSubqueries(ast) {
-        const visit = (expr) => {
-          if (!expr || typeof expr.type !== "string") {
-            return;
-          }
-          if (expr.type === "subquery" || expr.type === "exists" || expr.type === "quantified"
-            || (expr.type === "in" && expr.query)) {
-            expr.plan = SqlPlanner.build(expr.query || expr.ast, expr.resolved);
-            return;
-          }
-          SqlValidator.childExpressions(expr).forEach(visit);
-        };
-        ast.columns.forEach((col) => visit(col.expr));
-        ast.groupBy.forEach((expr) => visit(expr));
-        visit(ast.where);
-        ast.joins.forEach((join) => visit(join.on));
-        visit(ast.having);
-        ast.orderBy.forEach((item) => visit(item.expr));
+        ast.columns.forEach((col) => SqlPlanner.prepareExpression(col.expr));
+        ast.groupBy.forEach((expr) => SqlPlanner.prepareExpression(expr));
+        SqlPlanner.prepareExpression(ast.where);
+        ast.joins.forEach((join) => SqlPlanner.prepareExpression(join.on));
+        SqlPlanner.prepareExpression(ast.having);
+        ast.orderBy.forEach((item) => SqlPlanner.prepareExpression(item.expr));
+      },
+
+      /** Builds the plan of every subquery of one expression. It is used by
+       *  the walk above and by the values sources, whose expressions are
+       *  validated and run before the query has a plan of its own. */
+      prepareExpression(expr) {
+        if (!expr || typeof expr.type !== "string") {
+          return;
+        }
+        if (expr.type === "subquery" || expr.type === "exists" || expr.type === "quantified"
+          || (expr.type === "in" && expr.query)) {
+          expr.plan = SqlPlanner.build(expr.query || expr.ast, expr.resolved);
+          return;
+        }
+        SqlValidator.childExpressions(expr).forEach(SqlPlanner.prepareExpression);
       },
 
       /** Join step of `input` with `rightSource`. With ON, the equalities
@@ -13689,6 +14088,8 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         switch (op.op) {
           case "scan":
             return SqlExecutor.evalScan(op, steps, outer);
+          case "oneRow":
+            return SqlExecutor.evalOneRow(op, steps, outer);
           case "filter":
             return SqlExecutor.evalFilter(op, steps, outer);
           case "hashJoin":
@@ -13722,6 +14123,15 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
           aggregates: null,
           outer: outer || null,
         }));
+        SqlExecutor.recordStep(steps, op.label, rows.length, startedAt);
+        return rows;
+      },
+
+      /** A SELECT without FROM: one row with no table columns, so the
+       *  projection and the aggregates see exactly one row. */
+      evalOneRow(op, steps, outer) {
+        const startedAt = performance.now();
+        const rows = [{ sources: {}, aggregates: null, outer: outer || null }];
         SqlExecutor.recordStep(steps, op.label, rows.length, startedAt);
         return rows;
       },
@@ -28531,13 +28941,17 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
           end: 100,
           startIndex: 0,
           endIndex: 100,
-          text: "Rows 1–100 of 250 · page 1/3 · 100 per page",
+          text: I18n.t("utils.rowsPageInfo", { start: 1, end: 100, total: 250, page: 1, pages: 3, perPage: 100 }),
         },
         "first page with totals and page size",
       );
       assertEqual(Utils.pageInfo(250, 9, 100).page, 2, "a page out of range is clamped to the last one");
       assertEqual(Utils.pageInfo(250, 2, 100).end, 250, "the last page trims the end");
-      assertEqual(Utils.pageInfo(0, 0, 100).text, "0 rows · 100 per page", "no rows");
+      assertEqual(
+        Utils.pageInfo(0, 0, 100).text,
+        I18n.t("utils.zeroRowsPerPage", { perPage: 100 }),
+        "no rows",
+      );
       assertEqual(Utils.pageInfo(0, 0, 100).pages, 1, "there is always one page");
     });
 
@@ -30773,17 +31187,29 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
       ], "token types");
     });
 
-    SelfTests.add("When_MissingFrom_Expect_ErrorWithPositionAndSuggestion", () => {
+    SelfTests.add("When_MisspelledWhereAfterFrom_Expect_ErrorWithPositionAndSuggestion", () => {
       let error = null;
       try {
-        new SqlParser("SELECT name WERE age > 1").parse();
+        new SqlParser("SELECT * FROM employees WERE age > 1").parse();
       } catch (err) {
         error = err;
       }
       assert(error instanceof SqlParseError, "it must throw SqlParseError");
-      assert(error.message.includes("FROM"), "mentions FROM: " + error.message);
+      assert(error.message.includes("WERE"), "mentions the stray word: " + error.message);
       assert(error.hint.includes("WHERE"), "suggests WHERE: " + error.hint);
-      assertEqual([error.line, error.col], [1, 13], "token position");
+      assertEqual([error.line, error.col], [1, 25], "token position");
+    });
+
+    SelfTests.add("When_ColumnWithoutFrom_Expect_HelpfulError", () => {
+      let error = null;
+      try {
+        SqlValidator.validate(new SqlParser("SELECT name").parse(), { name: "p", tables: [], queries: [] });
+      } catch (err) {
+        error = err;
+      }
+      assert(error instanceof SqlValidationError, "it must throw SqlValidationError");
+      assert(error.message.includes("name") && error.message.includes("FROM"), "explains that there is no FROM: " + error.message);
+      assert(error.hint.includes("SELECT 1"), "suggests an expression without columns: " + error.hint);
     });
 
     SelfTests.add("When_UnterminatedString_Expect_ErrorWithLineCol", () => {
@@ -39265,6 +39691,243 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
 
       const badMath = SqlEngine.runSafe("SELECT name + 1 FROM employees LIMIT 1", project);
       assert(!badMath.ok && badMath.error instanceof SqlRuntimeError, "non-numeric arithmetic throws SqlRuntimeError");
+    });
+
+    /* --- Cases T15b: SELECT without FROM and VALUES ---------------------- */
+
+    SelfTests.add("When_SelectWithoutFrom_Expect_OneRowOfExpressions", () => {
+      const project = { name: "p", tables: [], queries: [] };
+      const result = SqlEngine.runSafe("SELECT 1 AS uno, 1 + 1 AS suma, COALESCE(NULL, 'x') AS c", project);
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(result.result.columns, ["uno", "suma", "c"], "output labels");
+      assertEqual(result.result.rows, [[1, 2, "x"]], "a single row with the evaluated expressions");
+
+      const filtered = SqlEngine.runSafe("SELECT 1 AS x WHERE 1 = 0", project);
+      assert(filtered.ok, "WHERE without FROM runs: " + (filtered.error && filtered.error.message));
+      assertEqual(filtered.result.rows, [], "the single row can be filtered out");
+
+      const ordered = SqlEngine.runSafe("SELECT 2 AS n UNION ALL SELECT 1 AS n ORDER BY n", project);
+      assert(ordered.ok, "UNION without FROM runs: " + (ordered.error && ordered.error.message));
+      assertEqual(ordered.result.rows, [[1], [2]], "the ORDER BY of the union works");
+    });
+
+    SelfTests.add("When_SelectWithoutFromEdges_Expect_AggregatesSubqueriesAndErrors", () => {
+      const project = { name: "p", tables: [], queries: [] };
+      const counted = SqlEngine.runSafe("SELECT COUNT(*) AS c", project);
+      assert(counted.ok, "COUNT without FROM runs: " + (counted.error && counted.error.message));
+      assertEqual(counted.result.rows, [[1]], "there is one implicit row");
+
+      const scalar = SqlEngine.runSafe("SELECT (SELECT 1) AS x, EXISTS (SELECT 1) AS e", project);
+      assert(scalar.ok, "scalar/EXISTS subqueries without FROM run: " + (scalar.error && scalar.error.message));
+      assertEqual(scalar.result.rows, [[1, true]], "the subqueries see their own single row");
+
+      const star = SqlEngine.runSafe("SELECT *", project);
+      assert(!star.ok && star.error instanceof SqlValidationError, "SELECT * needs a FROM");
+      assert(star.error.message.includes("*"), "the error names the asterisk: " + star.error.message);
+
+      const column = SqlEngine.runSafe("SELECT nombre", project);
+      assert(!column.ok && column.error instanceof SqlValidationError, "a bare column cannot be read without FROM");
+      assert(column.error.message.includes("FROM"), "the error explains that there is no FROM: " + column.error.message);
+    });
+
+    SelfTests.add("When_ValuesQuery_Expect_RowsAndDefaultColumnNames", () => {
+      const project = { name: "p", tables: [], queries: [] };
+      const result = SqlEngine.runSafe("VALUES (1, 'a'), (2, 'b')", project);
+      assert(result.ok, "VALUES query runs: " + (result.error && result.error.message));
+      assertEqual(result.result.columns, ["column1", "column2"], "columns are named column1, column2…");
+      assertEqual(result.result.rows, [[1, "a"], [2, "b"]], "one row per parenthesised list");
+
+      const ordered = SqlEngine.runSafe("VALUES (2), (1) ORDER BY 1 DESC", project);
+      assert(ordered.ok, "VALUES with ORDER BY runs: " + (ordered.error && ordered.error.message));
+      assertEqual(ordered.result.rows, [[2], [1]], "ORDER BY works on the values");
+
+      const union = SqlEngine.runSafe("VALUES (1) UNION VALUES (2)", project);
+      assert(union.ok, "VALUES can be united: " + (union.error && union.error.message));
+      assertEqual(union.result.rows, [[1], [2]], "both VALUES contribute their rows");
+    });
+
+    SelfTests.add("When_ValuesAsSource_Expect_TableLikeRows", () => {
+      const project = buildSqlTestProject();
+      const named = SqlEngine.runSafe(
+        "SELECT * FROM (VALUES (1, 'uno'), (2, 'dos')) AS t (n, nombre) ORDER BY n",
+        project,
+      );
+      assert(named.ok, "derived VALUES runs: " + (named.error && named.error.message));
+      assertEqual(named.result.columns, ["n", "nombre"], "the alias list names the columns");
+      assertEqual(named.result.rows, [[1, "uno"], [2, "dos"]], "the rows are read as a table");
+
+      const unnamed = SqlEngine.runSafe("SELECT * FROM (VALUES (1, 2), (3, 4)) AS t", project);
+      assert(unnamed.ok, "derived VALUES without an alias list runs: " + (unnamed.error && unnamed.error.message));
+      assertEqual(unnamed.result.columns, ["column1", "column2"], "default names when there is no alias list");
+
+      const joined = SqlEngine.runSafe(
+        "SELECT e.name, v.n FROM employees AS e INNER JOIN (VALUES ('Sales', 1), ('IT', 2)) AS v (d, n) ON e.department = v.d ORDER BY e.name",
+        project,
+      );
+      assert(joined.ok, "VALUES in a JOIN runs: " + (joined.error && joined.error.message));
+      assertEqual(joined.result.rows, [["Ana", 1], ["Luis", 2], ["Marta", 1]], "the values are joined like a table");
+
+      const comma = SqlEngine.runSafe(
+        "SELECT e.name, v.n FROM employees AS e, (VALUES ('Sales', 1), ('IT', 2)) AS v (d, n) WHERE e.department = v.d ORDER BY e.name",
+        project,
+      );
+      assert(comma.ok, "VALUES in a comma join runs: " + (comma.error && comma.error.message));
+      assertEqual(comma.result.rows, [["Ana", 1], ["Luis", 2], ["Marta", 1]], "the comma join works too");
+
+      const inValues = SqlEngine.runSafe("SELECT 1 IN (VALUES (1), (2)) AS x", project);
+      assert(inValues.ok, "IN (VALUES …) runs: " + (inValues.error && inValues.error.message));
+      assertEqual(inValues.result.rows, [[true]], "IN reads the first column of the values");
+
+      const scalarValues = SqlEngine.runSafe("SELECT (VALUES (7)) AS x", project);
+      assert(scalarValues.ok, "a VALUES scalar subquery runs: " + (scalarValues.error && scalarValues.error.message));
+      assertEqual(scalarValues.result.rows, [[7]], "the single value is read");
+    });
+
+    SelfTests.add("When_ValuesValidationErrors_Expect_ClearMessages", () => {
+      const project = { name: "p", tables: [], queries: [] };
+      const cases = [
+        ["VALUES (1, 2), (3)", SqlParseError, "VALUES"],
+        ["SELECT * FROM (VALUES (1, 2)) AS t (a)", SqlValidationError, "VALUES"],
+        ["SELECT * FROM (VALUES (1, 2)) AS t (a, a)", SqlValidationError, "a"],
+        ["VALUES (COUNT(*))", SqlValidationError, "COUNT"],
+        ["SELECT * FROM (VALUES (1))", SqlParseError, "alias"],
+      ];
+      cases.forEach(([sql, type, fragment]) => {
+        const outcome = SqlEngine.runSafe(sql, project);
+        assert(!outcome.ok, "the query must fail: " + sql);
+        assert(outcome.error instanceof type, `${sql} → ${type.name}: ${outcome.error.name}`);
+        assert(
+          outcome.error.message.toLowerCase().includes(fragment.toLowerCase()),
+          `${sql} mentions “${fragment}”: ${outcome.error.message}`,
+        );
+      });
+    });
+
+    SelfTests.add("When_RenameWithValuesSource_Expect_DataAndAliasesKept", () => {
+      const sql = "SELECT * FROM (VALUES (1, 2)) AS t (a, b)";
+      assertEqual(SqlRename.renameColumn(sql, "a", "x"), sql, "a column rename does not touch the values or their aliases");
+      assertEqual(SqlRename.renameTable(sql, "b", "z"), sql, "a table rename does not touch the values or their aliases");
+      const info = SqlRename.parse(sql).info;
+      assertEqual(info.tables.size, 0, "the VALUES does not declare tables");
+    });
+
+    SelfTests.add("When_SelectWithoutFromExactExamples_Expect_ExpressionsAndSlices", () => {
+      const project = { name: "p", tables: [], queries: [] };
+      const one = SqlEngine.runSafe("SELECT 1", project);
+      assert(one.ok, "SELECT 1 runs: " + (one.error && one.error.message));
+      assertEqual(one.result.columns, ["1"], "the header is the expression");
+      assertEqual(one.result.rows, [[1]], "one row with the value");
+
+      const math = SqlEngine.runSafe("SELECT 1+1", project);
+      assert(math.ok, "SELECT 1+1 runs: " + (math.error && math.error.message));
+      assertEqual(math.result.rows, [[2]], "arithmetic is evaluated");
+
+      const coalesce = SqlEngine.runSafe("SELECT COALESCE(NULL, 'x')", project);
+      assert(coalesce.ok, "SELECT COALESCE(…) runs: " + (coalesce.error && coalesce.error.message));
+      assertEqual(coalesce.result.rows, [["x"]], "the function is evaluated");
+
+      const sliced = SqlEngine.runSafe(
+        "SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3 ORDER BY n DESC LIMIT 1 OFFSET 1",
+        project,
+      );
+      assert(sliced.ok, "UNION + ORDER BY + LIMIT without FROM runs: " + (sliced.error && sliced.error.message));
+      assertEqual(sliced.result.rows, [[2]], "the slice is taken from the ordered union");
+    });
+
+    SelfTests.add("When_ValuesAndNoFromQueriesAreViews_Expect_ReadableTables", () => {
+      const project = {
+        name: "p",
+        tables: [],
+        queries: [
+          { name: "constants", description: "", sql: "SELECT 1 AS uno, 2 AS dos", assert: null },
+          { name: "series", description: "", sql: "VALUES (1), (2), (3)", assert: null },
+        ],
+        scripts: [],
+      };
+      const constants = SqlEngine.runSafe("SELECT uno + dos AS total FROM constants", project);
+      assert(constants.ok, "a query without FROM works as a view: " + (constants.error && constants.error.message));
+      assertEqual(constants.result.rows, [[3]], "its columns are read as a table");
+
+      const series = SqlEngine.runSafe("SELECT column1 FROM series WHERE column1 > 1 ORDER BY column1", project);
+      assert(series.ok, "a VALUES query works as a view: " + (series.error && series.error.message));
+      assertEqual(series.result.rows, [[2], [3]], "the generated column1 is usable from outside");
+    });
+
+    SelfTests.add("When_ValuesWithParametersAndSubqueries_Expect_EvaluatedRows", () => {
+      const project = buildSqlTestProject();
+      const params = SqlEngine.runSafe(
+        "SELECT * FROM (VALUES ({{ 1..3 }}), ({{ 4..6 }})) AS t (n)",
+        project,
+      );
+      assert(params.ok, "parameters inside VALUES run: " + (params.error && params.error.message));
+      assertEqual(params.result.rows, [[1], [4]], "the default option of every parameter is used");
+
+      const subqueries = SqlEngine.runSafe(
+        "VALUES ((SELECT COUNT(*) FROM employees), UPPER('a'))",
+        project,
+      );
+      assert(subqueries.ok, "subqueries and functions inside VALUES run: " + (subqueries.error && subqueries.error.message));
+      assertEqual(subqueries.result.rows, [[4, "A"]], "the values are evaluated in order");
+
+      const exists = SqlEngine.runSafe(
+        "SELECT * FROM (VALUES (1)) AS t (n) WHERE EXISTS (SELECT 1 FROM employees)",
+        project,
+      );
+      assert(exists.ok, "EXISTS over VALUES runs: " + (exists.error && exists.error.message));
+      assertEqual(exists.result.rows, [[1]], "the values source is filtered like a table");
+    });
+
+    SelfTests.add("When_ValuesInLeftJoinWithoutMatch_Expect_NullExtendedRows", () => {
+      const project = buildSqlTestProject();
+      const result = SqlEngine.runSafe(
+        "SELECT e.name, v.n FROM employees AS e LEFT JOIN (VALUES ('Sales', 1)) AS v (d, n) ON e.department = v.d ORDER BY e.name",
+        project,
+      );
+      assert(result.ok, "LEFT JOIN with VALUES runs: " + (result.error && result.error.message));
+      assertEqual(
+        result.result.rows,
+        [["Ana", 1], ["Luis", null], ["Marta", 1], ["Pep", null]],
+        "the values columns are null-extended when there is no match",
+      );
+    });
+
+    SelfTests.add("When_ValuesIsUsedAsTableNameOrAlias_Expect_NoConfusion", () => {
+      const table = Model.createTable("values", [{ name: "id", type: "number" }]);
+      table.rows = [{ id: 1 }, { id: 2 }];
+      const project = { name: "p", tables: [table], queries: [], scripts: [] };
+      const plain = SqlEngine.runSafe("SELECT values.id FROM values ORDER BY values.id", project);
+      assert(plain.ok, "a table named values runs: " + (plain.error && plain.error.message));
+      assertEqual(plain.result.rows, [[1], [2]], "the table named values is read normally");
+
+      const aliasSame = SqlEngine.runSafe("SELECT values.id FROM values AS values ORDER BY values.id", project);
+      assert(aliasSame.ok, "an alias named values runs: " + (aliasSame.error && aliasSame.error.message));
+      assertEqual(aliasSame.result.rows, [[1], [2]], "the alias named values is read normally");
+
+      assertEqual(
+        SqlRename.renameTable("SELECT values.id FROM values", "values", "v2"),
+        "SELECT v2.id FROM v2",
+        "the table named values is renamed in the FROM and in the qualified column",
+      );
+      assertEqual(
+        SqlRename.renameTable("SELECT values.id FROM values AS values", "values", "v2"),
+        "SELECT values.id FROM v2 AS values",
+        "a source alias named values is left alone while the table changes",
+      );
+    });
+
+    SelfTests.add("When_NoFromAndValuesColumnsSafe_Expect_LabelsWithoutRunning", () => {
+      const project = { name: "p", tables: [], queries: [] };
+      const noFrom = SqlEngine.columnsSafe("SELECT 1 AS uno, 1 + 1 AS dos", project);
+      assert(noFrom.ok, "columns of SELECT without FROM: " + (noFrom.error && noFrom.error.message));
+      assertEqual(noFrom.columns, ["uno", "dos"], "the output aliases are the labels");
+
+      const values = SqlEngine.columnsSafe("VALUES (1, 2), (3, 4)", project);
+      assert(values.ok, "columns of a VALUES query: " + (values.error && values.error.message));
+      assertEqual(values.columns, ["column1", "column2"], "the default column names are the labels");
+
+      const derived = SqlEngine.columnsSafe("SELECT * FROM (VALUES (1)) AS t (a)", project);
+      assert(derived.ok, "columns of a derived VALUES: " + (derived.error && derived.error.message));
+      assertEqual(derived.columns, ["a"], "the alias list names the output column");
     });
 
     /* --- Cases T16: PIVOT, SqlParams and ScriptRunner coverage --------- */
