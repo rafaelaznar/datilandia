@@ -10222,7 +10222,7 @@
 
     /** Reserved words of the dialect (compared in upper case). */
     const SQL_KEYWORDS = [
-      "SELECT", "DISTINCT", "UNION", "FROM", "AS", "INNER", "LEFT", "OUTER", "JOIN", "ON",
+      "SELECT", "DISTINCT", "UNION", "FROM", "AS", "INNER", "LEFT", "RIGHT", "OUTER", "JOIN", "ON",
       "WHERE", "GROUP", "BY", "HAVING", "ORDER", "ASC", "DESC", "NULLS", "FIRST",
       "LAST", "LIMIT", "OFFSET", "AND", "OR", "NOT", "NULL", "TRUE", "FALSE",
       "IS", "IN", "BETWEEN", "LIKE", "ESCAPE", "EXISTS", "ANY", "SOME", "ALL",
@@ -10985,6 +10985,10 @@
         } else if (this.matchKeyword("LEFT")) {
           this.matchKeyword("OUTER");
           kind = "left";
+          this.expectKeyword("JOIN");
+        } else if (this.matchKeyword("RIGHT")) {
+          this.matchKeyword("OUTER");
+          kind = "right";
           this.expectKeyword("JOIN");
         } else if (this.matchKeyword("JOIN")) {
           kind = "inner";
@@ -12886,9 +12890,13 @@
         let op = { op: "scan", source: fromSource, label: SqlPlanner.sourceLabel(fromSource) };
 
         // 1. Filters: the conditions that only use the first table are
-        //    pushed into the scan; the rest are applied at the end.
+        //    pushed into the scan; the rest are applied at the end. A RIGHT
+        //    JOIN can null-extend the first table, so its conditions have to
+        //    wait until after the join: pushing them would drop the right rows
+        //    that find no pair.
         const whereConjuncts = splitConjuncts(ast.where);
-        const pushed = whereConjuncts.filter((condition) => {
+        const hasRightJoin = ast.joins.some((join) => join.kind === "right");
+        const pushed = hasRightJoin ? [] : whereConjuncts.filter((condition) => {
           const aliases = expressionSources(condition);
           return aliases.size === 1 && aliases.has(fromSource.alias);
         });
@@ -13024,6 +13032,9 @@
           });
         }
         const usesHash = pairs.length > 0;
+        const kindLabel = join.kind === "right"
+          ? "RIGHT JOIN"
+          : (join.kind === "left" ? "LEFT JOIN" : "JOIN");
         return {
           op: usesHash ? "hashJoin" : "nestedLoopJoin",
           input,
@@ -13032,7 +13043,8 @@
           pairs,
           condition: combineAnd(residuals),
           rightAlias: rightSource.alias,
-          label: `${join.kind === "left" ? "LEFT JOIN" : "JOIN"} «${rightSource.alias}» (${usesHash ? "hash" : "bucle"})`,
+          leftAliases: [...leftAliases],
+          label: `${kindLabel} «${rightSource.alias}» (${usesHash ? "hash" : "bucle"})`,
         };
       },
 
@@ -13259,13 +13271,30 @@
         };
       },
 
+      /** Null-extends the left side of a RIGHT JOIN: every alias of the left
+       *  input points to no row, so all of its columns read as null. `outer`
+       *  comes from the right row, which is the one that is kept. */
+      nullExtendedLeft(rightContext, leftAliases) {
+        const sources = Object.assign({}, rightContext.sources);
+        (leftAliases || []).forEach((alias) => {
+          sources[alias] = null;
+        });
+        return {
+          sources,
+          aggregates: null,
+          outer: rightContext.outer || null,
+        };
+      },
+
       /** Stable signature of a list of values (it tells types and null apart). */
       keyOf(values) {
         return JSON.stringify(values);
       },
 
       /** Hash join O(n+m): builds the table with the right side. A key with
-       *  null matches nothing (null = null is not true in SQL). */
+       *  null matches nothing (null = null is not true in SQL). With a RIGHT
+       *  JOIN the right rows that found no pair are added at the end, with the
+       *  left columns at null. */
       hashJoin(op, left, right) {
         const buckets = new Map();
         right.forEach((rightContext) => {
@@ -13280,6 +13309,7 @@
           buckets.get(key).push(rightContext);
         });
         const output = [];
+        const matchedRight = new Set();
         left.forEach((leftContext) => {
           const keyValues = op.pairs.map((pair) => SqlExecutor.evalExpr(pair.left, leftContext));
           const candidates = keyValues.some((value) => value === null)
@@ -13290,6 +13320,7 @@
             const merged = SqlExecutor.mergeSources(leftContext, rightContext);
             if (SqlExecutor.residualPasses(op, merged)) {
               matched = true;
+              matchedRight.add(rightContext);
               output.push(merged);
             }
           });
@@ -13297,18 +13328,29 @@
             output.push(SqlExecutor.nullExtended(leftContext, op.rightAlias));
           }
         });
+        if (op.kind === "right") {
+          right.forEach((rightContext) => {
+            if (!matchedRight.has(rightContext)) {
+              output.push(SqlExecutor.nullExtendedLeft(rightContext, op.leftAliases));
+            }
+          });
+        }
         return output;
       },
 
-      /** Nested loop for conditions that are not equalities. */
+      /** Nested loop for conditions that are not equalities. With a RIGHT JOIN
+       *  the right rows left without a pair are added at the end, with the
+       *  left columns at null. */
       nestedLoopJoin(op, left, right) {
         const output = [];
+        const matchedRight = new Set();
         left.forEach((leftContext) => {
           let matched = false;
           right.forEach((rightContext) => {
             const merged = SqlExecutor.mergeSources(leftContext, rightContext);
             if (SqlExecutor.residualPasses(op, merged)) {
               matched = true;
+              matchedRight.add(rightContext);
               output.push(merged);
             }
           });
@@ -13316,6 +13358,13 @@
             output.push(SqlExecutor.nullExtended(leftContext, op.rightAlias));
           }
         });
+        if (op.kind === "right") {
+          right.forEach((rightContext) => {
+            if (!matchedRight.has(rightContext)) {
+              output.push(SqlExecutor.nullExtendedLeft(rightContext, op.leftAliases));
+            }
+          });
+        }
         return output;
       },
 
@@ -29409,6 +29458,53 @@
       assert(result.ok, "valid query: " + (result.error && result.error.message));
       assertEqual(result.result.rows.length, 4, "one row per employee");
       assertEqual(result.result.rows[3], ["Pep", null], "without a match → null");
+    });
+
+    /* --- Cases T7b: RIGHT JOIN ------------------------------------------ */
+
+    /** Sample project for the RIGHT JOIN tests: the SQL one plus a department
+     *  with no employees, so the right side has a row that finds no pair. */
+    function buildRightJoinTestProject() {
+      const project = buildSqlTestProject();
+      project.tables.find((table) => table.name === "departments").rows.push({ name: "HR", manager: "Eva" });
+      return project;
+    }
+
+    SelfTests.add("When_RightJoinParsed_Expect_RightKindInBothForms", () => {
+      const plain = new SqlParser("SELECT * FROM a RIGHT JOIN b ON a.id = b.id").parse();
+      assertEqual(plain.joins[0].kind, "right", "RIGHT JOIN");
+      const outer = new SqlParser("SELECT * FROM a RIGHT OUTER JOIN b ON a.id = b.id").parse();
+      assertEqual(outer.joins[0].kind, "right", "RIGHT OUTER JOIN");
+    });
+
+    SelfTests.add("When_RightJoin_Expect_AllRightRowsAndNullLeftColumns", () => {
+      const sql = "SELECT d.name AS department, e.name AS employee "
+        + "FROM employees AS e RIGHT JOIN departments AS d ON e.department = d.name "
+        + "ORDER BY d.name, e.name";
+      const result = SqlEngine.runSafe(sql, buildRightJoinTestProject());
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(
+        result.result.rows,
+        [["HR", null], ["IT", "Luis"], ["Sales", "Ana"], ["Sales", "Marta"]],
+        "every department appears; HR has no employee and its columns are null",
+      );
+      assert(
+        result.result.steps.some((step) => step.label.includes("RIGHT JOIN")),
+        "the plan names the RIGHT JOIN: " + JSON.stringify(result.result.steps.map((step) => step.label)),
+      );
+      assert(
+        result.result.steps.some((step) => step.label.includes("hash")),
+        "an equality ON uses the hash join: " + JSON.stringify(result.result.steps.map((step) => step.label)),
+      );
+    });
+
+    SelfTests.add("When_RightJoinWithoutPair_Expect_AntiJoinFindsTheOrphans", () => {
+      const sql = "SELECT d.name AS department FROM employees AS e "
+        + "RIGHT JOIN departments AS d ON e.department = d.name "
+        + "WHERE e.name IS NULL ORDER BY d.name";
+      const result = SqlEngine.runSafe(sql, buildRightJoinTestProject());
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(result.result.rows, [["HR"]], "the department with no employees");
     });
 
     SelfTests.add("When_GroupByAggregates_Expect_CorrectCounts", () => {

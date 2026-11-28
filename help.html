@@ -546,7 +546,7 @@ return summary.map((row, index) =&gt; {
 <h4>Forma general</h4>
 <pre class="sql-ejemplo mono">SELECT [DISTINCT] columnas
 [FROM tabla [AS alias] [, otra AS alias]…]
-[INNER|LEFT [OUTER] JOIN tabla AS alias ON condición]
+[INNER|LEFT [OUTER]|RIGHT [OUTER] JOIN tabla AS alias ON condición]
 [WHERE condición]
 [GROUP BY expresión [, …]] [HAVING condición]
 [UNION [ALL] SELECT …]
@@ -614,7 +614,7 @@ ORDER BY 1;</pre>
 <dt>Consultas como tablas</dt>
 <dd>En el <code>FROM</code> vale el nombre de cualquier <b>consulta</b> del proyecto: se ejecuta y su resultado se lee como una tabla (<code>FROM ventas_2026 AS v</code>), sola o unida a tablas y a otras consultas. <b>Se pueden encadenar</b> (vista de vista) y la consulta que alguien lee así lleva la marca <b>«vista»</b> en la barra lateral. Si el nombre coincide con el de una tabla, gana la tabla.</dd>
 <dt>JOIN</dt>
-<dd><code>INNER JOIN</code> y <code>LEFT [OUTER] JOIN</code> con <code>ON</code>. Las igualdades entre tablas se resuelven con <b>hash join</b>, así que también va fino con tablas grandes.</dd>
+<dd><code>INNER JOIN</code>, <code>LEFT [OUTER] JOIN</code> y <code>RIGHT [OUTER] JOIN</code> con <code>ON</code>. Las igualdades entre tablas se resuelven con <b>hash join</b>, así que también va fino con tablas grandes.</dd>
 <dt>WHERE</dt>
 <dd><code>=</code> <code>==</code> <code>&lt;&gt;</code> <code>!=</code> <code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code>, <code>AND</code>, <code>OR</code>, <code>NOT</code>; <code>IS [NOT] NULL</code>; <code>[NOT] LIKE … [ESCAPE …]</code>; <code>[NOT] IN (…)</code>; <code>[NOT] BETWEEN … AND …</code>; <code>[NOT] IN (SELECT …)</code>, <code>[NOT] EXISTS (SELECT …)</code>, <code>= ANY (SELECT …)</code>, <code>&gt;= ALL (SELECT …)</code>.</dd>
 <dt>Subconsultas</dt>
@@ -683,12 +683,12 @@ ORDER BY 1;</pre>
 <p>La consulta se <b>materializa</b> antes de leerla: se ejecuta entera —su <code>WHERE</code>, sus <code>JOIN</code>, su <code>GROUP BY</code>/<code>HAVING</code>, su <code>DISTINCT</code>, su <code>ORDER BY</code> y su <code>LIMIT</code>/<code>OFFSET</code>— y lo que ve la consulta de fuera es <b>su resultado ya hecho</b>. Por eso el <code>LIMIT</code> de una vista llega ya recortado, y una vista que agrupa se puede volver a agregar (doble agregación).</p>
 <p>Las consultas se pueden leer también <b>dentro de una subconsulta</b> y como <b>tabla derivada</b>: <code>WHERE id IN (SELECT id FROM [resumen de ventas])</code> y <code>FROM (SELECT …) AS t</code>. Y una consulta cuyo SQL lleva una subconsulta sigue valiendo como vista: se ejecuta entera, subconsulta incluida (apartado <b>Subconsultas</b>).</p>
 <p>Los <b>tipos se conservan</b>: un campo <code>number</code> sigue siendo número al leerlo desde fuera (se puede sumar, dividir o comparar con <code>= 31</code>), un <code>boolean</code> responde a <code>= true</code> y un <code>null</code> sigue siendo <code>null</code> (por eso valen <code>COALESCE</code>, <code>IS NULL</code> y <code>ORDER BY … NULLS FIRST</code>). Las columnas se llaman como los <b>alias de salida</b> de la vista.</p>
-<p>En el <code>FROM</code> vale <b>en cualquier posición</b>: sola, con alias, unida a una tabla o a otra consulta (<code>INNER JOIN</code> y <code>LEFT JOIN</code>, incluida la anti-unión <code>IS NULL</code>), separada por comas, y también con la proyección <code>alias.*</code>. La <b>misma vista dos veces</b> en la misma consulta son dos fuentes independientes (y se calcula una sola vez por ejecución). Una vista que no devuelve filas es una <b>tabla vacía</b>, no un error: <code>COUNT(*)</code> da 0.</p>
+<p>En el <code>FROM</code> vale <b>en cualquier posición</b>: sola, con alias, unida a una tabla o a otra consulta (<code>INNER JOIN</code>, <code>LEFT JOIN</code> y <code>RIGHT JOIN</code>, incluidas las anti-uniones <code>IS NULL</code>), separada por comas, y también con la proyección <code>alias.*</code>. La <b>misma vista dos veces</b> en la misma consulta son dos fuentes independientes (y se calcula una sola vez por ejecución). Una vista que no devuelve filas es una <b>tabla vacía</b>, no un error: <code>COUNT(*)</code> da 0.</p>
 <p>Encadenarlas es lo que da la <b>vista de vista</b>: una consulta que lee a otra que lee a otra, tantos niveles como quieras. La marca <b>«vista»</b> de la barra lateral y la columna <b>Vistas</b> del resumen de consultas te dicen quién lee a quién.</p>
 </section>
 <section>
 <h4>JOIN</h4>
-<p><code>INNER JOIN</code> deja solo las filas que casan en las dos tablas; <code>LEFT [OUTER] JOIN</code> deja todas las de la izquierda y rellena con <code>null</code> donde no hay pareja (útil para buscar «los que no tienen»).</p>
+<p><code>INNER JOIN</code> deja solo las filas que casan en las dos tablas; <code>LEFT [OUTER] JOIN</code> deja todas las de la izquierda y rellena con <code>null</code> donde no hay pareja (útil para buscar «los que no tienen»); <code>RIGHT [OUTER] JOIN</code> deja todas las de la derecha y rellena con <code>null</code> las columnas de la izquierda, así que da el mismo resultado que un <code>LEFT JOIN</code> con las tablas cambiadas de sitio.</p>
 <p>La condición va en <code>ON</code>. Cuando es una igualdad entre campos, el planificador la resuelve con <b>hash join</b>, así que también va rápido con tablas grandes. <b>Sin condición obtienes el producto cartesiano</b>: todas las combinaciones.</p>
 </section>
 </div>
@@ -709,6 +709,18 @@ FROM familias AS f
 LEFT JOIN ciclos AS c ON c.codFamilia = f.codigo
 GROUP BY f.descripcion
 ORDER BY ciclos ASC, familia;</pre>
+<h4>RIGHT JOIN: el mismo cruce con las tablas cambiadas de sitio</h4>
+<pre class="sql-ejemplo mono">SELECT f.descripcion AS familia, COUNT(c.nombre) AS ciclos
+FROM ciclos AS c
+RIGHT JOIN familias AS f ON c.codFamilia = f.codigo
+GROUP BY f.descripcion
+ORDER BY ciclos ASC, familia;</pre>
+<h4>RIGHT JOIN + IS NULL: familias sin ciclos</h4>
+<pre class="sql-ejemplo mono">SELECT f.descripcion AS familia
+FROM ciclos AS c
+RIGHT JOIN familias AS f ON c.codFamilia = f.codigo
+WHERE c.nombre IS NULL
+ORDER BY f.descripcion;</pre>
 <h4>Producto cartesiano: 5 alumnos × 3 ciclos = 15 filas</h4>
 <pre class="sql-ejemplo mono">SELECT a.nombre, c.nombre AS ciclo
 FROM alumnos AS a, ciclos AS c;</pre>
@@ -779,7 +791,7 @@ LIMIT 2;</pre>
 <ul>
 <li><b>Como consulta propia</b> admite <code>ORDER BY</code>, <code>LIMIT</code> y <code>UNION</code>. Las columnas se llaman <code>column1</code>, <code>column2</code>… si no se declaran.</li>
 <li><b>Como fuente del <code>FROM</code></b> es una tabla derivada y exige alias. El alias puede declarar los nombres de las columnas entre paréntesis: <code>FROM (VALUES …) AS t (n, nombre)</code>.</li>
-<li>Funciona sola, unida con <code>JOIN</code> o <code>LEFT JOIN</code>, separada por comas y dentro de subconsultas (<code>IN (VALUES …)</code>, <code>(VALUES …)</code> como valor).</li>
+<li>Funciona sola, unida con <code>JOIN</code>, <code>LEFT JOIN</code> o <code>RIGHT JOIN</code>, separada por comas y dentro de subconsultas (<code>IN (VALUES …)</code>, <code>(VALUES …)</code> como valor).</li>
 <li>Se validan el número de columnas de cada fila, el número de nombres del alias, los nombres repetidos y los agregados dentro de <code>VALUES</code>.</li>
 <li>Una consulta <code>VALUES</code> se puede leer desde otra <b>como una vista</b>, con sus columnas <code>column1</code>, <code>column2</code>… o con las del alias.</li>
 </ul>
@@ -1217,7 +1229,7 @@ ORDER BY edificios DESC, sede;</pre>
 identifier   = word | "[" { any char except "]" } "]" ;
 word         = ( letter | "_" ) { letter | digit | "_" } ;   (* no reservada *)
 keyword      = "SELECT" | "DISTINCT" | "UNION" | "FROM" | "AS" | "INNER"
-             | "LEFT" | "OUTER" | "JOIN" | "ON" | "WHERE" | "GROUP"
+             | "LEFT" | "RIGHT" | "OUTER" | "JOIN" | "ON" | "WHERE" | "GROUP"
              | "BY" | "HAVING" | "ORDER" | "ASC" | "DESC" | "NULLS"
              | "FIRST" | "LAST" | "LIMIT" | "OFFSET" | "AND" | "OR"
              | "NOT" | "NULL" | "TRUE" | "FALSE" | "IS" | "IN"
@@ -1270,14 +1282,15 @@ table_ref    = identifier [ "AS" identifier ]
                [ "(" identifier { "," identifier } ")" ] ;
 
 join         = [ "INNER" ] "JOIN" table_ref "ON" expression
-             | "LEFT" [ "OUTER" ] "JOIN" table_ref "ON" expression ;
+             | "LEFT" [ "OUTER" ] "JOIN" table_ref "ON" expression
+             | "RIGHT" [ "OUTER" ] "JOIN" table_ref "ON" expression ;
 
 order_item   = expression [ "ASC" | "DESC" ]
                [ "NULLS" ( "FIRST" | "LAST" ) ] ;</pre>
 <ul>
 <li><code>FROM</code> es <b>opcional</b>: sin él la consulta trabaja sobre una fila sin columnas y solo admite expresiones (números, textos, funciones, subconsultas), no columnas ni <code>*</code>. Detrás de <code>FROM</code> va una referencia y, si quieres, más separadas por comas y uniones; cada referencia admite alias <b>solo con <code>AS</code></b>. Una tabla derivada, <code>(SELECT …) AS t</code> o <code>(VALUES …) AS t</code>, también exige alias.</li>
 <li><code>VALUES</code> construye filas y sustituye a un <code>select_block</code> en cualquier sitio donde valga una consulta: sola, en un <code>UNION</code>, como subconsulta y como tabla derivada del <code>FROM</code>. Sus filas deben tener el mismo número de columnas; los nombres son <code>column1</code>, <code>column2</code>… salvo que el alias de la tabla derivada los declare entre paréntesis. <code>VALUES</code> no es una palabra reservada: solo se interpreta así al empezar una consulta o dentro de esos paréntesis.</li>
-<li>Los únicos cruces son <code>[INNER] JOIN … ON …</code> y <code>LEFT [OUTER] JOIN … ON …</code>. No hay <code>RIGHT</code>, <code>FULL</code>, <code>CROSS</code> ni <code>NATURAL</code>, y <code>ON</code> es obligatorio (no hay <code>USING</code>).</li>
+<li>Los cruces son <code>[INNER] JOIN … ON …</code>, <code>LEFT [OUTER] JOIN … ON …</code> y <code>RIGHT [OUTER] JOIN … ON …</code>. No hay <code>FULL</code>, <code>CROSS</code> ni <code>NATURAL</code>, y <code>ON</code> es obligatorio (no hay <code>USING</code>).</li>
 <li><code>ORDER BY</code> y <code>LIMIT</code> pertenecen al <code>select_query</code> completo: en una unión ordenan y cortan el resultado entero, y dentro de una subconsulta van entre sus paréntesis. <code>LIMIT n, m</code> es el estilo MySQL: primero <code>n</code> filas de salto y después <code>m</code> filas; <code>LIMIT m OFFSET n</code> dice lo mismo. Los dos números son enteros sin signo.</li>
 <li><code>UNION</code> apila los resultados; <code>UNION ALL</code> conserva los repetidos y <code>UNION DISTINCT</code> es equivalente a <code>UNION</code>. Las dos partes deben devolver el mismo número de columnas (eso lo comprueba el validador).</li>
 <li>En el <code>FROM</code> vale el nombre de una tabla, de una consulta o de un script; si coincide una tabla y una consulta, gana la tabla. Una consulta leída así se comporta como una vista y no puede formar un círculo.</li>
@@ -1398,7 +1411,7 @@ hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
 <pre class="sql-ejemplo mono">FROM / JOIN → WHERE → GROUP BY / agregados → HAVING
             → SELECT (proyección) → DISTINCT → UNION → ORDER BY → LIMIT / OFFSET</pre>
 <ul>
-<li><b>FROM / JOIN.</b> Se leen las fuentes y se cruzan. Las referencias separadas por comas forman el producto cartesiano; <code>INNER JOIN</code> descarta las parejas que no cumplen <code>ON</code> y <code>LEFT JOIN</code> conserva la fila izquierda, rellenando con <code>null</code> las columnas derechas cuando no hay pareja. Una clave <code>null</code> no casa con nada y, si hay varias parejas, la fila izquierda se repite.</li>
+<li><b>FROM / JOIN.</b> Se leen las fuentes y se cruzan. Las referencias separadas por comas forman el producto cartesiano; <code>INNER JOIN</code> descarta las parejas que no cumplen <code>ON</code>, <code>LEFT JOIN</code> conserva la fila izquierda y <code>RIGHT JOIN</code> conserva la derecha, rellenando con <code>null</code> las columnas del otro lado cuando no hay pareja. Una clave <code>null</code> no casa con nada y, si hay varias parejas, la fila se repite.</li>
 <li><b>WHERE.</b> Se aplica antes de agrupar y solo pasan las filas cuya condición da <code>true</code>; <code>false</code> y <code>null</code> se descartan. No puede usar agregados.</li>
 <li><b>GROUP BY / agregados.</b> Se forman los grupos y se calculan los agregados. Sin <code>GROUP BY</code> hay un único grupo global; si no hay un <code>HAVING</code> que lo descarte, la consulta devuelve una fila aunque el origen esté vacío (<code>COUNT</code> 0 y el resto <code>null</code>).</li>
 <li><b>HAVING.</b> Filtra los grupos ya calculados. Puede usar agregados, pero no los alias del <code>SELECT</code>.</li>
@@ -1950,7 +1963,7 @@ return summary.map((row, index) =&gt; {
 <h4>General shape</h4>
 <pre class="sql-ejemplo mono">SELECT [DISTINCT] columnas
 [FROM tabla [AS alias] [, otra AS alias]…]
-[INNER|LEFT [OUTER] JOIN tabla AS alias ON condición]
+[INNER|LEFT [OUTER]|RIGHT [OUTER] JOIN tabla AS alias ON condición]
 [WHERE condición]
 [GROUP BY expresión [, …]] [HAVING condición]
 [UNION [ALL] SELECT …]
@@ -2018,7 +2031,7 @@ ORDER BY 1;</pre>
 <dt>Queries as tables</dt>
 <dd>In the <code>FROM</code> the name of any <b>query</b> of the project is valid: it is run and its result is read as a table (<code>FROM sales_2026 AS v</code>), alone or joined to tables and to other queries. They <b>can be chained</b> (view of a view) and the query that somebody reads that way carries the <b>«view»</b> mark in the sidebar. If the name matches that of a table, the table wins.</dd>
 <dt>JOIN</dt>
-<dd><code>INNER JOIN</code> and <code>LEFT [OUTER] JOIN</code> with <code>ON</code>. Equalities between tables are resolved with a <b>hash join</b>, so it is also smooth with big tables.</dd>
+<dd><code>INNER JOIN</code>, <code>LEFT [OUTER] JOIN</code> and <code>RIGHT [OUTER] JOIN</code> with <code>ON</code>. Equalities between tables are resolved with a <b>hash join</b>, so it is also smooth with big tables.</dd>
 <dt>WHERE</dt>
 <dd><code>=</code> <code>==</code> <code>&lt;&gt;</code> <code>!=</code> <code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code>, <code>AND</code>, <code>OR</code>, <code>NOT</code>; <code>IS [NOT] NULL</code>; <code>[NOT] LIKE … [ESCAPE …]</code>; <code>[NOT] IN (…)</code>; <code>[NOT] BETWEEN … AND …</code>; <code>[NOT] IN (SELECT …)</code>, <code>[NOT] EXISTS (SELECT …)</code>, <code>= ANY (SELECT …)</code>, <code>&gt;= ALL (SELECT …)</code>.</dd>
 <dt>Subqueries</dt>
@@ -2087,12 +2100,12 @@ ORDER BY 1;</pre>
 <p>The query is <b>materialised</b> before being read: it runs entirely —its <code>WHERE</code>, its <code>JOIN</code>, its <code>GROUP BY</code>/<code>HAVING</code>, its <code>DISTINCT</code>, its <code>ORDER BY</code> and its <code>LIMIT</code>/<code>OFFSET</code>— and what the outer query sees is <b>its finished result</b>. That is why the <code>LIMIT</code> of a view arrives already trimmed, and a view that groups can be aggregated again (double aggregation).</p>
 <p>Queries can also be read <b>inside a subquery</b> and as a <b>derived table</b>: <code>WHERE id IN (SELECT id FROM [sales summary])</code> and <code>FROM (SELECT …) AS t</code>. And a query whose SQL carries a subquery still works as a view: it runs whole, subquery included (section <b>Subqueries</b>).</p>
 <p>The <b>types are kept</b>: a <code>number</code> field is still a number when read from outside (it can be added, divided or compared with <code>= 31</code>), a <code>boolean</code> responds to <code>= true</code> and a <code>null</code> is still <code>null</code> (that is why <code>COALESCE</code>, <code>IS NULL</code> and <code>ORDER BY … NULLS FIRST</code> work). The columns are named as the <b>output aliases</b> of the view.</p>
-<p>In the <code>FROM</code> it is valid <b>in any position</b>: alone, with an alias, joined to a table or to another query (<code>INNER JOIN</code> and <code>LEFT JOIN</code>, including the anti-join <code>IS NULL</code>), separated by commas, and also with the projection <code>alias.*</code>. The <b>same view twice</b> in the same query are two independent sources (and it is computed only once per run). A view that returns no rows is an <b>empty table</b>, not an error: <code>COUNT(*)</code> gives 0.</p>
+<p>In the <code>FROM</code> it is valid <b>in any position</b>: alone, with an alias, joined to a table or to another query (<code>INNER JOIN</code>, <code>LEFT JOIN</code> and <code>RIGHT JOIN</code>, including the anti-joins <code>IS NULL</code>), separated by commas, and also with the projection <code>alias.*</code>. The <b>same view twice</b> in the same query are two independent sources (and it is computed only once per run). A view that returns no rows is an <b>empty table</b>, not an error: <code>COUNT(*)</code> gives 0.</p>
 <p>Chaining them is what gives <b>view of a view</b>: a query that reads another that reads another, as many levels as you want. The <b>«view»</b> mark of the sidebar and the <b>Views</b> column of the query summary tell you who reads whom.</p>
 </section>
 <section>
 <h4>JOIN</h4>
-<p><code>INNER JOIN</code> leaves only the rows that match in both tables; <code>LEFT [OUTER] JOIN</code> leaves all of the left one and fills with <code>null</code> where there is no pair (useful to find «those who do not have»).</p>
+<p><code>INNER JOIN</code> leaves only the rows that match in both tables; <code>LEFT [OUTER] JOIN</code> leaves all of the left one and fills with <code>null</code> where there is no pair (useful to find «those who do not have»); <code>RIGHT [OUTER] JOIN</code> leaves all of the right one and fills the left columns with <code>null</code>, so it gives the same result as a <code>LEFT JOIN</code> with the tables swapped.</p>
 <p>The condition goes in <code>ON</code>. When it is an equality between fields, the planner resolves it with a <b>hash join</b>, so it is also fast with big tables. <b>Without a condition you get the Cartesian product</b>: every combination.</p>
 </section>
 </div>
@@ -2113,6 +2126,18 @@ FROM familias AS f
 LEFT JOIN ciclos AS c ON c.codFamilia = f.codigo
 GROUP BY f.descripcion
 ORDER BY ciclos ASC, familia;</pre>
+<h4>RIGHT JOIN: the same join with the tables swapped</h4>
+<pre class="sql-ejemplo mono">SELECT f.descripcion AS familia, COUNT(c.nombre) AS ciclos
+FROM ciclos AS c
+RIGHT JOIN familias AS f ON c.codFamilia = f.codigo
+GROUP BY f.descripcion
+ORDER BY ciclos ASC, familia;</pre>
+<h4>RIGHT JOIN + IS NULL: families without cycles</h4>
+<pre class="sql-ejemplo mono">SELECT f.descripcion AS familia
+FROM ciclos AS c
+RIGHT JOIN familias AS f ON c.codFamilia = f.codigo
+WHERE c.nombre IS NULL
+ORDER BY f.descripcion;</pre>
 <h4>Cartesian product: 5 students × 3 cycles = 15 rows</h4>
 <pre class="sql-ejemplo mono">SELECT a.nombre, c.nombre AS ciclo
 FROM alumnos AS a, ciclos AS c;</pre>
@@ -2183,7 +2208,7 @@ LIMIT 2;</pre>
 <ul>
 <li><b>As a query of its own</b> it accepts <code>ORDER BY</code>, <code>LIMIT</code> and <code>UNION</code>. The columns are named <code>column1</code>, <code>column2</code>… unless declared.</li>
 <li><b>As a source of the <code>FROM</code></b> it is a derived table and requires an alias. The alias may declare the column names in parentheses: <code>FROM (VALUES …) AS t (n, nombre)</code>.</li>
-<li>It works alone, joined with <code>JOIN</code> or <code>LEFT JOIN</code>, separated by commas and inside subqueries (<code>IN (VALUES …)</code>, <code>(VALUES …)</code> as a value).</li>
+<li>It works alone, joined with <code>JOIN</code>, <code>LEFT JOIN</code> or <code>RIGHT JOIN</code>, separated by commas and inside subqueries (<code>IN (VALUES …)</code>, <code>(VALUES …)</code> as a value).</li>
 <li>The number of columns of every row, the number of names in the alias, repeated names and aggregates inside <code>VALUES</code> are validated.</li>
 <li>A <code>VALUES</code> query can be read from another one <b>as a view</b>, with its <code>column1</code>, <code>column2</code>… columns or with the ones of the alias.</li>
 </ul>
@@ -2621,7 +2646,7 @@ ORDER BY edificios DESC, sede;</pre>
 identifier   = word | "[" { any char except "]" } "]" ;
 word         = ( letter | "_" ) { letter | digit | "_" } ;   (* not reserved *)
 keyword      = "SELECT" | "DISTINCT" | "UNION" | "FROM" | "AS" | "INNER"
-             | "LEFT" | "OUTER" | "JOIN" | "ON" | "WHERE" | "GROUP"
+             | "LEFT" | "RIGHT" | "OUTER" | "JOIN" | "ON" | "WHERE" | "GROUP"
              | "BY" | "HAVING" | "ORDER" | "ASC" | "DESC" | "NULLS"
              | "FIRST" | "LAST" | "LIMIT" | "OFFSET" | "AND" | "OR"
              | "NOT" | "NULL" | "TRUE" | "FALSE" | "IS" | "IN"
@@ -2674,14 +2699,15 @@ table_ref    = identifier [ "AS" identifier ]
                [ "(" identifier { "," identifier } ")" ] ;
 
 join         = [ "INNER" ] "JOIN" table_ref "ON" expression
-             | "LEFT" [ "OUTER" ] "JOIN" table_ref "ON" expression ;
+             | "LEFT" [ "OUTER" ] "JOIN" table_ref "ON" expression
+             | "RIGHT" [ "OUTER" ] "JOIN" table_ref "ON" expression ;
 
 order_item   = expression [ "ASC" | "DESC" ]
                [ "NULLS" ( "FIRST" | "LAST" ) ] ;</pre>
 <ul>
 <li><code>FROM</code> is <b>optional</b>: without it the query works over a row with no columns and only accepts expressions (numbers, text, functions, subqueries), not columns or <code>*</code>. After <code>FROM</code> comes one reference and, if you want, more separated by commas and joins; every reference takes an alias <b>only with <code>AS</code></b>. A derived table, <code>(SELECT …) AS t</code> or <code>(VALUES …) AS t</code>, also requires an alias.</li>
 <li><code>VALUES</code> builds rows and replaces a <code>select_block</code> wherever a query is valid: alone, in a <code>UNION</code>, as a subquery and as a derived table of the <code>FROM</code>. Its rows must have the same number of columns; the names are <code>column1</code>, <code>column2</code>… unless the alias of the derived table declares them in parentheses. <code>VALUES</code> is not a reserved word: it is only read that way at the start of a query or inside those parentheses.</li>
-<li>The only joins are <code>[INNER] JOIN … ON …</code> and <code>LEFT [OUTER] JOIN … ON …</code>. There is no <code>RIGHT</code>, <code>FULL</code>, <code>CROSS</code> or <code>NATURAL</code>, and <code>ON</code> is compulsory (there is no <code>USING</code>).</li>
+<li>The joins are <code>[INNER] JOIN … ON …</code>, <code>LEFT [OUTER] JOIN … ON …</code> and <code>RIGHT [OUTER] JOIN … ON …</code>. There is no <code>FULL</code>, <code>CROSS</code> or <code>NATURAL</code>, and <code>ON</code> is compulsory (there is no <code>USING</code>).</li>
 <li><code>ORDER BY</code> and <code>LIMIT</code> belong to the whole <code>select_query</code>: in a union they sort and cut the combined result, and inside a subquery they go between its brackets. <code>LIMIT n, m</code> is the MySQL style: first <code>n</code> rows skipped, then <code>m</code> rows; <code>LIMIT m OFFSET n</code> says the same. Both numbers are unsigned integers.</li>
 <li><code>UNION</code> stacks the results; <code>UNION ALL</code> keeps duplicates and <code>UNION DISTINCT</code> is equivalent to <code>UNION</code>. Both sides must return the same number of columns (the validator checks that).</li>
 <li>In <code>FROM</code> the name of a table, a query or a script is valid; if a table and a query share the name, the table wins. A query read that way behaves as a view and cannot form a cycle.</li>
@@ -2802,7 +2828,7 @@ hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
 <pre class="sql-ejemplo mono">FROM / JOIN → WHERE → GROUP BY / aggregates → HAVING
             → SELECT (projection) → DISTINCT → UNION → ORDER BY → LIMIT / OFFSET</pre>
 <ul>
-<li><b>FROM / JOIN.</b> The sources are read and joined. References separated by commas form the Cartesian product; <code>INNER JOIN</code> drops the pairs that do not satisfy <code>ON</code>, and <code>LEFT JOIN</code> keeps the left row, filling the right columns with <code>null</code> when there is no pair. A <code>null</code> key matches nothing, and if there are several pairs the left row is repeated.</li>
+<li><b>FROM / JOIN.</b> The sources are read and joined. References separated by commas form the Cartesian product; <code>INNER JOIN</code> drops the pairs that do not satisfy <code>ON</code>, <code>LEFT JOIN</code> keeps the left row and <code>RIGHT JOIN</code> keeps the right one, filling the columns of the other side with <code>null</code> when there is no pair. A <code>null</code> key matches nothing, and if there are several pairs the row is repeated.</li>
 <li><b>WHERE.</b> It runs before grouping and only the rows whose condition is <code>true</code> pass; <code>false</code> and <code>null</code> are discarded. It cannot use aggregates.</li>
 <li><b>GROUP BY / aggregates.</b> The groups are formed and the aggregates are computed. Without <code>GROUP BY</code> there is a single global group; unless a <code>HAVING</code> discards it, the query returns one row even when the source is empty (<code>COUNT</code> 0 and the rest <code>null</code>).</li>
 <li><b>HAVING.</b> It filters the groups already computed. It can use aggregates, but not the aliases of the <code>SELECT</code>.</li>
