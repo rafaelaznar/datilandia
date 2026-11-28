@@ -507,13 +507,13 @@ return summary.map((row, index) =&gt; {
 <tr><th>Fichero</th><th>Idioma</th><th>Contenido</th></tr>
 </thead>
 <tbody>
-<tr><td><code>pruebas-sql-educacion.json</code></td><td>Español</td><td>8 tablas, 190 consultas y 32 scripts</td></tr>
-<tr><td><code>pruebas-sql-salud.json</code></td><td>Español</td><td>20 tablas, 246 consultas y 35 scripts</td></tr>
-<tr><td><code>tests-sql-education.json</code></td><td>Inglés</td><td>8 tablas, 190 consultas y 32 scripts</td></tr>
-<tr><td><code>tests-sql-health.json</code></td><td>Inglés</td><td>20 tablas, 246 consultas y 35 scripts</td></tr>
+<tr><td><code>pruebas-sql-educacion.json</code></td><td>Español</td><td>8 tablas, 199 consultas y 32 scripts</td></tr>
+<tr><td><code>pruebas-sql-salud.json</code></td><td>Español</td><td>20 tablas, 255 consultas y 35 scripts</td></tr>
+<tr><td><code>tests-sql-education.json</code></td><td>Inglés</td><td>8 tablas, 199 consultas y 32 scripts</td></tr>
+<tr><td><code>tests-sql-health.json</code></td><td>Inglés</td><td>20 tablas, 255 consultas y 35 scripts</td></tr>
 </tbody>
 </table>
-<p>Las versiones en español y en inglés son equivalentes: los mismos casos con los nombres traducidos. <b>Educación</b> usa las carpetas de tablas <b>Estructura</b>, <b>Personas</b>, <b>Académico</b> y <b>Matrículas</b>; <b>salud</b>, <b>Centro</b>, <b>Catálogos</b>, <b>Personas</b>, <b>Asistencial</b> y <b>Facturación</b>. Consultas y scripts se agrupan en dos niveles: las carpetas raíz <b>A · Básicas y agregados</b>, <b>B · Uniones (join)</b>, <b>H · Scripts como tablas</b> e <b>I · Parámetros</b>; la raíz <b>Consultas y análisis</b>, con las subcarpetas <b>C · Consultas relacionadas</b>, <b>F · Subconsultas</b>, <b>G · Uniones</b>, <b>J · PIVOT</b>, <b>K · CASE e IF</b> y <b>L · Funciones en SELECT y PIVOT</b>; y la raíz <b>Integridad y vistas</b>, con <b>D · Integridad</b> y <b>E · Vistas</b>. <b>I · Parámetros</b> reúne los ejemplos de parametrización con <code>{{ … }}</code>, incluidas varias consultas y scripts con dos parámetros cada uno.</p>
+<p>Las versiones en español y en inglés son equivalentes: los mismos casos con los nombres traducidos. <b>Educación</b> usa las carpetas de tablas <b>Estructura</b>, <b>Personas</b>, <b>Académico</b> y <b>Matrículas</b>; <b>salud</b>, <b>Centro</b>, <b>Catálogos</b>, <b>Personas</b>, <b>Asistencial</b> y <b>Facturación</b>. Consultas y scripts se agrupan en dos niveles: las carpetas raíz <b>A · Básicas y agregados</b>, <b>B · Uniones (join)</b>, <b>H · Scripts como tablas</b>, <b>I · Parámetros</b> y <b>M · Alias</b>; la raíz <b>Consultas y análisis</b>, con las subcarpetas <b>C · Consultas relacionadas</b>, <b>F · Subconsultas</b>, <b>G · Uniones</b>, <b>J · PIVOT</b>, <b>K · CASE e IF</b> y <b>L · Funciones en SELECT y PIVOT</b>; y la raíz <b>Integridad y vistas</b>, con <b>D · Integridad</b> y <b>E · Vistas</b>. <b>I · Parámetros</b> reúne los ejemplos de parametrización con <code>{{ … }}</code>, incluidas varias consultas y scripts con dos parámetros cada uno. <b>M · Alias</b> trae cuatro consultas que usan un alias de salida en <code>WHERE</code>, <code>GROUP BY</code> y <code>HAVING</code>.</p>
 <p>Al abrirlos se ejecuta la batería automáticamente: el informe debe salir todo correcto. Si quieres modificar uno, usa <b>Guardar proyecto como</b> para no sobrescribir el original. El botón <b>Pruebas</b> vuelve a lanzar la batería cuando quieras.</p>
 <div class="help-callout"><b>Para practicar:</b> abre un fichero, elige una consulta de la carpeta A, cámbiala y usa <b>Convertir en test</b> para guardar tu propio resultado esperado.</div>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Volver arriba</a></div>
@@ -868,6 +868,11 @@ WHERE planta IN (VALUES (0), (1));</pre>
 <p><code>AND</code>, <code>OR</code> y <code>NOT</code>, con paréntesis para dejar claro qué va con qué: <code>(curso = 'A' OR curso = 'B') AND edad &gt;= 18</code>. Sin paréntesis, <code>AND</code> ata más fuerte que <code>OR</code>.</p>
 </section>
 <section>
+<h4>Alias de salida en WHERE</h4>
+<p>Un nombre que no sea columna de las tablas se busca entre los <b>alias del <code>SELECT</code></b>: el motor lo sustituye por la expresión completa. Así <code>SELECT precio * cantidad AS total FROM ventas WHERE total &gt; 100</code> filtra por el cálculo sin repetirlo, y el filtro usa el valor ya calculado.</p>
+<p>También valen en <code>GROUP BY</code> y en <code>HAVING</code> (<code>GROUP BY total</code>, <code>HAVING total &gt; 1</code>). Si el nombre ya es una columna de las tablas, gana la columna; si el alias apunta a un agregado, no se puede usar en <code>WHERE</code> ni en <code>GROUP BY</code>, porque el agregado todavía no existe.</p>
+</section>
+<section>
 <h4>Subconsultas</h4>
 <p>Una <b>subconsulta</b> es un <code>SELECT</code> dentro de otro. Se usa con <code>IN</code> (y <code>NOT IN</code>), con un comparador y <code>ANY</code>/<code>SOME</code> o <code>ALL</code>, y con <code>EXISTS</code> (y <code>NOT EXISTS</code>). Puede leer una <b>consulta usada como tabla</b> y también ponerse en el <code>FROM</code> con un alias (tabla derivada). Si dentro nombra columnas de fuera es <b>correlacionada</b> y se evalúa fila a fila. Usada como valor, tiene que devolver una sola columna y una sola fila.</p>
 </section>
@@ -896,6 +901,17 @@ WHERE edad IS NULL OR telefono IS NOT NULL;</pre>
        nombre
 FROM alumnos
 WHERE NULLIF(TRIM(IFNULL(curso, '')), '') IS NOT NULL;</pre>
+<h4>Alias de salida en WHERE, GROUP BY y HAVING</h4>
+<pre class="sql-ejemplo mono">SELECT nombre, precio * cantidad AS total
+FROM ventas
+WHERE total &gt; 100;
+
+SELECT UPPER(ciudad) AS ciudad, COUNT(*) AS n
+FROM clientes
+WHERE ciudad &lt;&gt; 'MADRID'
+GROUP BY ciudad
+HAVING n &gt;= 2
+ORDER BY n DESC, ciudad;</pre>
 <h4>Subconsultas</h4>
 <pre class="sql-ejemplo mono">SELECT nombre
 FROM alumnos
@@ -923,7 +939,7 @@ WHERE t.total &gt; ALL (SELECT 1 FROM cursos);</pre>
 <section>
 <h4>GROUP BY y HAVING</h4>
 <p><code>GROUP BY</code> junta las filas que comparten los valores indicados (una o varias columnas o expresiones). Las columnas del <code>SELECT</code> que no estén dentro de un agregado tienen que aparecer en el <code>GROUP BY</code>.</p>
-<p><code>HAVING</code> filtra <b>grupos ya calculados</b> (por eso puede usar agregados, al contrario que <code>WHERE</code>, que filtra filas antes).</p>
+<p><code>HAVING</code> filtra <b>grupos ya calculados</b> (por eso puede usar agregados, al contrario que <code>WHERE</code>, que filtra filas antes). Tanto <code>GROUP BY</code> como <code>HAVING</code> admiten el <b>alias de salida</b> de una columna del <code>SELECT</code>: <code>GROUP BY total</code> agrupa por la expresión del alias y <code>HAVING n &gt; 1</code> filtra por el agregado. Si el nombre ya es una columna de las tablas, gana la columna.</p>
 </section>
 <section>
 <h4>ORDER BY</h4>
@@ -950,6 +966,12 @@ FROM empleados
 GROUP BY depto
 HAVING COUNT(*) &gt;= 3 AND AVG(salario) &gt; 1500
 ORDER BY media DESC;</pre>
+<h4>Alias en GROUP BY y HAVING</h4>
+<pre class="sql-ejemplo mono">SELECT LOWER(depto) AS depto, COUNT(*) AS n
+FROM empleados
+GROUP BY depto
+HAVING n &gt;= 3
+ORDER BY n DESC;</pre>
 <h4>Valores distintos dentro de un agregado</h4>
 <pre class="sql-ejemplo mono">SELECT COUNT(DISTINCT puesto) AS puestos,
        COUNT(*) AS empleados,
@@ -1315,6 +1337,7 @@ order_item   = expression [ "ASC" | "DESC" ]
                [ "NULLS" ( "FIRST" | "LAST" ) ] ;</pre>
 <ul>
 <li><code>FROM</code> es <b>opcional</b>: sin él la consulta trabaja sobre una fila sin columnas y solo admite expresiones (números, textos, funciones, subconsultas), no columnas ni <code>*</code>. Detrás de <code>FROM</code> va una referencia y, si quieres, más separadas por comas y uniones; cada referencia admite alias <b>solo con <code>AS</code></b>. Una tabla derivada, <code>(SELECT …) AS t</code> o <code>(VALUES …) AS t</code>, también exige alias.</li>
+<li>En <code>WHERE</code>, <code>GROUP BY</code> y <code>HAVING</code>, un nombre sin cualificar que no sea columna de las fuentes puede ser el <b>alias de salida</b> de un elemento del <code>SELECT</code>; se sustituye por su expresión. Si el nombre es una columna, gana la columna.</li>
 <li><code>VALUES</code> construye filas y sustituye a un <code>select_block</code> en cualquier sitio donde valga una consulta: sola, en un <code>UNION</code>, como subconsulta y como tabla derivada del <code>FROM</code>. Sus filas deben tener el mismo número de columnas; los nombres son <code>column1</code>, <code>column2</code>… salvo que el alias de la tabla derivada los declare entre paréntesis. <code>VALUES</code> no es una palabra reservada: solo se interpreta así al empezar una consulta o dentro de esos paréntesis.</li>
 <li>Los cruces son <code>[INNER] JOIN … ON …</code>, <code>LEFT [OUTER] JOIN … ON …</code> y <code>RIGHT [OUTER] JOIN … ON …</code>. No hay <code>FULL</code>, <code>CROSS</code> ni <code>NATURAL</code>, y <code>ON</code> es obligatorio (no hay <code>USING</code>).</li>
 <li><code>ORDER BY</code> y <code>LIMIT</code> pertenecen al <code>select_query</code> completo: en una operación de conjuntos ordenan y cortan el resultado entero, y dentro de una subconsulta van entre sus paréntesis. <code>LIMIT n, m</code> es el estilo MySQL: primero <code>n</code> filas de salto y después <code>m</code> filas; <code>LIMIT m OFFSET n</code> dice lo mismo. Los dos números son enteros sin signo.</li>
@@ -1439,10 +1462,10 @@ hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
             → ORDER BY → LIMIT / OFFSET</pre>
 <ul>
 <li><b>FROM / JOIN.</b> Se leen las fuentes y se cruzan. Las referencias separadas por comas forman el producto cartesiano; <code>INNER JOIN</code> descarta las parejas que no cumplen <code>ON</code>, <code>LEFT JOIN</code> conserva la fila izquierda y <code>RIGHT JOIN</code> conserva la derecha, rellenando con <code>null</code> las columnas del otro lado cuando no hay pareja. Una clave <code>null</code> no casa con nada y, si hay varias parejas, la fila se repite.</li>
-<li><b>WHERE.</b> Se aplica antes de agrupar y solo pasan las filas cuya condición da <code>true</code>; <code>false</code> y <code>null</code> se descartan. No puede usar agregados.</li>
+<li><b>WHERE.</b> Se aplica antes de agrupar y solo pasan las filas cuya condición da <code>true</code>; <code>false</code> y <code>null</code> se descartan. No puede usar agregados; los alias de salida sí valen, salvo los que apunten a un agregado.</li>
 <li><b>GROUP BY / agregados.</b> Se forman los grupos y se calculan los agregados. Sin <code>GROUP BY</code> hay un único grupo global; si no hay un <code>HAVING</code> que lo descarte, la consulta devuelve una fila aunque el origen esté vacío (<code>COUNT</code> 0 y el resto <code>null</code>).</li>
-<li><b>HAVING.</b> Filtra los grupos ya calculados. Puede usar agregados, pero no los alias del <code>SELECT</code>.</li>
-<li><b>SELECT y DISTINCT.</b> El <code>SELECT</code> calcula las expresiones y asigna los alias; los alias solo se ven en <code>ORDER BY</code>, no en <code>WHERE</code>, <code>GROUP BY</code> ni <code>HAVING</code>. <code>DISTINCT</code> quita filas repetidas comparando la fila proyectada completa, con sus tipos y sus <code>null</code>.</li>
+<li><b>HAVING.</b> Filtra los grupos ya calculados. Puede usar agregados, también a través del alias de salida que el <code>SELECT</code> les da (<code>COUNT(*) AS n … HAVING n &gt; 1</code>).</li>
+<li><b>SELECT y DISTINCT.</b> El <code>SELECT</code> calcula las expresiones y asigna los alias. Un alias de salida se puede usar en <code>WHERE</code>, <code>GROUP BY</code>, <code>HAVING</code> y <code>ORDER BY</code>: en <code>WHERE</code>, <code>GROUP BY</code> y <code>HAVING</code> se sustituye por la expresión del <code>SELECT</code> antes de validar la cláusula, y en <code>ORDER BY</code> se ordena por el valor ya proyectado. En <code>WHERE</code>, <code>GROUP BY</code> y <code>HAVING</code>, si el nombre ya es una columna de las tablas, gana la columna; en <code>ORDER BY</code> manda el alias. Un alias de un agregado no vale en <code>WHERE</code> ni en <code>GROUP BY</code>. <code>DISTINCT</code> quita filas repetidas comparando la fila proyectada completa, con sus tipos y sus <code>null</code>.</li>
 <li><b>UNION, INTERSECT y EXCEPT.</b> Combinan dos resultados ya proyectados. <code>UNION</code> apila; <code>INTERSECT</code> deja las filas que están en los dos lados; <code>EXCEPT</code> las del izquierdo que no están en el derecho. Sin <code>ALL</code> cada fila sale una vez; con <code>ALL</code> se cuentan las repeticiones (<code>INTERSECT ALL</code>: el mínimo; <code>EXCEPT ALL</code>: izquierdo menos derecho). Las filas se comparan completas, con <code>null = null</code> y la misma equivalencia número/texto numérico que <code>=</code>. <code>INTERSECT</code> liga más que <code>UNION</code> y <code>EXCEPT</code>, que se asocian por la izquierda. Los nombres de columna salen del lado izquierdo y el <code>ORDER BY</code>/<code>LIMIT</code> finales valen para el resultado entero.</li>
 <li><b>ORDER BY.</b> Ordena después de proyectar. Puede usar un alias o la posición de una columna del resultado; en una operación de conjuntos, solo columnas o posiciones del resultado. Sin <code>ORDER BY</code> no hay un orden garantizado. Los <code>null</code> van primero en <code>ASC</code> y al final en <code>DESC</code> salvo que <code>NULLS FIRST/LAST</code> diga otra cosa, y esa indicación manda aunque la clave sea <code>DESC</code>.</li>
 <li><b>LIMIT / OFFSET.</b> Corta al final. <code>LIMIT n</code> deja <code>n</code> filas; <code>LIMIT n OFFSET m</code> salta <code>m</code> y deja <code>n</code>; <code>LIMIT n, m</code> es <code>LIMIT m OFFSET n</code>. Un límite 0 no devuelve filas y un salto mayor que el resultado devuelve una lista vacía.</li>
@@ -1463,7 +1486,7 @@ hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
 
 <h4>Fuentes, vistas y parámetros</h4>
 <ul>
-<li><b>Resolución de nombres.</b> En el <code>FROM</code> se busca primero una tabla, después una consulta y después un script; si una tabla y una consulta comparten nombre, gana la tabla. Los alias de tabla deben ser únicos y una columna sin cualificar que exista en varias fuentes es ambigua y da error.</li>
+<li><b>Resolución de nombres.</b> En el <code>FROM</code> se busca primero una tabla, después una consulta y después un script; si una tabla y una consulta comparten nombre, gana la tabla. Los alias de tabla deben ser únicos y una columna sin cualificar que exista en varias fuentes es ambigua y da error. En <code>WHERE</code>, <code>GROUP BY</code> y <code>HAVING</code>, un nombre sin cualificar que no sea columna de las fuentes (tampoco de una consulta exterior) se busca entre los <b>alias de salida</b> del <code>SELECT</code>; si coincide con una columna, la columna manda.</li>
 <li><b>Consultas como tablas.</b> Se ejecutan antes de leerlas y su resultado se materializa con las columnas y los tipos deducidos de los valores; si repiten nombre de columna, gana la última. Las vistas pueden encadenarse, pero no formar un círculo.</li>
 <li><b>Parámetros.</b> El valor por defecto es la primera opción; las pruebas, las vistas y los scripts que leen la consulta usan ese valor, y el elegido en los desplegables vive solo en la sesión. La fuente se resuelve tabla → consulta → script; los <code>null</code> no se ofrecen; los rangos admiten hasta 1000 valores y las fuentes hasta 2000 filas. En <code>IN</code>/<code>NOT IN</code> el parámetro representa la lista completa y el desplegable ofrece «Todos» cuando hay más de un valor.</li>
 </ul>
@@ -1952,13 +1975,13 @@ return summary.map((row, index) =&gt; {
 <tr><th>File</th><th>Language</th><th>Content</th></tr>
 </thead>
 <tbody>
-<tr><td><code>pruebas-sql-educacion.json</code></td><td>Spanish</td><td>8 tables, 190 queries and 32 scripts</td></tr>
-<tr><td><code>pruebas-sql-salud.json</code></td><td>Spanish</td><td>20 tables, 246 queries and 35 scripts</td></tr>
-<tr><td><code>tests-sql-education.json</code></td><td>English</td><td>8 tables, 190 queries and 32 scripts</td></tr>
-<tr><td><code>tests-sql-health.json</code></td><td>English</td><td>20 tables, 246 queries and 35 scripts</td></tr>
+<tr><td><code>pruebas-sql-educacion.json</code></td><td>Spanish</td><td>8 tables, 199 queries and 32 scripts</td></tr>
+<tr><td><code>pruebas-sql-salud.json</code></td><td>Spanish</td><td>20 tables, 255 queries and 35 scripts</td></tr>
+<tr><td><code>tests-sql-education.json</code></td><td>English</td><td>8 tables, 199 queries and 32 scripts</td></tr>
+<tr><td><code>tests-sql-health.json</code></td><td>English</td><td>20 tables, 255 queries and 35 scripts</td></tr>
 </tbody>
 </table>
-<p>The Spanish and English versions are equivalent: the same cases with translated names. <b>Education</b> uses the table folders <b>Structure</b>, <b>People</b>, <b>Academic</b> and <b>Enrollments</b>; <b>health</b> uses <b>Hospital</b>, <b>Catalogues</b>, <b>People</b>, <b>Care</b> and <b>Billing</b>. Queries and scripts are grouped in two levels: the root folders <b>A · Basics and aggregation</b>, <b>B · Joins</b>, <b>H · Scripts as tables</b> and <b>I · Parameters</b>; the root <b>Queries and analysis</b>, with the subfolders <b>C · Related queries</b>, <b>F · Subqueries</b>, <b>G · Unions</b>, <b>J · PIVOT</b>, <b>K · CASE and IF</b> and <b>L · Functions in SELECT and PIVOT</b>; and the root <b>Integrity and views</b>, with <b>D · Integrity</b> and <b>E · Views</b>. <b>I · Parameters</b> gathers the parameterised examples with <code>{{ … }}</code>, including several queries and scripts with two parameters each.</p>
+<p>The Spanish and English versions are equivalent: the same cases with translated names. <b>Education</b> uses the table folders <b>Structure</b>, <b>People</b>, <b>Academic</b> and <b>Enrollments</b>; <b>health</b> uses <b>Hospital</b>, <b>Catalogues</b>, <b>People</b>, <b>Care</b> and <b>Billing</b>. Queries and scripts are grouped in two levels: the root folders <b>A · Basics and aggregation</b>, <b>B · Joins</b>, <b>H · Scripts as tables</b>, <b>I · Parameters</b> and <b>M · Aliases</b>; the root <b>Queries and analysis</b>, with the subfolders <b>C · Related queries</b>, <b>F · Subqueries</b>, <b>G · Unions</b>, <b>J · PIVOT</b>, <b>K · CASE and IF</b> and <b>L · Functions in SELECT and PIVOT</b>; and the root <b>Integrity and views</b>, with <b>D · Integrity</b> and <b>E · Views</b>. <b>I · Parameters</b> gathers the parameterised examples with <code>{{ … }}</code>, including several queries and scripts with two parameters each. <b>M · Aliases</b> brings four queries that use an output alias in <code>WHERE</code>, <code>GROUP BY</code> and <code>HAVING</code>.</p>
 <p>Opening them runs the battery automatically: the report should be all correct. If you want to change one, use <b>Save project as</b> so you do not overwrite the original. The <b>Tests</b> button runs the battery again whenever you want.</p>
 <div class="help-callout"><b>To practise:</b> open a file, choose a query from folder A, change it and use <b>Turn into test</b> to store your own expected result.</div>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Back to top</a></div>
@@ -2313,6 +2336,11 @@ WHERE floor IN (VALUES (0), (1));</pre>
 <p><code>AND</code>, <code>OR</code> and <code>NOT</code>, with parentheses to make clear what goes with what: <code>(course = 'A' OR course = 'B') AND age &gt;= 18</code>. Without parentheses, <code>AND</code> binds tighter than <code>OR</code>.</p>
 </section>
 <section>
+<h4>Output aliases in WHERE</h4>
+<p>A name that is not a column of the tables is looked up among the <b><code>SELECT</code> aliases</b>: the engine replaces it with the whole expression. So <code>SELECT price * quantity AS total FROM sales WHERE total &gt; 100</code> filters by the calculation without repeating it, and the filter uses the value already computed.</p>
+<p>They also work in <code>GROUP BY</code> and <code>HAVING</code> (<code>GROUP BY total</code>, <code>HAVING total &gt; 1</code>). If the name is already a column of the tables, the column wins; if the alias points at an aggregate, it cannot be used in <code>WHERE</code> or <code>GROUP BY</code>, because the aggregate does not exist yet.</p>
+</section>
+<section>
 <h4>Subqueries</h4>
 <p>A <b>subquery</b> is a <code>SELECT</code> inside another one. It is used with <code>IN</code> (and <code>NOT IN</code>), with a comparison and <code>ANY</code>/<code>SOME</code> or <code>ALL</code>, and with <code>EXISTS</code> (and <code>NOT EXISTS</code>). It can read a <b>query used as a table</b> and it can also go in the <code>FROM</code> with an alias (derived table). If it names outer columns inside it is <b>correlated</b> and runs row by row. Used as a value it must return a single column and a single row.</p>
 </section>
@@ -2341,6 +2369,17 @@ WHERE edad IS NULL OR telefono IS NOT NULL;</pre>
        nombre
 FROM alumnos
 WHERE NULLIF(TRIM(IFNULL(curso, '')), '') IS NOT NULL;</pre>
+<h4>Output aliases in WHERE, GROUP BY and HAVING</h4>
+<pre class="sql-ejemplo mono">SELECT name, price * quantity AS total
+FROM sales
+WHERE total &gt; 100;
+
+SELECT UPPER(city) AS city, COUNT(*) AS n
+FROM customers
+WHERE city &lt;&gt; 'MADRID'
+GROUP BY city
+HAVING n &gt;= 2
+ORDER BY n DESC, city;</pre>
 <h4>Subqueries</h4>
 <pre class="sql-ejemplo mono">SELECT nombre
 FROM alumnos
@@ -2368,7 +2407,7 @@ WHERE t.total &gt; ALL (SELECT 1 FROM cursos);</pre>
 <section>
 <h4>GROUP BY y HAVING</h4>
 <p><code>GROUP BY</code> joins the rows that share the given values (one or several columns or expressions). The columns of the <code>SELECT</code> that are not inside an aggregate have to appear in the <code>GROUP BY</code>.</p>
-<p><code>HAVING</code> filters <b>groups already computed</b> (that is why it can use aggregates, unlike <code>WHERE</code>, which filters rows beforehand).</p>
+<p><code>HAVING</code> filters <b>groups already computed</b> (that is why it can use aggregates, unlike <code>WHERE</code>, which filters rows beforehand). Both <code>GROUP BY</code> and <code>HAVING</code> accept the <b>output alias</b> of a <code>SELECT</code> column: <code>GROUP BY total</code> groups by the alias expression and <code>HAVING n &gt; 1</code> filters by the aggregate. If the name is already a column of the tables, the column wins.</p>
 </section>
 <section>
 <h4>ORDER BY</h4>
@@ -2395,6 +2434,12 @@ FROM empleados
 GROUP BY depto
 HAVING COUNT(*) &gt;= 3 AND AVG(salario) &gt; 1500
 ORDER BY media DESC;</pre>
+<h4>Aliases in GROUP BY and HAVING</h4>
+<pre class="sql-ejemplo mono">SELECT LOWER(department) AS department, COUNT(*) AS n
+FROM employees
+GROUP BY department
+HAVING n &gt;= 3
+ORDER BY n DESC;</pre>
 <h4>Distinct values inside an aggregate</h4>
 <pre class="sql-ejemplo mono">SELECT COUNT(DISTINCT puesto) AS puestos,
        COUNT(*) AS empleados,
@@ -2760,6 +2805,7 @@ order_item   = expression [ "ASC" | "DESC" ]
                [ "NULLS" ( "FIRST" | "LAST" ) ] ;</pre>
 <ul>
 <li><code>FROM</code> is <b>optional</b>: without it the query works over a row with no columns and only accepts expressions (numbers, text, functions, subqueries), not columns or <code>*</code>. After <code>FROM</code> comes one reference and, if you want, more separated by commas and joins; every reference takes an alias <b>only with <code>AS</code></b>. A derived table, <code>(SELECT …) AS t</code> or <code>(VALUES …) AS t</code>, also requires an alias.</li>
+<li>In <code>WHERE</code>, <code>GROUP BY</code> and <code>HAVING</code>, an unqualified name that is not a column of the sources can be the <b>output alias</b> of a <code>SELECT</code> item; it is replaced by its expression. If the name is a column, the column wins.</li>
 <li><code>VALUES</code> builds rows and replaces a <code>select_block</code> wherever a query is valid: alone, in a <code>UNION</code>, as a subquery and as a derived table of the <code>FROM</code>. Its rows must have the same number of columns; the names are <code>column1</code>, <code>column2</code>… unless the alias of the derived table declares them in parentheses. <code>VALUES</code> is not a reserved word: it is only read that way at the start of a query or inside those parentheses.</li>
 <li>The joins are <code>[INNER] JOIN … ON …</code>, <code>LEFT [OUTER] JOIN … ON …</code> and <code>RIGHT [OUTER] JOIN … ON …</code>. There is no <code>FULL</code>, <code>CROSS</code> or <code>NATURAL</code>, and <code>ON</code> is compulsory (there is no <code>USING</code>).</li>
 <li><code>ORDER BY</code> and <code>LIMIT</code> belong to the whole <code>select_query</code>: in a set operation they sort and cut the combined result, and inside a subquery they go between its brackets. <code>LIMIT n, m</code> is the MySQL style: first <code>n</code> rows skipped, then <code>m</code> rows; <code>LIMIT m OFFSET n</code> says the same. Both numbers are unsigned integers.</li>
@@ -2884,10 +2930,10 @@ hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
             → ORDER BY → LIMIT / OFFSET</pre>
 <ul>
 <li><b>FROM / JOIN.</b> The sources are read and joined. References separated by commas form the Cartesian product; <code>INNER JOIN</code> drops the pairs that do not satisfy <code>ON</code>, <code>LEFT JOIN</code> keeps the left row and <code>RIGHT JOIN</code> keeps the right one, filling the columns of the other side with <code>null</code> when there is no pair. A <code>null</code> key matches nothing, and if there are several pairs the row is repeated.</li>
-<li><b>WHERE.</b> It runs before grouping and only the rows whose condition is <code>true</code> pass; <code>false</code> and <code>null</code> are discarded. It cannot use aggregates.</li>
+<li><b>WHERE.</b> It runs before grouping and only the rows whose condition is <code>true</code> pass; <code>false</code> and <code>null</code> are discarded. It cannot use aggregates; output aliases do work, except those pointing at an aggregate.</li>
 <li><b>GROUP BY / aggregates.</b> The groups are formed and the aggregates are computed. Without <code>GROUP BY</code> there is a single global group; unless a <code>HAVING</code> discards it, the query returns one row even when the source is empty (<code>COUNT</code> 0 and the rest <code>null</code>).</li>
-<li><b>HAVING.</b> It filters the groups already computed. It can use aggregates, but not the aliases of the <code>SELECT</code>.</li>
-<li><b>SELECT and DISTINCT.</b> The <code>SELECT</code> computes the expressions and assigns the aliases; aliases are only visible in <code>ORDER BY</code>, not in <code>WHERE</code>, <code>GROUP BY</code> or <code>HAVING</code>. <code>DISTINCT</code> drops repeated rows by comparing the whole projected row, with its types and its <code>null</code> values.</li>
+<li><b>HAVING.</b> It filters the groups already computed. It can use aggregates, also through the output alias the <code>SELECT</code> gives them (<code>COUNT(*) AS n … HAVING n &gt; 1</code>).</li>
+<li><b>SELECT and DISTINCT.</b> The <code>SELECT</code> computes the expressions and assigns the aliases. An output alias can be used in <code>WHERE</code>, <code>GROUP BY</code>, <code>HAVING</code> and <code>ORDER BY</code>: in <code>WHERE</code>, <code>GROUP BY</code> and <code>HAVING</code> it is replaced by the <code>SELECT</code> expression before the clause is validated, and in <code>ORDER BY</code> it sorts by the value already projected. In <code>WHERE</code>, <code>GROUP BY</code> and <code>HAVING</code>, if the name is already a column of the tables, the column wins; in <code>ORDER BY</code> the alias wins. An aggregate alias does not work in <code>WHERE</code> or <code>GROUP BY</code>. <code>DISTINCT</code> drops repeated rows by comparing the whole projected row, with its types and its <code>null</code> values.</li>
 <li><b>UNION, INTERSECT and EXCEPT.</b> They combine two already projected results. <code>UNION</code> stacks them; <code>INTERSECT</code> keeps the rows present on both sides; <code>EXCEPT</code> keeps the left rows that are not on the right. Without <code>ALL</code> every row appears once; with <code>ALL</code> the repetitions count (<code>INTERSECT ALL</code>: the minimum; <code>EXCEPT ALL</code>: left minus right). Rows are compared whole, with <code>null = null</code> and the same number/numeric-text equivalence as <code>=</code>. <code>INTERSECT</code> binds tighter than <code>UNION</code> and <code>EXCEPT</code>, which associate from the left. Column names come from the left side, and the final <code>ORDER BY</code>/<code>LIMIT</code> apply to the whole result.</li>
 <li><b>ORDER BY.</b> It sorts after projection. It can use an alias or the position of a result column; in a set operation, only result columns or positions. Without <code>ORDER BY</code> there is no guaranteed order. <code>null</code> values go first in <code>ASC</code> and last in <code>DESC</code> unless <code>NULLS FIRST/LAST</code> says otherwise, and that instruction wins even when the key is <code>DESC</code>.</li>
 <li><b>LIMIT / OFFSET.</b> It cuts at the end. <code>LIMIT n</code> leaves <code>n</code> rows; <code>LIMIT n OFFSET m</code> skips <code>m</code> and leaves <code>n</code>; <code>LIMIT n, m</code> is <code>LIMIT m OFFSET n</code>. A limit of 0 returns no rows and a skip beyond the result returns an empty list.</li>
@@ -2908,7 +2954,7 @@ hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
 
 <h4>Sources, views and parameters</h4>
 <ul>
-<li><b>Name resolution.</b> In <code>FROM</code> a table is looked up first, then a query and then a script; if a table and a query share a name, the table wins. Table aliases must be unique, and an unqualified column that exists in several sources is ambiguous and raises an error.</li>
+<li><b>Name resolution.</b> In <code>FROM</code> a table is looked up first, then a query and then a script; if a table and a query share a name, the table wins. Table aliases must be unique, and an unqualified column that exists in several sources is ambiguous and raises an error. In <code>WHERE</code>, <code>GROUP BY</code> and <code>HAVING</code>, an unqualified name that is not a column of the sources (nor of an outer query) is looked up among the <b>output aliases</b> of the <code>SELECT</code>; if it matches a column, the column wins.</li>
 <li><b>Queries as tables.</b> They run before being read and their result is materialised with the columns and types inferred from the values; if column names repeat, the last one wins. Views can be chained but cannot form a cycle.</li>
 <li><b>Parameters.</b> The default value is the first option; tests, views and scripts that read the query use that value, and the one chosen in the drop-downs lives only in the session. The source is resolved table → query → script; <code>null</code> values are not offered; ranges allow at most 1000 values and sources at most 2000 rows. In <code>IN</code>/<code>NOT IN</code> the parameter stands for the whole list and the drop-down offers “All” when there is more than one value.</li>
 </ul>

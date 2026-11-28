@@ -1,7 +1,7 @@
 {
   "format": "datilandia",
   "version": 2,
-  "name": "Pruebas SQL · Salud y hospitales (20 tablas, 251 consultas, 35 scripts)",
+  "name": "Pruebas SQL · Salud y hospitales (20 tablas, 255 consultas, 35 scripts)",
   "folders": [
     "A · Básicas y agregados",
     "B · Uniones (join)",
@@ -12,6 +12,7 @@
     "J · PIVOT",
     "K · CASE e IF",
     "L · Funciones en SELECT y PIVOT",
+    "M · Alias",
     "Integridad y vistas",
     "D · Integridad",
     "E · Vistas",
@@ -24986,6 +24987,142 @@
       },
       "folder": "L · Funciones en SELECT y PIVOT",
       "color": "#dde5fa"
+    },
+    {
+      "name": "M01 · Filtrar por el alias de un cálculo",
+      "description": "WHERE compara el alias cientos_camas, definido en el SELECT: los dos hospitales con más de 900 camas, de mayor a menor.",
+      "keywords": [
+        "salud",
+        "alias",
+        "where"
+      ],
+      "sql": "SELECT nombre, num_camas / 100 AS cientos_camas FROM hospitales WHERE cientos_camas > 9 ORDER BY cientos_camas DESC, nombre",
+      "assert": {
+        "columns": [
+          "nombre",
+          "cientos_camas"
+        ],
+        "rows": [
+          [
+            "Hospital Virgen del Rocío",
+            13.5
+          ],
+          [
+            "Hospital Universitario La Paz",
+            12
+          ]
+        ]
+      },
+      "folder": "M · Alias",
+      "color": "#e6e6e6"
+    },
+    {
+      "name": "M02 · Agrupar por un alias",
+      "description": "GROUP BY usa el alias nivel y el resultado cuenta las habitaciones por planta: 2 en la planta 0, 8 en la 1, 4 en la 2 y la 3 y 7 en la 4 y la 5.",
+      "keywords": [
+        "salud",
+        "alias",
+        "group-by",
+        "agregado"
+      ],
+      "sql": "SELECT planta AS nivel, COUNT(*) AS habitaciones FROM habitaciones GROUP BY nivel ORDER BY nivel",
+      "assert": {
+        "columns": [
+          "nivel",
+          "habitaciones"
+        ],
+        "rows": [
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            8
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            7
+          ],
+          [
+            5,
+            7
+          ]
+        ]
+      },
+      "folder": "M · Alias",
+      "color": "#e6e6e6"
+    },
+    {
+      "name": "M03 · Filtrar grupos por un alias",
+      "description": "HAVING lee el alias medicos de COUNT(*): las categorías con cinco o más médicos.",
+      "keywords": [
+        "salud",
+        "alias",
+        "having",
+        "agregado"
+      ],
+      "sql": "SELECT categoria, COUNT(*) AS medicos FROM medicos GROUP BY categoria HAVING medicos >= 5 ORDER BY medicos DESC, categoria",
+      "assert": {
+        "columns": [
+          "categoria",
+          "medicos"
+        ],
+        "rows": [
+          [
+            "Adjunto",
+            14
+          ],
+          [
+            "Residente",
+            8
+          ],
+          [
+            "Jefe de Sección",
+            6
+          ]
+        ]
+      },
+      "folder": "M · Alias",
+      "color": "#e6e6e6"
+    },
+    {
+      "name": "M04 · Alias en WHERE, GROUP BY y HAVING",
+      "description": "El alias grupo_categoria se usa en WHERE y en GROUP BY y el alias medicos en HAVING: las categorías distintas de Residente con al menos tres médicos, de más a menos.",
+      "keywords": [
+        "salud",
+        "alias",
+        "where",
+        "group-by",
+        "having"
+      ],
+      "sql": "SELECT UPPER(categoria) AS grupo_categoria, COUNT(*) AS medicos FROM medicos WHERE grupo_categoria <> 'RESIDENTE' GROUP BY grupo_categoria HAVING medicos >= 3 ORDER BY medicos DESC, grupo_categoria",
+      "assert": {
+        "columns": [
+          "grupo_categoria",
+          "medicos"
+        ],
+        "rows": [
+          [
+            "ADJUNTO",
+            14
+          ],
+          [
+            "JEFE DE SECCIÓN",
+            6
+          ]
+        ]
+      },
+      "folder": "M · Alias",
+      "color": "#e6e6e6"
     }
   ],
   "scripts": [

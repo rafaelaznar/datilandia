@@ -1,7 +1,7 @@
 {
   "format": "datilandia",
   "version": 2,
-  "name": "Pruebas SQL · Educación (8 tablas, 195 consultas, 32 scripts)",
+  "name": "Pruebas SQL · Educación (8 tablas, 199 consultas, 32 scripts)",
   "folders": [
     "A · Básicas y agregados",
     "B · Uniones (join)",
@@ -12,6 +12,7 @@
     "J · PIVOT",
     "K · CASE e IF",
     "L · Funciones en SELECT y PIVOT",
+    "M · Alias",
     "Integridad y vistas",
     "D · Integridad",
     "E · Vistas",
@@ -10622,6 +10623,130 @@
       },
       "folder": "L · Funciones en SELECT y PIVOT",
       "color": "#dde5fa"
+    },
+    {
+      "name": "M01 · Filtrar por el alias de un cálculo",
+      "description": "WHERE compara el alias miles_aforo, definido en el SELECT: las dos sedes con más de 3000 plazas, de mayor a menor.",
+      "keywords": [
+        "educacion",
+        "alias",
+        "where"
+      ],
+      "sql": "SELECT nombre, aforo_maximo / 1000 AS miles_aforo FROM sedes WHERE miles_aforo > 3 ORDER BY miles_aforo DESC, nombre",
+      "assert": {
+        "columns": [
+          "nombre",
+          "miles_aforo"
+        ],
+        "rows": [
+          [
+            "Campus Norte",
+            4.5
+          ],
+          [
+            "Campus Andino",
+            3.2
+          ]
+        ]
+      },
+      "folder": "M · Alias",
+      "color": "#e6e6e6"
+    },
+    {
+      "name": "M02 · Agrupar por un alias",
+      "description": "GROUP BY usa el alias nivel y el resultado cuenta las aulas por planta: 10 en la primera, 3 en la segunda y 3 en la tercera.",
+      "keywords": [
+        "educacion",
+        "alias",
+        "group-by",
+        "agregado"
+      ],
+      "sql": "SELECT planta AS nivel, COUNT(*) AS aulas FROM aulas GROUP BY nivel ORDER BY nivel",
+      "assert": {
+        "columns": [
+          "nivel",
+          "aulas"
+        ],
+        "rows": [
+          [
+            1,
+            10
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            3
+          ]
+        ]
+      },
+      "folder": "M · Alias",
+      "color": "#e6e6e6"
+    },
+    {
+      "name": "M03 · Filtrar grupos por un alias",
+      "description": "HAVING lee el alias estudiantes de COUNT(*): solo los estudios con cinco o más estudiantes.",
+      "keywords": [
+        "educacion",
+        "alias",
+        "having",
+        "agregado"
+      ],
+      "sql": "SELECT codigo_estudio, COUNT(*) AS estudiantes FROM estudiantes GROUP BY codigo_estudio HAVING estudiantes >= 5 ORDER BY estudiantes DESC, codigo_estudio",
+      "assert": {
+        "columns": [
+          "codigo_estudio",
+          "estudiantes"
+        ],
+        "rows": [
+          [
+            "GINF",
+            7
+          ],
+          [
+            "GMED",
+            5
+          ]
+        ]
+      },
+      "folder": "M · Alias",
+      "color": "#e6e6e6"
+    },
+    {
+      "name": "M04 · Alias en WHERE, GROUP BY y HAVING",
+      "description": "El alias grupo_categoria se usa en WHERE y en GROUP BY y el alias docentes en HAVING: las categorías docentes distintas de Asociado con al menos dos docentes, de más a menos.",
+      "keywords": [
+        "educacion",
+        "alias",
+        "where",
+        "group-by",
+        "having"
+      ],
+      "sql": "SELECT UPPER(categoria) AS grupo_categoria, COUNT(*) AS docentes FROM docentes WHERE grupo_categoria <> 'ASOCIADO' GROUP BY grupo_categoria HAVING docentes >= 2 ORDER BY docentes DESC, grupo_categoria",
+      "assert": {
+        "columns": [
+          "grupo_categoria",
+          "docentes"
+        ],
+        "rows": [
+          [
+            "TITULAR",
+            4
+          ],
+          [
+            "CATEDRÁTICA",
+            3
+          ],
+          [
+            "AYUDANTE",
+            2
+          ]
+        ]
+      },
+      "folder": "M · Alias",
+      "color": "#e6e6e6"
     }
   ],
   "scripts": [

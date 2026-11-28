@@ -1,8 +1,8 @@
-# Pruebas SQL · Educación (8 tablas, 195 consultas, 32 scripts)
+# Pruebas SQL · Educación (8 tablas, 199 consultas, 32 scripts)
 
 Documento generado a partir de `pruebas-sql-educacion.json`.
 
-**Contenido:** 8 tablas · 195 consultas · 32 scripts.
+**Contenido:** 8 tablas · 199 consultas · 32 scripts.
 
 > Carga `pruebas-sql-educacion.json` con el botón **Datos** de markilandia para que las inserciones de este documento ejecuten cada consulta y cada script y muestren su resultado.
 
@@ -1722,6 +1722,56 @@ PIVOT (SELECT UPPER(CASE WHEN horas_semanales >= 15 THEN 'alta' ELSE 'baja' END)
 ```
 
 {{query:L08 · PIVOT con funciones escalares en el eje de filas}}
+
+### M · Alias
+
+#### M01 · Filtrar por el alias de un cálculo
+
+WHERE compara el alias miles_aforo, definido en el SELECT: las dos sedes con más de 3000 plazas, de mayor a menor.
+
+Palabras clave: `educacion`, `alias`, `where`
+
+```sql
+SELECT nombre, aforo_maximo / 1000 AS miles_aforo FROM sedes WHERE miles_aforo > 3 ORDER BY miles_aforo DESC, nombre
+```
+
+{{query:M01 · Filtrar por el alias de un cálculo}}
+
+#### M02 · Agrupar por un alias
+
+GROUP BY usa el alias nivel y el resultado cuenta las aulas por planta: 10 en la primera, 3 en la segunda y 3 en la tercera.
+
+Palabras clave: `educacion`, `alias`, `group-by`, `agregado`
+
+```sql
+SELECT planta AS nivel, COUNT(*) AS aulas FROM aulas GROUP BY nivel ORDER BY nivel
+```
+
+{{query:M02 · Agrupar por un alias}}
+
+#### M03 · Filtrar grupos por un alias
+
+HAVING lee el alias estudiantes de COUNT(*): solo los estudios con cinco o más estudiantes.
+
+Palabras clave: `educacion`, `alias`, `having`, `agregado`
+
+```sql
+SELECT codigo_estudio, COUNT(*) AS estudiantes FROM estudiantes GROUP BY codigo_estudio HAVING estudiantes >= 5 ORDER BY estudiantes DESC, codigo_estudio
+```
+
+{{query:M03 · Filtrar grupos por un alias}}
+
+#### M04 · Alias en WHERE, GROUP BY y HAVING
+
+El alias grupo_categoria se usa en WHERE y en GROUP BY y el alias docentes en HAVING: las categorías docentes distintas de Asociado con al menos dos docentes, de más a menos.
+
+Palabras clave: `educacion`, `alias`, `where`, `group-by`, `having`
+
+```sql
+SELECT UPPER(categoria) AS grupo_categoria, COUNT(*) AS docentes FROM docentes WHERE grupo_categoria <> 'ASOCIADO' GROUP BY grupo_categoria HAVING docentes >= 2 ORDER BY docentes DESC, grupo_categoria
+```
+
+{{query:M04 · Alias en WHERE, GROUP BY y HAVING}}
 
 ### Integridad y vistas
 

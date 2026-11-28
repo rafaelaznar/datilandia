@@ -9477,6 +9477,19 @@
           outerRefs: new Set(),
           outputAliases: ast.columns.filter((col) => col.alias).map((col) => col.alias),
         };
+        // The output aliases named in WHERE, GROUP BY and HAVING silently
+        // become the expression the SELECT gives that name (see
+        // SqlValidator.expandOutputAliases). It is done before walking the
+        // clauses: the aliased expression has to be validated and annotated
+        // as any other node, and GROUP BY must already hold the real
+        // expression so the grouping keys are the columns it reads, not the
+        // alias name.
+        const aliasExpressions = SqlValidator.outputAliasExpressions(ast, context);
+        if (aliasExpressions.size > 0) {
+          ast.groupBy = ast.groupBy.map((expr) => SqlValidator.expandOutputAliases(expr, aliasExpressions));
+          ast.where = SqlValidator.expandOutputAliases(ast.where, aliasExpressions);
+          ast.having = SqlValidator.expandOutputAliases(ast.having, aliasExpressions);
+        }
         ast.groupBy.forEach((expr) => SqlValidator.walk(expr, "group", context, false));
         context.groupKeys = SqlValidator.groupKeys(ast);
         context.requiresGrouping = SqlValidator.queryUsesAggregates(ast) || ast.groupBy.length > 0;
@@ -9494,6 +9507,89 @@
         });
         ast.orderBy.forEach((item) => SqlValidator.validateOrderItem(item, context, SqlValidator.outputColumnCount(ast, sources)));
         return { sources, outer: context.outer, hasAggregates: context.requiresGrouping, outerRefs: context.outerRefs };
+      },
+
+      /** Output aliases of a SELECT that can be used from WHERE, GROUP BY and
+       *  HAVING: lower-case alias → the expression the SELECT gives it.
+       *
+       *  This is an extension to the standard, which only lets ORDER BY name
+       *  an output alias. It is deliberately additive: a name that already
+       *  belongs to a field of the FROM/JOIN sources (or of an enclosing query,
+       *  for a correlated subquery) keeps resolving to that column, exactly as
+       *  before, so no existing query changes meaning. Only a bare name that
+       *  would fail with «column not found» today is taken from the SELECT
+       *  list. The first of two equal aliases wins, as in ORDER BY. */
+      outputAliasExpressions(ast, context) {
+        const reserved = new Set();
+        const reserve = (sources) => (sources || []).forEach((source) => {
+          source.fields.forEach((canonical, lower) => reserved.add(lower));
+        });
+        reserve(context.sources);
+        reserve(context.outer);
+        const expressions = new Map();
+        ast.columns.forEach((col) => {
+          if (!col.alias) {
+            return;
+          }
+          const key = col.alias.toLowerCase();
+          if (reserved.has(key) || expressions.has(key)) {
+            return;
+          }
+          expressions.set(key, col.expr);
+        });
+        return expressions;
+      },
+
+      /** Replaces, inside a WHERE/GROUP BY/HAVING expression, every bare name
+       *  that is an output alias by the SELECT expression itself. Sharing the
+       *  node is safe because every use lives in the same query: it is
+       *  validated and planned again for each clause, the annotations are the
+       *  same, and an aggregate named in HAVING is computed only once (the
+       *  executor keys its aggregates by node). Inside the SELECT expression
+       *  no further aliases are expanded: an alias names a SELECT expression,
+       *  not another alias. */
+      expandOutputAliases(expr, aliases) {
+        if (!expr || typeof expr !== "object") {
+          return expr;
+        }
+        if (expr.type === "column" && !expr.table) {
+          const target = aliases.get(String(expr.name).toLowerCase());
+          if (target) {
+            return target;
+          }
+        }
+        // Rebuild the children in place. The walk is the same one the other
+        // generic traversals use: CASE stores its branches as {when, then}
+        // objects, and a subquery (a whole SELECT) is not an expression, so
+        // this rewrite never reaches into another query.
+        if (expr.type === "case") {
+          if (expr.operand) {
+            expr.operand = SqlValidator.expandOutputAliases(expr.operand, aliases);
+          }
+          expr.whens.forEach((branch) => {
+            branch.when = SqlValidator.expandOutputAliases(branch.when, aliases);
+            branch.then = SqlValidator.expandOutputAliases(branch.then, aliases);
+          });
+          if (expr.else) {
+            expr.else = SqlValidator.expandOutputAliases(expr.else, aliases);
+          }
+          return expr;
+        }
+        const isExpression = (value) => value && typeof value === "object"
+          && typeof value.type === "string" && value.type !== "select" && value.type !== "setop";
+        Object.keys(expr).forEach((key) => {
+          const value = expr[key];
+          if (Array.isArray(value)) {
+            value.forEach((item, index) => {
+              if (isExpression(item)) {
+                value[index] = SqlValidator.expandOutputAliases(item, aliases);
+              }
+            });
+          } else if (isExpression(value)) {
+            expr[key] = SqlValidator.expandOutputAliases(value, aliases);
+          }
+        });
+        return expr;
       },
 
       /** Resolves the sources of the FROM and the JOINs against the project: a

@@ -13036,6 +13036,19 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
           outerRefs: new Set(),
           outputAliases: ast.columns.filter((col) => col.alias).map((col) => col.alias),
         };
+        // The output aliases named in WHERE, GROUP BY and HAVING silently
+        // become the expression the SELECT gives that name (see
+        // SqlValidator.expandOutputAliases). It is done before walking the
+        // clauses: the aliased expression has to be validated and annotated
+        // as any other node, and GROUP BY must already hold the real
+        // expression so the grouping keys are the columns it reads, not the
+        // alias name.
+        const aliasExpressions = SqlValidator.outputAliasExpressions(ast, context);
+        if (aliasExpressions.size > 0) {
+          ast.groupBy = ast.groupBy.map((expr) => SqlValidator.expandOutputAliases(expr, aliasExpressions));
+          ast.where = SqlValidator.expandOutputAliases(ast.where, aliasExpressions);
+          ast.having = SqlValidator.expandOutputAliases(ast.having, aliasExpressions);
+        }
         ast.groupBy.forEach((expr) => SqlValidator.walk(expr, "group", context, false));
         context.groupKeys = SqlValidator.groupKeys(ast);
         context.requiresGrouping = SqlValidator.queryUsesAggregates(ast) || ast.groupBy.length > 0;
@@ -13053,6 +13066,89 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         });
         ast.orderBy.forEach((item) => SqlValidator.validateOrderItem(item, context, SqlValidator.outputColumnCount(ast, sources)));
         return { sources, outer: context.outer, hasAggregates: context.requiresGrouping, outerRefs: context.outerRefs };
+      },
+
+      /** Output aliases of a SELECT that can be used from WHERE, GROUP BY and
+       *  HAVING: lower-case alias → the expression the SELECT gives it.
+       *
+       *  This is an extension to the standard, which only lets ORDER BY name
+       *  an output alias. It is deliberately additive: a name that already
+       *  belongs to a field of the FROM/JOIN sources (or of an enclosing query,
+       *  for a correlated subquery) keeps resolving to that column, exactly as
+       *  before, so no existing query changes meaning. Only a bare name that
+       *  would fail with «column not found» today is taken from the SELECT
+       *  list. The first of two equal aliases wins, as in ORDER BY. */
+      outputAliasExpressions(ast, context) {
+        const reserved = new Set();
+        const reserve = (sources) => (sources || []).forEach((source) => {
+          source.fields.forEach((canonical, lower) => reserved.add(lower));
+        });
+        reserve(context.sources);
+        reserve(context.outer);
+        const expressions = new Map();
+        ast.columns.forEach((col) => {
+          if (!col.alias) {
+            return;
+          }
+          const key = col.alias.toLowerCase();
+          if (reserved.has(key) || expressions.has(key)) {
+            return;
+          }
+          expressions.set(key, col.expr);
+        });
+        return expressions;
+      },
+
+      /** Replaces, inside a WHERE/GROUP BY/HAVING expression, every bare name
+       *  that is an output alias by the SELECT expression itself. Sharing the
+       *  node is safe because every use lives in the same query: it is
+       *  validated and planned again for each clause, the annotations are the
+       *  same, and an aggregate named in HAVING is computed only once (the
+       *  executor keys its aggregates by node). Inside the SELECT expression
+       *  no further aliases are expanded: an alias names a SELECT expression,
+       *  not another alias. */
+      expandOutputAliases(expr, aliases) {
+        if (!expr || typeof expr !== "object") {
+          return expr;
+        }
+        if (expr.type === "column" && !expr.table) {
+          const target = aliases.get(String(expr.name).toLowerCase());
+          if (target) {
+            return target;
+          }
+        }
+        // Rebuild the children in place. The walk is the same one the other
+        // generic traversals use: CASE stores its branches as {when, then}
+        // objects, and a subquery (a whole SELECT) is not an expression, so
+        // this rewrite never reaches into another query.
+        if (expr.type === "case") {
+          if (expr.operand) {
+            expr.operand = SqlValidator.expandOutputAliases(expr.operand, aliases);
+          }
+          expr.whens.forEach((branch) => {
+            branch.when = SqlValidator.expandOutputAliases(branch.when, aliases);
+            branch.then = SqlValidator.expandOutputAliases(branch.then, aliases);
+          });
+          if (expr.else) {
+            expr.else = SqlValidator.expandOutputAliases(expr.else, aliases);
+          }
+          return expr;
+        }
+        const isExpression = (value) => value && typeof value === "object"
+          && typeof value.type === "string" && value.type !== "select" && value.type !== "setop";
+        Object.keys(expr).forEach((key) => {
+          const value = expr[key];
+          if (Array.isArray(value)) {
+            value.forEach((item, index) => {
+              if (isExpression(item)) {
+                value[index] = SqlValidator.expandOutputAliases(item, aliases);
+              }
+            });
+          } else if (isExpression(value)) {
+            expr[key] = SqlValidator.expandOutputAliases(value, aliases);
+          }
+        });
+        return expr;
       },
 
       /** Resolves the sources of the FROM and the JOINs against the project: a
@@ -36786,6 +36882,132 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         assert(!result.ok && result.error instanceof SqlValidationError, "number out of range: " + sql);
         assert(result.error.message.includes("1 column"), "it says how many columns there are: " + result.error.message);
       });
+    });
+
+    /* --- Cases T7f: output aliases in WHERE, GROUP BY and HAVING --------- */
+
+    /** Rows of a query of the SQL sample project, failing with its message. */
+    function rowsOfSql(sql) {
+      const result = SqlEngine.runSafe(sql, buildSqlTestProject());
+      assert(result.ok, "valid query «" + sql + "»: " + (result.error && result.error.message));
+      return result.result.rows;
+    }
+
+    SelfTests.add("When_OutputAliasInWhere_Expect_ExpressionEvaluatedPerRow", () => {
+      // age * 2 is calculated before filtering, as if the expression had been
+      // written in the WHERE: Luis (90) and Pep (100) pass, Ana (62) and
+      // Marta (56) do not.
+      assertEqual(
+        rowsOfSql("SELECT name, age * 2 AS double_age FROM employees WHERE double_age > 80 ORDER BY double_age, name"),
+        [["Luis", 90], ["Pep", 100]],
+        "the WHERE reads the alias of the arithmetic expression",
+      );
+    });
+
+    SelfTests.add("When_OutputAliasInsideCaseInWhere_Expect_Expanded", () => {
+      // The alias can also appear inside the branches of a CASE, which the
+      // rewrite walks on its own: the condition is evaluated row by row.
+      assertEqual(
+        rowsOfSql("SELECT name, age * 2 AS double_age FROM employees WHERE CASE WHEN double_age > 80 THEN 1 ELSE 0 END = 1 ORDER BY name"),
+        [["Luis", 90], ["Pep", 100]],
+        "the alias is expanded inside a CASE of the WHERE",
+      );
+    });
+
+    SelfTests.add("When_OutputAliasInGroupBy_Expect_GroupsBySelectedExpression", () => {
+      // The alias groups by department, not by its name: two Sales rows and
+      // one IT row; the null department is left out by the WHERE.
+      assertEqual(
+        rowsOfSql("SELECT department AS dept, COUNT(*) AS n FROM employees WHERE department IS NOT NULL GROUP BY dept ORDER BY dept"),
+        [["IT", 1], ["Sales", 2]],
+        "the GROUP BY reads the alias of a column",
+      );
+    });
+
+    SelfTests.add("When_OutputAliasInHaving_Expect_FiltersGroups", () => {
+      assertEqual(
+        rowsOfSql("SELECT department, COUNT(*) AS n FROM employees GROUP BY department HAVING n > 1 ORDER BY department"),
+        [["Sales", 2]],
+        "the HAVING reads the alias of the aggregate",
+      );
+      // The same alias twice reuses the aggregate instead of computing it
+      // again: the result is exactly the intersection of both conditions.
+      assertEqual(
+        rowsOfSql("SELECT department, COUNT(*) AS n FROM employees GROUP BY department HAVING n > 1 AND n < 5 ORDER BY department"),
+        [["Sales", 2]],
+        "the same aggregate alias can be used more than once in HAVING",
+      );
+    });
+
+    SelfTests.add("When_OutputAliasInWhereGroupByAndHaving_Expect_AllClausesSeeIt", () => {
+      // One alias (dept) in WHERE and GROUP BY and another one (people) in
+      // HAVING: all three clauses read the SELECT list.
+      assertEqual(
+        rowsOfSql("SELECT LOWER(department) AS dept, COUNT(*) AS people FROM employees WHERE dept IS NOT NULL AND dept <> 'it' GROUP BY dept HAVING people >= 2 ORDER BY people DESC, dept"),
+        [["sales", 2]],
+        "WHERE, GROUP BY and HAVING resolve the aliases",
+      );
+    });
+
+    SelfTests.add("When_OutputAliasUsesDifferentCase_Expect_Resolved", () => {
+      // Names are case-insensitive, as everywhere else in the engine.
+      assertEqual(
+        rowsOfSql("SELECT department AS dept, COUNT(*) AS n FROM employees GROUP BY DEPT HAVING N > 1 ORDER BY DEPT"),
+        [["Sales", 2]],
+        "the alias is found whatever its case",
+      );
+    });
+
+    SelfTests.add("When_OutputAliasShadowsAColumn_Expect_ColumnWins", () => {
+      // The extension only fills names that do not exist as columns: `age` is
+      // a real field, so the WHERE still reads it (not the department alias),
+      // exactly as before. This keeps every existing query unchanged.
+      assertEqual(
+        rowsOfSql("SELECT name, department AS age FROM employees WHERE age > 40 ORDER BY name"),
+        [["Luis", "IT"], ["Pep", null]],
+        "a real column takes precedence over an output alias with its name",
+      );
+    });
+
+    SelfTests.add("When_OutputAliasInWhereOfQueryWithoutFrom_Expect_Expanded", () => {
+      const result = SqlEngine.runSafe("SELECT 2 * 3 AS six WHERE six = 6", buildSqlTestProject());
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(result.result.rows, [[6]], "an alias of an expression without FROM is visible in WHERE");
+    });
+
+    SelfTests.add("When_OutputAliasOfSubqueryInWhere_Expect_Expanded", () => {
+      // The alias points at a scalar subquery: the same subquery is prepared
+      // and run by the WHERE and by the projection.
+      assertEqual(
+        rowsOfSql("SELECT name, (SELECT COUNT(*) FROM departments) AS total FROM employees WHERE total = 2 ORDER BY name"),
+        [["Ana", 2], ["Luis", 2], ["Marta", 2], ["Pep", 2]],
+        "an alias of a scalar subquery is visible in WHERE",
+      );
+    });
+
+    SelfTests.add("When_OutputAliasOfAggregateInWhere_Expect_Error", () => {
+      const result = SqlEngine.runSafe("SELECT COUNT(*) AS n FROM employees WHERE n > 1", buildSqlTestProject());
+      assert(!result.ok, "an aggregate cannot be filtered in WHERE, even through an alias");
+      assert(result.error instanceof SqlValidationError, "it is a validation error: " + (result.error && result.error.name));
+      assert(result.error.message.includes("WHERE") && result.error.message.includes("COUNT"), "it names the aggregate and the clause: " + result.error.message);
+      assert(result.error.hint.includes("HAVING"), "it suggests HAVING: " + result.error.hint);
+    });
+
+    SelfTests.add("When_OutputAliasOfAggregateInGroupBy_Expect_Error", () => {
+      const result = SqlEngine.runSafe("SELECT COUNT(*) AS n FROM employees GROUP BY n", buildSqlTestProject());
+      assert(!result.ok, "an aggregate cannot be a grouping key, even through an alias");
+      assert(result.error instanceof SqlValidationError, "it is a validation error: " + (result.error && result.error.name));
+      assert(result.error.message.includes("GROUP BY") && result.error.message.includes("COUNT"), "it names the aggregate and the clause: " + result.error.message);
+    });
+
+    SelfTests.add("When_OutputAliasOfGroupKeyInHaving_Expect_Expanded", () => {
+      // The alias `dept` names the grouped column: it works in GROUP BY and
+      // also in HAVING, where the grouping rules still apply.
+      assertEqual(
+        rowsOfSql("SELECT department AS dept, COUNT(*) AS n FROM employees GROUP BY dept HAVING dept = 'Sales'"),
+        [["Sales", 2]],
+        "the alias of a grouping key is visible in HAVING",
+      );
     });
 
     SelfTests.add("When_QueryNamesRepeatInFile_Expect_LoadError", () => {

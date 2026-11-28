@@ -1,7 +1,7 @@
 {
   "format": "datilandia",
   "version": 2,
-  "name": "SQL tests · Education (8 tables, 195 queries, 32 scripts)",
+  "name": "SQL tests · Education (8 tables, 199 queries, 32 scripts)",
   "folders": [
     "A · Basics and aggregation",
     "B · Joins",
@@ -12,6 +12,7 @@
     "J · PIVOT",
     "K · CASE and IF",
     "L · Functions in SELECT and PIVOT",
+    "M · Aliases",
     "Integrity and views",
     "D · Integrity",
     "E · Views",
@@ -10616,6 +10617,130 @@
       },
       "folder": "L · Functions in SELECT and PIVOT",
       "color": "#dde5fa"
+    },
+    {
+      "name": "M01 · Filter by the alias of a calculation",
+      "description": "WHERE compares the alias capacity_thousands, defined in the SELECT: the two campuses with more than 3000 places, from largest to smallest.",
+      "keywords": [
+        "education",
+        "aliases",
+        "where"
+      ],
+      "sql": "SELECT name, max_capacity / 1000 AS capacity_thousands FROM campuses WHERE capacity_thousands > 3 ORDER BY capacity_thousands DESC, name",
+      "assert": {
+        "columns": [
+          "name",
+          "capacity_thousands"
+        ],
+        "rows": [
+          [
+            "North Campus",
+            4.5
+          ],
+          [
+            "Andean Campus",
+            3.2
+          ]
+        ]
+      },
+      "folder": "M · Aliases",
+      "color": "#e6e6e6"
+    },
+    {
+      "name": "M02 · Group by an alias",
+      "description": "GROUP BY uses the alias level and the result counts the classrooms per floor: 10 on the first, 3 on the second and 3 on the third.",
+      "keywords": [
+        "education",
+        "aliases",
+        "group-by",
+        "aggregate"
+      ],
+      "sql": "SELECT floor AS level, COUNT(*) AS classrooms FROM classrooms GROUP BY level ORDER BY level",
+      "assert": {
+        "columns": [
+          "level",
+          "classrooms"
+        ],
+        "rows": [
+          [
+            1,
+            10
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            3
+          ]
+        ]
+      },
+      "folder": "M · Aliases",
+      "color": "#e6e6e6"
+    },
+    {
+      "name": "M03 · Filter groups by an alias",
+      "description": "HAVING reads the alias students of COUNT(*): only the degrees with five or more students.",
+      "keywords": [
+        "education",
+        "aliases",
+        "having",
+        "aggregate"
+      ],
+      "sql": "SELECT degree_code, COUNT(*) AS students FROM students GROUP BY degree_code HAVING students >= 5 ORDER BY students DESC, degree_code",
+      "assert": {
+        "columns": [
+          "degree_code",
+          "students"
+        ],
+        "rows": [
+          [
+            "GINF",
+            7
+          ],
+          [
+            "GMED",
+            5
+          ]
+        ]
+      },
+      "folder": "M · Aliases",
+      "color": "#e6e6e6"
+    },
+    {
+      "name": "M04 · Aliases in WHERE, GROUP BY and HAVING",
+      "description": "The alias category_group is used in WHERE and GROUP BY and the alias teachers in HAVING: the teaching categories other than Associate with at least two teachers, from most to least.",
+      "keywords": [
+        "education",
+        "aliases",
+        "where",
+        "group-by",
+        "having"
+      ],
+      "sql": "SELECT UPPER(category) AS category_group, COUNT(*) AS teachers FROM teachers WHERE category_group <> 'ASSOCIATE' GROUP BY category_group HAVING teachers >= 2 ORDER BY teachers DESC, category_group",
+      "assert": {
+        "columns": [
+          "category_group",
+          "teachers"
+        ],
+        "rows": [
+          [
+            "SENIOR LECTURER",
+            4
+          ],
+          [
+            "FULL PROFESSOR",
+            3
+          ],
+          [
+            "ASSISTANT",
+            2
+          ]
+        ]
+      },
+      "folder": "M · Aliases",
+      "color": "#e6e6e6"
     }
   ],
   "scripts": [

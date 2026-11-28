@@ -1,8 +1,8 @@
-# SQL tests · Education (8 tables, 195 queries, 32 scripts)
+# SQL tests · Education (8 tables, 199 queries, 32 scripts)
 
 Document generated from `tests-sql-education.json`.
 
-**Contents:** 8 tables · 195 queries · 32 scripts.
+**Contents:** 8 tables · 199 queries · 32 scripts.
 
 > Load `tests-sql-education.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -1722,6 +1722,56 @@ PIVOT (SELECT UPPER(CASE WHEN weekly_hours >= 15 THEN 'high' ELSE 'low' END) AS 
 ```
 
 {{query:L08 · PIVOT with scalar functions in the row axis}}
+
+### M · Aliases
+
+#### M01 · Filter by the alias of a calculation
+
+WHERE compares the alias capacity_thousands, defined in the SELECT: the two campuses with more than 3000 places, from largest to smallest.
+
+Keywords: `education`, `aliases`, `where`
+
+```sql
+SELECT name, max_capacity / 1000 AS capacity_thousands FROM campuses WHERE capacity_thousands > 3 ORDER BY capacity_thousands DESC, name
+```
+
+{{query:M01 · Filter by the alias of a calculation}}
+
+#### M02 · Group by an alias
+
+GROUP BY uses the alias level and the result counts the classrooms per floor: 10 on the first, 3 on the second and 3 on the third.
+
+Keywords: `education`, `aliases`, `group-by`, `aggregate`
+
+```sql
+SELECT floor AS level, COUNT(*) AS classrooms FROM classrooms GROUP BY level ORDER BY level
+```
+
+{{query:M02 · Group by an alias}}
+
+#### M03 · Filter groups by an alias
+
+HAVING reads the alias students of COUNT(*): only the degrees with five or more students.
+
+Keywords: `education`, `aliases`, `having`, `aggregate`
+
+```sql
+SELECT degree_code, COUNT(*) AS students FROM students GROUP BY degree_code HAVING students >= 5 ORDER BY students DESC, degree_code
+```
+
+{{query:M03 · Filter groups by an alias}}
+
+#### M04 · Aliases in WHERE, GROUP BY and HAVING
+
+The alias category_group is used in WHERE and GROUP BY and the alias teachers in HAVING: the teaching categories other than Associate with at least two teachers, from most to least.
+
+Keywords: `education`, `aliases`, `where`, `group-by`, `having`
+
+```sql
+SELECT UPPER(category) AS category_group, COUNT(*) AS teachers FROM teachers WHERE category_group <> 'ASSOCIATE' GROUP BY category_group HAVING teachers >= 2 ORDER BY teachers DESC, category_group
+```
+
+{{query:M04 · Aliases in WHERE, GROUP BY and HAVING}}
 
 ### Integrity and views
 

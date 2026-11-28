@@ -1,8 +1,8 @@
-# SQL tests · Health and hospitals (20 tables, 251 queries, 35 scripts)
+# SQL tests · Health and hospitals (20 tables, 255 queries, 35 scripts)
 
 Document generated from `tests-sql-health.json`.
 
-**Contents:** 20 tables · 251 queries · 35 scripts.
+**Contents:** 20 tables · 255 queries · 35 scripts.
 
 > Load `tests-sql-health.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -2321,6 +2321,56 @@ PIVOT (SELECT UPPER(CASE WHEN years_experience >= 20 THEN 'veteran' ELSE 'junior
 ```
 
 {{query:L08 · PIVOT with scalar functions in the row axis}}
+
+### M · Aliases
+
+#### M01 · Filter by the alias of a calculation
+
+WHERE compares the alias hundreds_beds, defined in the SELECT: the two hospitals with more than 900 beds, from largest to smallest.
+
+Keywords: `health`, `aliases`, `where`
+
+```sql
+SELECT name, num_beds / 100 AS hundreds_beds FROM hospitals WHERE hundreds_beds > 9 ORDER BY hundreds_beds DESC, name
+```
+
+{{query:M01 · Filter by the alias of a calculation}}
+
+#### M02 · Group by an alias
+
+GROUP BY uses the alias level and the result counts the rooms per floor: 2 on floor 0, 8 on floor 1, 4 on floors 2 and 3 and 7 on floors 4 and 5.
+
+Keywords: `health`, `aliases`, `group-by`, `aggregate`
+
+```sql
+SELECT floor AS level, COUNT(*) AS rooms FROM rooms GROUP BY level ORDER BY level
+```
+
+{{query:M02 · Group by an alias}}
+
+#### M03 · Filter groups by an alias
+
+HAVING reads the alias doctors of COUNT(*): the categories with five or more doctors.
+
+Keywords: `health`, `aliases`, `having`, `aggregate`
+
+```sql
+SELECT category, COUNT(*) AS doctors FROM doctors GROUP BY category HAVING doctors >= 5 ORDER BY doctors DESC, category
+```
+
+{{query:M03 · Filter groups by an alias}}
+
+#### M04 · Aliases in WHERE, GROUP BY and HAVING
+
+The alias category_group is used in WHERE and GROUP BY and the alias doctors in HAVING: the categories other than Resident with at least three doctors, from most to least.
+
+Keywords: `health`, `aliases`, `where`, `group-by`, `having`
+
+```sql
+SELECT UPPER(category) AS category_group, COUNT(*) AS doctors FROM doctors WHERE category_group <> 'RESIDENT' GROUP BY category_group HAVING doctors >= 3 ORDER BY doctors DESC, category_group
+```
+
+{{query:M04 · Aliases in WHERE, GROUP BY and HAVING}}
 
 ### Integrity and views
 

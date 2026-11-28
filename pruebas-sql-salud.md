@@ -1,8 +1,8 @@
-# Pruebas SQL · Salud y hospitales (20 tablas, 251 consultas, 35 scripts)
+# Pruebas SQL · Salud y hospitales (20 tablas, 255 consultas, 35 scripts)
 
 Documento generado a partir de `pruebas-sql-salud.json`.
 
-**Contenido:** 20 tablas · 251 consultas · 35 scripts.
+**Contenido:** 20 tablas · 255 consultas · 35 scripts.
 
 > Carga `pruebas-sql-salud.json` con el botón **Datos** de markilandia para que las inserciones de este documento ejecuten cada consulta y cada script y muestren su resultado.
 
@@ -2321,6 +2321,56 @@ PIVOT (SELECT UPPER(CASE WHEN anios_experiencia >= 20 THEN 'veterano' ELSE 'jove
 ```
 
 {{query:L08 · PIVOT con funciones escalares en el eje de filas}}
+
+### M · Alias
+
+#### M01 · Filtrar por el alias de un cálculo
+
+WHERE compara el alias cientos_camas, definido en el SELECT: los dos hospitales con más de 900 camas, de mayor a menor.
+
+Palabras clave: `salud`, `alias`, `where`
+
+```sql
+SELECT nombre, num_camas / 100 AS cientos_camas FROM hospitales WHERE cientos_camas > 9 ORDER BY cientos_camas DESC, nombre
+```
+
+{{query:M01 · Filtrar por el alias de un cálculo}}
+
+#### M02 · Agrupar por un alias
+
+GROUP BY usa el alias nivel y el resultado cuenta las habitaciones por planta: 2 en la planta 0, 8 en la 1, 4 en la 2 y la 3 y 7 en la 4 y la 5.
+
+Palabras clave: `salud`, `alias`, `group-by`, `agregado`
+
+```sql
+SELECT planta AS nivel, COUNT(*) AS habitaciones FROM habitaciones GROUP BY nivel ORDER BY nivel
+```
+
+{{query:M02 · Agrupar por un alias}}
+
+#### M03 · Filtrar grupos por un alias
+
+HAVING lee el alias medicos de COUNT(*): las categorías con cinco o más médicos.
+
+Palabras clave: `salud`, `alias`, `having`, `agregado`
+
+```sql
+SELECT categoria, COUNT(*) AS medicos FROM medicos GROUP BY categoria HAVING medicos >= 5 ORDER BY medicos DESC, categoria
+```
+
+{{query:M03 · Filtrar grupos por un alias}}
+
+#### M04 · Alias en WHERE, GROUP BY y HAVING
+
+El alias grupo_categoria se usa en WHERE y en GROUP BY y el alias medicos en HAVING: las categorías distintas de Residente con al menos tres médicos, de más a menos.
+
+Palabras clave: `salud`, `alias`, `where`, `group-by`, `having`
+
+```sql
+SELECT UPPER(categoria) AS grupo_categoria, COUNT(*) AS medicos FROM medicos WHERE grupo_categoria <> 'RESIDENTE' GROUP BY grupo_categoria HAVING medicos >= 3 ORDER BY medicos DESC, grupo_categoria
+```
+
+{{query:M04 · Alias en WHERE, GROUP BY y HAVING}}
 
 ### Integridad y vistas
 
