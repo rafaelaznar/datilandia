@@ -39128,6 +39128,287 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
       assertEqual(report.folderPath, "Ventas / 2026", "and adds its path");
     });
 
+    /* --- Cases T15: SQL engine edge cases and helpers ------------------ */
+
+    SelfTests.add("When_SqlLexerHasErrors_Expect_SqlParseErrorWithLocation", () => {
+      const cases = [
+        "SELECT /* unclosed",
+        "SELECT 'unclosed",
+        "SELECT [unclosed",
+        "SELECT @",
+      ];
+      cases.forEach((sql) => {
+        let threw = null;
+        try {
+          new SqlLexer(sql).tokenize();
+        } catch (err) {
+          threw = err;
+        }
+        assert(threw instanceof SqlParseError, `expected SqlParseError for: ${sql}`);
+        assert(threw.line === 1 && threw.col >= 1, `expected line/col for: ${sql}`);
+        assert(threw.snippet.includes("^"), `expected caret snippet for: ${sql}`);
+      });
+    });
+
+    SelfTests.add("When_SqlLexerReadsLeadingDotNumberAndComments_Expect_Tokens", () => {
+      const tokens = new SqlLexer("/* ok */ SELECT .5 AS half -- tail\nFROM t").tokenize();
+      assertEqual(tokens[0].value, "SELECT", "block comment skipped");
+      assertEqual(tokens[1].type, "number", "leading dot parsed as number");
+      assertEqual(tokens[1].value, 0.5, "leading dot numeric value");
+      assertEqual(tokens[4].value, "FROM", "line comment skipped");
+    });
+
+    SelfTests.add("When_SqlHelpersCalled_Expect_AccurateSnippetsSuggestionsAndConjuncts", () => {
+      assertEqual(sqlSnippet("SELECT 1", 0, 1), "", "line 0 returns empty");
+      assert(sqlSnippet("SELECT a\nFROM b", 2, 6).includes("FROM b\n     ^"), "caret on col 6");
+      assertEqual(suggestFrom("SELEC", ["SELECT", "FROM"]), "SELECT", "distance 1 suggested");
+      assertEqual(suggestFrom("ZZZZZZ", ["SELECT", "FROM"]), null, "distant word returns null");
+
+      const a = { type: "column", source: "t", field: "a" };
+      const b = { type: "column", source: "u", field: "b" };
+      const combined = combineAnd([a, b]);
+      assertEqual(combined.type, "binary", "combineAnd builds binary AND");
+      assertEqual(splitConjuncts(combined).length, 2, "splitConjuncts splits AND");
+      assertEqual(splitConjuncts(null).length, 0, "splitConjuncts handles null");
+      assertEqual([...expressionSources(combined)].sort(), ["t", "u"], "expressionSources collects aliases");
+    });
+
+    SelfTests.add("When_SqlScalarFunctionsEdgeCases_Expect_ExpectedResults", () => {
+      const project = buildSqlTestProject();
+      const roundRes = SqlEngine.runSafe(
+        "SELECT ROUND(-2.5) AS r1, ROUND(1234, -2) AS r2, ROUND(-0.01, 0) AS r3 FROM employees LIMIT 1",
+        project,
+      );
+      assert(roundRes.ok, "ROUND edge cases run");
+      assertEqual(roundRes.result.rows[0], [-3, 1200, 0], "ROUND half-away-from-zero, negative decimals, no -0");
+
+      const substrRes = SqlEngine.runSafe(
+        "SELECT SUBSTR('abcdef', 2, 3) AS s1, SUBSTR('abcdef', -2) AS s2, SUBSTR('abcdef', 0, 2) AS s3 FROM employees LIMIT 1",
+        project,
+      );
+      assert(substrRes.ok, "SUBSTR edge cases run");
+      assertEqual(substrRes.result.rows[0], ["bcd", "ef", "ab"], "SUBSTR positive, negative, zero start");
+
+      const nullFuncs = SqlEngine.runSafe(
+        "SELECT COALESCE(NULL, NULL, 'ok') AS c, IFNULL(NULL, 9) AS i, NULLIF(5, 5) AS n1, NULLIF(5, 6) AS n2 FROM employees LIMIT 1",
+        project,
+      );
+      assert(nullFuncs.ok, "NULL helper functions run");
+      assertEqual(nullFuncs.result.rows[0], ["ok", 9, null, 5], "COALESCE, IFNULL, NULLIF");
+    });
+
+    SelfTests.add("When_SqlAggregateCountDistinctAndEmptyGroup_Expect_AccurateValues", () => {
+      const project = buildSqlTestProject();
+      const emptyAgg = SqlEngine.runSafe(
+        "SELECT COUNT(*) AS c, COUNT(age) AS ca, SUM(age) AS s, AVG(age) AS a, MIN(age) AS mn, MAX(age) AS mx FROM employees WHERE age > 999",
+        project,
+      );
+      assert(emptyAgg.ok, "empty aggregate runs");
+      assertEqual(emptyAgg.result.rows[0], [0, 0, null, null, null, null], "empty group returns 0 for COUNT and null for others");
+
+      const distinctAgg = SqlEngine.runSafe(
+        "SELECT COUNT(DISTINCT department) AS d FROM employees",
+        project,
+      );
+      assert(distinctAgg.ok, "COUNT(DISTINCT ...) runs");
+      assertEqual(distinctAgg.result.rows[0][0], 2, "2 distinct departments");
+    });
+
+    SelfTests.add("When_SqlUnionOrderLimitOffsetAndNullsOrder_Expect_CorrectRows", () => {
+      const project = buildSqlTestProject();
+      const unionDistinct = SqlEngine.runSafe(
+        "SELECT department FROM employees UNION SELECT department FROM employees ORDER BY department DESC LIMIT 1 OFFSET 1",
+        project,
+      );
+      assert(unionDistinct.ok, "UNION with ORDER BY + LIMIT + OFFSET runs");
+      assertEqual(unionDistinct.result.rows, [["IT"]], "second distinct department in DESC order");
+
+      const unionAll = SqlEngine.runSafe(
+        "SELECT department FROM employees UNION ALL SELECT department FROM employees",
+        project,
+      );
+      assert(unionAll.ok, "UNION ALL runs");
+      assertEqual(unionAll.result.rows.length, project.tables[0].rows.length * 2, "UNION ALL keeps duplicates");
+
+      const itemsTable = Model.createTable("items", [{ name: "v", type: "number" }]);
+      itemsTable.rows = [{ v: 2 }, { v: null }, { v: 1 }];
+      const nullsProj = { name: "NullsOrder", tables: [itemsTable], queries: [] };
+      const nullsLast = SqlEngine.runSafe("SELECT v FROM items ORDER BY v ASC NULLS LAST", nullsProj);
+      assertEqual(nullsLast.result.rows, [[1], [2], [null]], "NULLS LAST overrides ASC default");
+      const nullsFirst = SqlEngine.runSafe("SELECT v FROM items ORDER BY v DESC NULLS FIRST", nullsProj);
+      assertEqual(nullsFirst.result.rows, [[null], [2], [1]], "NULLS FIRST overrides DESC default");
+    });
+
+    SelfTests.add("When_SqlQuantifiedAndLikeEscapeAndRuntimeErrors_Expect_CorrectBehavior", () => {
+      const project = buildSqlTestProject();
+      const anyEmpty = SqlEngine.runSafe(
+        "SELECT name FROM employees WHERE age = ANY (SELECT age FROM employees WHERE age > 999)",
+        project,
+      );
+      assert(anyEmpty.ok && anyEmpty.result.rows.length === 0, "ANY over empty set is false");
+
+      const allEmpty = SqlEngine.runSafe(
+        "SELECT name FROM employees WHERE age = ALL (SELECT age FROM employees WHERE age > 999)",
+        project,
+      );
+      assert(allEmpty.ok && allEmpty.result.rows.length === project.tables[0].rows.length, "ALL over empty set is vacuously true");
+
+      const likeEsc = SqlEngine.runSafe(
+        "SELECT '50%' LIKE '50\\%' ESCAPE '\\' AS m1, '50x' LIKE '50\\%' ESCAPE '\\' AS m2 FROM employees LIMIT 1",
+        project,
+      );
+      assert(likeEsc.ok, "LIKE ESCAPE runs");
+      assertEqual(likeEsc.result.rows[0], [true, false], "LIKE ESCAPE matches literal %");
+
+      const badCond = SqlEngine.runSafe("SELECT name FROM employees WHERE age", project);
+      assert(!badCond.ok && badCond.error instanceof SqlRuntimeError, "non-boolean WHERE throws SqlRuntimeError");
+
+      const badMath = SqlEngine.runSafe("SELECT name + 1 FROM employees LIMIT 1", project);
+      assert(!badMath.ok && badMath.error instanceof SqlRuntimeError, "non-numeric arithmetic throws SqlRuntimeError");
+    });
+
+    /* --- Cases T16: PIVOT, SqlParams and ScriptRunner coverage --------- */
+
+    SelfTests.add("When_PivotHelpersAndAggregatesUsed_Expect_AccurateResults", () => {
+      assert(PivotEngine.isPivot("/* c */ PIVOT (SELECT region) BY (SELECT fiscal_year) FROM sales VALUES SUM(revenue)"), "isPivot ignores leading comment");
+      assert(!PivotEngine.isPivot("SELECT * FROM sales"), "isPivot false for SELECT");
+
+      const staticCols = PivotEngine.staticColumns("PIVOT (SELECT region AS r) BY (SELECT fiscal_year) FROM sales VALUES SUM(revenue) MEASURES ON ROWS");
+      assert(staticCols.ok, "staticColumns succeeds");
+      assertEqual(staticCols.columns[0], "r", "staticColumns keeps row alias");
+      assertEqual(staticCols.columns.length, 2, "staticColumns adds measure column when MEASURES ON ROWS");
+
+      const invalidStatic = PivotEngine.staticColumns("PIVOT");
+      assert(!invalidStatic.ok, "staticColumns returns ok:false on invalid PIVOT");
+
+      const analyzed = PivotEngine.analyzeParams(
+        "PIVOT (SELECT region WHERE fiscal_year = {{ 2023..2024 | Year }}) BY (SELECT city) FROM sales VALUES MEDIAN(revenue), STDDEV(orders)",
+        buildPivotTestProject(),
+      );
+      assert(analyzed.ok && analyzed.params.length === 1, "analyzeParams detects parameter in PIVOT");
+      assertEqual(analyzed.params[0].kind, "range", "PIVOT param kind is range");
+      assertEqual(analyzed.params[0].label, "Year", "PIVOT param label parsed");
+
+      const statsPivot = pivotRun("PIVOT (SELECT region NULLS EXCLUDE) BY (SELECT fiscal_year) FROM sales VALUES MEDIAN(revenue) AS med, STDDEV(orders) AS sd");
+      assert(statsPivot.rows.every((row) => row[0] !== null), "NULLS EXCLUDE removes null region");
+      assert(statsPivot.columns.some((col) => col.includes("med")) && statsPivot.columns.some((col) => col.includes("sd")), "MEDIAN and STDDEV columns present");
+    });
+
+    SelfTests.add("When_SqlParamsSplitLabelAndDescribeEdgeCases_Expect_AccurateParsing", () => {
+      const splitConcat = SqlParams.splitLabel("SELECT a || '|' || b FROM t | My Label");
+      assertEqual(splitConcat.source, "SELECT a || '|' || b FROM t", "ignores || and '|' inside quotes");
+      assertEqual(splitConcat.label, "My Label", "splits on single | outside quotes");
+
+      const descBracket = SqlParams.describe("[My Table]");
+      assertEqual(descBracket.kind, "reference", "bracketed name is reference");
+      assertEqual(descBracket.name, "My Table", "unwraps brackets");
+
+      const descInvalid = SqlParams.describe("   | only label");
+      assertEqual(descInvalid.kind, "invalid", "empty source is invalid");
+
+      const descNegRange = SqlParams.describe("-5..5");
+      assertEqual(descNegRange.kind, "range", "negative range supported");
+      assertEqual([descNegRange.from, descNegRange.to], [-5, 5], "range bounds parsed");
+    });
+
+    SelfTests.add("When_ScriptRunnerMaterializesAndClonesTables_Expect_IsolationAndCycleCheck", () => {
+      const project = buildSqlTestProject();
+      const mutatingScript = {
+        name: "mutator",
+        code: "tables.employees.push({ name: 'Ghost', department: 'IT', age: 99 }); return [{ ok: 1 }];",
+      };
+      const cyclicA = { name: "cycA", code: "return queries.q_cycB;" };
+      const cyclicQuery = { name: "q_cycB", sql: "SELECT * FROM cycA" };
+      project.scripts = [mutatingScript, cyclicA];
+      project.queries = [cyclicQuery];
+
+      const state = SqlViews.newState();
+      const origLen = project.tables[0].rows.length;
+      const mat1 = ScriptRunner.materialize(mutatingScript, project, state);
+      const mat2 = ScriptRunner.materialize(mutatingScript, project, state);
+      assert(mat1 === mat2, "materialize caches script result in state");
+      assertEqual(project.tables[0].rows.length, origLen, "mutating tables.employees in script does not mutate project table");
+
+      const badScript = { name: "boom", code: "throw new Error('fail');" };
+      const execBad = ScriptRunner.executeSync(badScript, project, state);
+      assert(!execBad.ok && execBad.error.message.includes("fail"), "executeSync captures thrown error");
+    });
+
+    /* --- Cases T17: Import helpers and JSON/CSV export UI --------------- */
+
+    SelfTests.add("When_ImportUtilityHelpersCalled_Expect_AccurateResults", () => {
+      assert(isPlainObject({ a: 1 }), "plain object is true");
+      assert(!isPlainObject(null) && !isPlainObject([1]) && !isPlainObject("x"), "null/array/string are not plain objects");
+      assertEqual(quoteList(["a", "b"]), '"a", "b"', "quoteList formats names");
+
+      const csv = splitCsvRows('\uFEFFa,b\n"hello\nworld","x""y"\n', ",");
+      assertEqual(csv.errors.length, 0, "no CSV parse errors");
+      assertEqual(csv.rows.length, 2, "2 logical rows");
+      assertEqual(csv.rows[1].cells, ["hello\nworld", 'x"y'], "multiline and escaped quote preserved");
+
+      assertEqual(maxIdValue([{ id: 3 }, { id: "7" }, { id: null }], "id"), 3, "maxIdValue ignores non-numeric ids");
+      assertEqual(computeNextId([{ id: 3 }, { id: 7 }], "id"), 8, "computeNextId returns max + 1");
+      assertEqual(computeNextId([], "id"), 1, "computeNextId starts at 1 for empty rows");
+    });
+
+    SelfTests.add("When_UiJsonExportCalledWithoutAndWithResults_Expect_StatusOrDownload", () => {
+      const origLastQuery = UiQueries.lastResult;
+      const origLastScript = UiScripts.lastResult;
+      const origDownload = UiJsonExport.download;
+      const downloaded = [];
+      UiJsonExport.download = (result, baseName) => {
+        downloaded.push({ result, baseName });
+      };
+      try {
+        UiQueries.lastResult = null;
+        UiJsonExport.exportQuery();
+        assertEqual(document.getElementById("status").textContent, I18n.t("queries.jsonRunBeforeExport"), "warns when no query result");
+
+        UiScripts.lastResult = null;
+        UiJsonExport.exportScript();
+        assertEqual(document.getElementById("status").textContent, I18n.t("scripts.jsonRunBeforeExport"), "warns when no script result");
+
+        UiQueries.lastResult = { columns: ["a"], rows: [[1]] };
+        UiJsonExport.exportQuery();
+        assertEqual(downloaded.length, 1, "exportQuery invokes download when result exists");
+      } finally {
+        UiQueries.lastResult = origLastQuery;
+        UiScripts.lastResult = origLastScript;
+        UiJsonExport.download = origDownload;
+      }
+    });
+
+    /* --- Cases T18: Uncovered UI modules (Dashboard, Global, Status) --- */
+
+    SelfTests.add("When_UiDashboardRendersAndFormats_Expect_AccurateMetrics", () => {
+      assertEqual(UiDashboard.formatBytes(NaN), "—", "non-finite bytes");
+      assertEqual(UiDashboard.formatBytes(512), "512 B", "bytes under 1 KB");
+      assertEqual(UiDashboard.formatBytes(1536), "1.5 KB", "kilobytes with 1 decimal");
+      assert(typeof UiDashboard.formatDate(Date.UTC(2025, 0, 15, 12, 0)) === "string", "formatDate returns string");
+
+      const prevProject = Store.project;
+      try {
+        Store.project = buildSqlTestProject();
+        UiDashboard.render();
+        assertEqual(document.getElementById("dashboard-project-name").textContent, Store.project.name, "dashboard shows project name");
+        assertEqual(document.getElementById("dashboard-app-version").textContent, APP_VERSION, "dashboard shows APP_VERSION");
+      } finally {
+        Store.project = prevProject;
+        UiDashboard.render();
+      }
+    });
+
+    SelfTests.add("When_UiGlobalButtonsClickedAndSetStatusCalled_Expect_ViewAndStatusUpdated", () => {
+      document.getElementById("btn-import").click();
+      assertEqual(document.getElementById("status").textContent, I18n.t("global.importStatus"), "import button sets status");
+
+      document.getElementById("mark").click();
+      assertEqual(document.getElementById("status").textContent, I18n.t("global.homeStatus"), "brand mark returns home");
+
+      setStatus("custom status test");
+      assertEqual(document.getElementById("status").textContent, "custom status test", "setStatus updates #status");
+    });
+
     /* =====================================================================
        12 · INITIALISATION
        ===================================================================== */
