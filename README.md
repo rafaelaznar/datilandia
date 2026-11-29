@@ -22,4 +22,4 @@ This project is licensed under the MIT License
 
 ## Final thoughts
 
-"you can't fence in the sea: if someone prevents you from accessing knowledge, use that knowledge to bypass them"
+" You can't fence in the sea: if someone blocks your processing tools, use your knowledge to work around it."
