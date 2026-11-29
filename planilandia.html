@@ -10,6 +10,299 @@
        Theme: white, dense, native browser controls.
        ===================================================================== */
 
+    /* --- 0. Colour themes ------------------------------------------------ */
+    /*  Every colour of the interface is a token, so a theme only changes the
+       tokens and the layout stays the same. «claro» is the original look.  */
+    :root {
+      color-scheme: light;
+      --bg: #fff;
+      --fg: #000;
+      --text-2: #333;
+      --text-muted: #555;
+      --text-soft: #666;
+      --text-faint: #777;
+      --text-dim: #888;
+      --disabled: #bbb;
+      --disabled-strong: #999;
+      --on-dark: #fff;
+      --border-strong: #999;
+      --border-mid: #888;
+      --border: #bbb;
+      --border-soft: #ccc;
+      --border-faint: #ddd;
+      --hairline: #e2e2e2;
+      --rule-muted: #d9d9d9;
+      --surface: #fafafa;
+      --surface-2: #f2f2f2;
+      --surface-3: #f0f0f0;
+      --surface-4: #ececec;
+      --surface-5: #f6f6f6;
+      --accent: #1a4f8a;
+      --accent-strong: #0b5ed7;
+      --accent-soft: #4a7ebb;
+      --accent-solid: #1a4f8a;
+      --accent-bg: #dce9f9;
+      --accent-bg-2: #d7e7ff;
+      --accent-bg-3: #eef4fb;
+      --accent-border: #b9cde3;
+      --ok: #060;
+      --ok-2: #2f6b2f;
+      --ok-3: #2e7d32;
+      --ok-soft: #9ef29e;
+      --warn: #8a5300;
+      --warn-2: #7a3e00;
+      --warn-3: #b8860b;
+      --warn-4: #d4a017;
+      --warn-bg: #fff4d6;
+      --err: #a00;
+      --err-2: #b00;
+      --err-3: #b00020;
+      --err-bg: #fff6f6;
+      --err-border: #e0c0c0;
+      --highlight: #ffe08a;
+      --tag-purple: #5a3f8a;
+      --tag-purple-border: #c9b9e0;
+      --tag-green: #3f6a2a;
+      --tag-green-border: #c9d9b9;
+      --selected-bg: #333;
+      --selected-fg: #f2f2f2;
+      --selected-muted: #d6d6d6;
+      --shadow: rgba(0, 0, 0, 0.18);
+      --shadow-strong: rgb(0 0 0 / 0.2);
+      --backdrop: rgb(0 0 0 / 0.25);
+      --focus-glow: rgb(26 79 138 / 0.12);
+    }
+
+    /*  A dark room for long sessions.  */
+    [data-theme="oscuro"] {
+      color-scheme: dark;
+      --bg: #1c1d1f;
+      --fg: #e8e9eb;
+      --text-2: #d2d5d9;
+      --text-muted: #b0b5bc;
+      --text-soft: #a2a8b0;
+      --text-faint: #9299a2;
+      --text-dim: #848b94;
+      --disabled: #6b7078;
+      --disabled-strong: #7d838b;
+      --border-strong: #5a6068;
+      --border-mid: #4c525a;
+      --border: #444a52;
+      --border-soft: #3a4047;
+      --border-faint: #33383e;
+      --hairline: #343940;
+      --rule-muted: #3b4047;
+      --surface: #232528;
+      --surface-2: #26292d;
+      --surface-3: #2a2d31;
+      --surface-4: #2e3136;
+      --surface-5: #292c30;
+      --accent: #8db9f0;
+      --accent-strong: #6aa9ff;
+      --accent-soft: #3d6fa8;
+      --accent-solid: #2f5f96;
+      --accent-bg: #24384f;
+      --accent-bg-2: #2a3f59;
+      --accent-bg-3: #202c3a;
+      --accent-border: #3f5c7a;
+      --ok: #7fda9f;
+      --ok-2: #79c98d;
+      --ok-3: #4caf68;
+      --ok-soft: #2e6b45;
+      --warn: #e9c27a;
+      --warn-2: #d9b062;
+      --warn-3: #d4a017;
+      --warn-4: #e3b53a;
+      --warn-bg: #3a3320;
+      --err: #ff8f8f;
+      --err-2: #f27575;
+      --err-3: #ff7b86;
+      --err-bg: #3a2326;
+      --err-border: #6b3a3e;
+      --highlight: #6b5a1e;
+      --tag-purple: #c6b0ee;
+      --tag-purple-border: #5a4a7a;
+      --tag-green: #a8d8a0;
+      --tag-green-border: #4a6b45;
+      --selected-bg: #3a3f47;
+      --selected-fg: #f2f2f2;
+      --selected-muted: #c4c8ce;
+      --shadow: rgba(0, 0, 0, 0.5);
+      --shadow-strong: rgb(0 0 0 / 0.6);
+      --backdrop: rgb(0 0 0 / 0.6);
+      --focus-glow: rgb(141 185 240 / 0.25);
+    }
+
+    /*  The pastel row of a painted query keeps its colour, but mixed with the
+       dark background so the light text stays readable. Where color-mix is
+       not available, the pastel is kept and the text goes dark.  */
+    [data-theme="oscuro"] #list-queries li.has-color {
+      color: #1a1a1a;
+    }
+
+    [data-theme="oscuro"] #list-queries li.has-color .detail {
+      color: #4a4a4a;
+    }
+
+    @supports (background: color-mix(in srgb, #fff 30%, #000)) {
+      [data-theme="oscuro"] #list-queries li.has-color {
+        background: color-mix(in srgb, var(--row-color) 30%, var(--bg));
+        color: var(--fg);
+      }
+
+      [data-theme="oscuro"] #list-queries li.has-color .detail {
+        color: var(--text-soft);
+      }
+    }
+
+    /*  Warm paper for reading and editing.  */
+    [data-theme="sepia"] {
+      --bg: #f7f1e5;
+      --fg: #2a2319;
+      --text-2: #3e3528;
+      --text-muted: #5d5142;
+      --text-soft: #6c5f4d;
+      --text-faint: #7d705c;
+      --text-dim: #8b7d68;
+      --disabled: #b3a58e;
+      --disabled-strong: #9c8d76;
+      --border-strong: #a99a82;
+      --border-mid: #b5a68d;
+      --border: #c4b59b;
+      --border-soft: #d3c4aa;
+      --border-faint: #ded1bb;
+      --hairline: #d8cbb5;
+      --rule-muted: #d2c4ad;
+      --surface: #f2ebdd;
+      --surface-2: #eee5d4;
+      --surface-3: #e9dfcc;
+      --surface-4: #e4d8c3;
+      --surface-5: #f0e8d9;
+      --accent: #7a4e1e;
+      --accent-strong: #9a5a16;
+      --accent-soft: #a98b62;
+      --accent-solid: #7a4e1e;
+      --accent-bg: #ead9bd;
+      --accent-bg-2: #e4cfad;
+      --accent-bg-3: #f0e6d3;
+      --accent-border: #cdb894;
+      --selected-bg: #4a3f30;
+      --selected-fg: #f7f1e5;
+      --selected-muted: #ddd0ba;
+      --shadow: rgba(60, 40, 10, 0.18);
+      --focus-glow: rgba(122, 78, 30, 0.18);
+    }
+
+    /*  Cool blue for data work.  */
+    [data-theme="oceano"] {
+      --bg: #f7fbff;
+      --fg: #0b1a2b;
+      --text-2: #1d3348;
+      --text-muted: #405a73;
+      --text-soft: #4c6780;
+      --text-faint: #5d7893;
+      --text-dim: #6c86a0;
+      --disabled: #a4bed6;
+      --disabled-strong: #8aa7c2;
+      --border-strong: #86a4c0;
+      --border-mid: #96b2cc;
+      --border: #a9c2da;
+      --border-soft: #bfd3e6;
+      --border-faint: #cfe0ef;
+      --hairline: #cfe0f0;
+      --rule-muted: #c7d9ea;
+      --surface: #eef5fc;
+      --surface-2: #e6eff9;
+      --surface-3: #dfeaf6;
+      --surface-4: #d7e3f1;
+      --surface-5: #ecf3fa;
+      --accent: #14527f;
+      --accent-strong: #0b5ed7;
+      --accent-soft: #4a7ebb;
+      --accent-solid: #14527f;
+      --accent-bg: #d3e6f8;
+      --accent-bg-2: #c6ddf6;
+      --accent-bg-3: #e7f1fb;
+      --accent-border: #a8c8e4;
+      --selected-bg: #23405c;
+      --selected-fg: #eef7ff;
+      --selected-muted: #cfe2f2;
+      --shadow: rgba(10, 35, 60, 0.18);
+      --focus-glow: rgba(20, 82, 127, 0.16);
+    }
+
+    /*  Green for calm, focused work.  */
+    [data-theme="bosque"] {
+      --bg: #f6faf3;
+      --fg: #14200f;
+      --text-2: #263a1e;
+      --text-muted: #455f38;
+      --text-soft: #4f6b41;
+      --text-faint: #5f7c50;
+      --text-dim: #6d8a5d;
+      --disabled: #aec7a0;
+      --disabled-strong: #94b083;
+      --border-strong: #8ba579;
+      --border-mid: #9bb787;
+      --border: #adc49b;
+      --border-soft: #c3d6b4;
+      --border-faint: #d2e1c6;
+      --hairline: #cde0c4;
+      --rule-muted: #c6dbbb;
+      --surface: #edf4e8;
+      --surface-2: #e5efdf;
+      --surface-3: #dde9d6;
+      --surface-4: #d4e2cc;
+      --surface-5: #eaf2e5;
+      --accent: #2f6b2f;
+      --accent-strong: #1e7b34;
+      --accent-soft: #5b8f4f;
+      --accent-solid: #2f6b2f;
+      --accent-bg: #dcecd2;
+      --accent-bg-2: #cfe6c4;
+      --accent-bg-3: #e9f3e3;
+      --accent-border: #b3ceae;
+      --selected-bg: #2c3f26;
+      --selected-fg: #f2f8ee;
+      --selected-muted: #d5e4cc;
+      --shadow: rgba(20, 40, 12, 0.18);
+      --focus-glow: rgba(47, 107, 47, 0.16);
+    }
+
+    /* --- 0b. Datilandia's own question windows -------------------------- */
+    /*  Confirmations, notices and prompts are the program's windows, not the
+       browser's: same type, same border and same backdrop as the rest.  */
+    #dlg-ask {
+      width: min(480px, 92vw);
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--fg);
+    }
+
+    #dlg-ask::backdrop {
+      background: var(--backdrop);
+    }
+
+    #dlg-ask .ask-message {
+      margin: 4px 0 10px;
+      max-height: 52vh;
+      overflow: auto;
+      white-space: pre-line;
+    }
+
+    #dlg-ask .ask-input {
+      width: 100%;
+      margin: 0 0 8px;
+    }
+
+    #dlg-ask .ask-actions {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+      padding-top: 2px;
+    }
+
     /* --- 1. Base and typography ------------------------------------------- */
 
     * {
@@ -26,14 +319,14 @@
       height: 100vh;
       margin: 0;
       overflow: hidden;
-      background: #fff;
-      color: #000;
+      background: var(--bg);
+      color: var(--fg);
     }
 
     h2 {
       margin: 6px 4px 2px;
       font-size: 11px;
-      color: #333;
+      color: var(--text-2);
       letter-spacing: 0.04em;
       text-transform: uppercase;
     }
@@ -41,7 +334,7 @@
     h3 {
       margin: 8px 0 2px;
       font-size: 11px;
-      color: #333;
+      color: var(--text-2);
     }
 
     p {
@@ -49,19 +342,19 @@
     }
 
     .muted {
-      color: #555;
+      color: var(--text-muted);
     }
 
     .warning {
-      color: #8a5300;
+      color: var(--warn);
     }
 
     .log-ok {
-      color: #060;
+      color: var(--ok);
     }
 
     .log-err {
-      color: #a00;
+      color: var(--err);
     }
 
     .mono {
@@ -76,7 +369,7 @@
       gap: 3px;
       align-items: center;
       padding: 3px 6px;
-      border-bottom: 1px solid #bbb;
+      border-bottom: 1px solid var(--border);
     }
 
     /*  The buttons of the top bar carry an icon beside the word: a little less
@@ -138,9 +431,9 @@
        behind the unsaved changes warning. */
     #project-test {
       padding: 0 4px;
-      border: 1px solid #bbb;
+      border: 1px solid var(--border);
       border-radius: 6px;
-      color: #555;
+      color: var(--text-muted);
       white-space: nowrap;
     }
 
@@ -163,8 +456,8 @@
     }
 
     #project-test.mode-test {
-      border-color: #060;
-      color: #060;
+      border-color: var(--ok);
+      color: var(--ok);
       font-weight: bold;
     }
 
@@ -179,13 +472,13 @@
       align-items: center;
       padding: 2px 6px;
       overflow-x: auto;
-      border-bottom: 1px solid #bbb;
+      border-bottom: 1px solid var(--border);
       white-space: nowrap;
     }
 
     #history-bar .history-label {
       flex: none;
-      color: #666;
+      color: var(--text-soft);
       font-size: 10px;
       letter-spacing: 0.04em;
       text-transform: uppercase;
@@ -210,10 +503,10 @@
       max-width: 26ch;
       overflow: hidden;
       padding: 0 6px;
-      border: 1px solid #ccc;
+      border: 1px solid var(--border-soft);
       border-radius: 8px;
-      background: #f6f6f6;
-      color: #1a4f8a;
+      background: var(--surface-5);
+      color: var(--accent);
       font: inherit;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -222,14 +515,14 @@
 
     .history-list button:hover,
     .history-list button:focus-visible {
-      background: #dce9f9;
+      background: var(--accent-bg);
     }
 
     /* The place on screen is highlighted and cannot be pressed again. */
     .history-list li.current button {
-      border-color: #1a4f8a;
-      background: #dce9f9;
-      color: #000;
+      border-color: var(--accent);
+      background: var(--accent-bg);
+      color: var(--fg);
       font-weight: bold;
       cursor: default;
     }
@@ -251,8 +544,8 @@
     #separador-sidebar {
       flex: none;
       width: 6px;
-      border-right: 1px solid #bbb;
-      background: #f2f2f2;
+      border-right: 1px solid var(--border);
+      background: var(--surface-2);
       cursor: col-resize;
       touch-action: none;
     }
@@ -260,7 +553,7 @@
     #separador-sidebar:hover,
     #separador-sidebar:focus-visible,
     #separador-sidebar.arrastrando {
-      background: #dce9f9;
+      background: var(--accent-bg);
       outline: none;
     }
 
@@ -275,8 +568,8 @@
     #status {
       overflow: hidden;
       padding: 2px 6px;
-      border-top: 1px solid #bbb;
-      color: #333;
+      border-top: 1px solid var(--border);
+      color: var(--text-2);
       white-space: nowrap;
       text-overflow: ellipsis;
     }
@@ -356,12 +649,12 @@
       padding: 0 4px;
       font-size: 10px;
       line-height: 1.4;
-      color: #333;
+      color: var(--text-2);
     }
 
     .panel-action:hover,
     .panel-action:focus-visible {
-      color: #000;
+      color: var(--fg);
     }
 
     /* The actions of a panel travel side by side at the end of the line. */
@@ -389,23 +682,23 @@
     /*  The item open in its editor stands out over the rest: dark grey with
        light letters, over the pastel colour of a query row as well.  */
     .list li.selected {
-      background: #333;
-      color: #f2f2f2;
+      background: var(--selected-bg);
+      color: var(--selected-fg);
     }
 
     .list li.selected .detail {
-      color: #d6d6d6;
+      color: var(--selected-muted);
     }
 
     /*  The marks and the actions of the selected query are light too, or they
        would be lost over the dark background. The symbols of its buttons are
        left as they are: they sit on their own light box.  */
     .list li.selected .mark-test.mode-test {
-      color: #9ef29e;
+      color: var(--ok-soft);
     }
 
     .list .detail {
-      color: #666;
+      color: var(--text-soft);
     }
 
     /*  The sidebar list of queries and scripts uses a slightly smaller font
@@ -441,11 +734,11 @@
     }
 
     #list-queries li[data-kind="query"] .kind-icon {
-      color: #1a4f8a;
+      color: var(--accent);
     }
 
     #list-queries li[data-kind="script"] .kind-icon {
-      color: #7a3e00;
+      color: var(--warn-2);
     }
 
     #list-queries li.selected .kind-icon {
@@ -468,25 +761,25 @@
       gap: 6px;
       width: 100%;
       padding: 4px 6px;
-      border: 1px solid #ccc;
+      border: 1px solid var(--border-soft);
       border-radius: 4px;
-      background: #fff;
+      background: var(--bg);
       text-align: left;
       cursor: pointer;
     }
 
     .keyword-results button:hover,
     .keyword-results button:focus-visible {
-      background: #eef4fb;
-      border-color: #1a4f8a;
+      background: var(--accent-bg-3);
+      border-color: var(--accent);
     }
 
     .keyword-results button[data-kind="query"] .kind-icon {
-      color: #1a4f8a;
+      color: var(--accent);
     }
 
     .keyword-results button[data-kind="script"] .kind-icon {
-      color: #7a3e00;
+      color: var(--warn-2);
     }
 
     .keyword-results .result-name {
@@ -495,7 +788,7 @@
 
     .keyword-results .result-keywords {
       margin-left: auto;
-      color: #666;
+      color: var(--text-soft);
       font-size: 10px;
     }
 
@@ -507,17 +800,17 @@
       align-items: center;
       margin-top: 4px;
       padding: 1px 4px;
-      background: #f0f0f0;
+      background: var(--surface-3);
       font-weight: bold;
-      color: #333;
+      color: var(--text-2);
     }
 
     /*  A folder of the second level sits a little further in, with a lighter
         background and a guide on the left.  */
     li.folder[data-depth="1"] {
       padding-left: 18px;
-      background: #f7f7f7;
-      border-left: 2px solid #d9d9d9;
+      background: var(--surface-5);
+      border-left: 2px solid var(--rule-muted);
     }
 
     li.folder[data-depth="1"] > .name {
@@ -530,7 +823,7 @@
 
     li.folder .count {
       margin-left: auto;
-      color: #666;
+      color: var(--text-soft);
       font-weight: normal;
     }
 
@@ -543,12 +836,12 @@
       padding: 0 2px;
       font-size: 9px;
       line-height: 1;
-      color: #555;
+      color: var(--text-muted);
     }
 
     li.folder .folder-toggle:hover,
     li.folder .folder-toggle:focus-visible {
-      color: #000;
+      color: var(--fg);
     }
 
     /*  The arrows that move a folder up or down inside its list are as small as
@@ -558,22 +851,22 @@
       padding: 0 1px;
       font-size: 9px;
       line-height: 1;
-      color: #555;
+      color: var(--text-muted);
     }
 
     li.folder .move-folder:not(:disabled):hover,
     li.folder .move-folder:focus-visible {
-      color: #000;
+      color: var(--fg);
     }
 
     li.folder .move-folder:disabled {
-      color: #bbb;
+      color: var(--disabled);
       cursor: default;
     }
 
     .list li.folder.drop-target {
-      background: #e6eef8;
-      outline: 2px solid #1a4f8a;
+      background: var(--accent-bg-3);
+      outline: 2px solid var(--accent);
     }
 
     .list li[data-name] {
@@ -590,7 +883,7 @@
     }
 
     .mark-test.mode-test {
-      color: #060;
+      color: var(--ok);
       font-weight: bold;
     }
 
@@ -617,14 +910,14 @@
       padding: 0 2px;
       font-size: 9px;
       line-height: 1;
-      color: #555;
+      color: var(--text-muted);
     }
 
     .row-actions .duplicate-query:hover,
     .row-actions .duplicate-query:focus-visible,
     .row-actions .copy-name:hover,
     .row-actions .copy-name:focus-visible {
-      color: #000;
+      color: var(--fg);
     }
 
     /*  The rest of the actions of a query row: the arrows that move it inside
@@ -637,20 +930,20 @@
       padding: 0 1px;
       font-size: 9px;
       line-height: 1;
-      color: #333;
+      color: var(--text-2);
     }
 
     .row-actions .move-query:not(:disabled):hover,
     .row-actions .move-query:focus-visible,
     .row-actions .delete-query:hover,
     .row-actions .delete-query:focus-visible {
-      color: #000;
+      color: var(--fg);
     }
 
     /*  The arrow that cannot move the query any further (it is the first or the
         last one of its folder) is left greyed out.  */
     .row-actions .move-query:disabled {
-      color: #bbb;
+      color: var(--disabled);
       cursor: default;
     }
 
@@ -662,14 +955,14 @@
       height: 10px;
       min-width: 0;
       padding: 0;
-      border: 1px solid #888;
+      border: 1px solid var(--border-mid);
       border-radius: 2px;
       background: transparent;
     }
 
     .row-actions .color-query:hover,
     .row-actions .color-query:focus-visible {
-      border-color: #000;
+      border-color: var(--fg);
     }
 
     /*  The pastel colour paints the row of the list and nothing else, through
@@ -681,8 +974,8 @@
     }
 
     #list-queries li.has-color.selected {
-      background: #333;
-      outline: 1px solid #a8c3e0;
+      background: var(--selected-bg);
+      outline: 1px solid var(--accent-border);
       outline-offset: -1px;
     }
 
@@ -695,9 +988,9 @@
       display: flex;
       gap: 2px;
       padding: 3px;
-      border: 1px solid #888;
-      background: #fff;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+      border: 1px solid var(--border-mid);
+      background: var(--bg);
+      box-shadow: 0 4px 14px var(--shadow);
     }
 
     #query-color-popup button {
@@ -705,12 +998,12 @@
       height: 18px;
       min-width: 0;
       padding: 0;
-      border: 1px solid #999;
+      border: 1px solid var(--border-strong);
       border-radius: 2px;
     }
 
     #query-color-popup button.chosen {
-      outline: 2px solid #1a4f8a;
+      outline: 2px solid var(--accent);
       outline-offset: -2px;
     }
 
@@ -720,12 +1013,12 @@
       width: auto;
       padding: 0 4px;
       font-size: 9px;
-      color: #555;
+      color: var(--text-muted);
     }
 
     /* Mark of the queries that another query reads as a table. */
     .mark-view {
-      color: #1a4f8a;
+      color: var(--accent);
       font-weight: bold;
     }
 
@@ -750,7 +1043,7 @@
       justify-content: space-between;
       gap: 12px;
       padding-bottom: 6px;
-      border-bottom: 2px solid #1a4f8a;
+      border-bottom: 2px solid var(--accent);
     }
 
     .dashboard-head-title {
@@ -765,7 +1058,7 @@
       font-weight: bold;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: #1a4f8a;
+      color: var(--accent);
     }
 
     .dashboard-head-title strong {
@@ -782,11 +1075,11 @@
       align-items: baseline;
       gap: 4px;
       padding: 3px 8px;
-      border: 1px solid #b9cde3;
+      border: 1px solid var(--accent-border);
       border-radius: 999px;
-      background: #eef4fb;
+      background: var(--accent-bg-3);
       font-size: 10px;
-      color: #1a4f8a;
+      color: var(--accent);
     }
 
     .dashboard-version b {
@@ -806,9 +1099,9 @@
     .dashboard-file .file-item {
       min-width: 0;
       padding: 4px 9px 5px;
-      border: 1px solid #e2e2e2;
+      border: 1px solid var(--hairline);
       border-radius: 4px;
-      background: #fff;
+      background: var(--bg);
     }
 
     .dashboard-file dt {
@@ -816,7 +1109,7 @@
       font-size: 9px;
       letter-spacing: 0.05em;
       text-transform: uppercase;
-      color: #777;
+      color: var(--text-faint);
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -842,22 +1135,22 @@
     .dashboard .data {
       min-width: 0;
       padding: 4px 9px 5px;
-      border: 1px solid #e2e2e2;
+      border: 1px solid var(--hairline);
       border-radius: 4px;
-      background: #fafafa;
+      background: var(--surface);
       transition: border-color 120ms ease, box-shadow 120ms ease;
     }
 
     .dashboard .data:hover {
-      border-color: #b9cde3;
-      box-shadow: 0 1px 3px rgb(26 79 138 / 0.12);
+      border-color: var(--accent-border);
+      box-shadow: 0 1px 3px var(--focus-glow);
     }
 
     .dashboard .data-name {
       font-size: 10px;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      color: #666;
+      color: var(--text-soft);
     }
 
     .dashboard .data-figure {
@@ -881,9 +1174,9 @@
     .dashboard-panel {
       min-width: 0;
       padding: 5px 9px 7px;
-      border: 1px solid #e2e2e2;
+      border: 1px solid var(--hairline);
       border-radius: 4px;
-      background: #fafafa;
+      background: var(--surface);
     }
 
     .dashboard-panel h3 {
@@ -891,7 +1184,7 @@
       font-size: 10px;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      color: #666;
+      color: var(--text-soft);
     }
 
     .dashboard-bars {
@@ -921,21 +1214,21 @@
       height: 5px;
       overflow: hidden;
       border-radius: 3px;
-      background: #ececec;
+      background: var(--surface-4);
     }
 
     .dashboard-bars .bar span {
       display: block;
       width: 0;
       height: 100%;
-      background: #4a7ebb;
+      background: var(--accent-soft);
     }
 
     .dashboard-bars .bar-value {
       flex: 0 0 6ch;
       text-align: right;
       font-variant-numeric: tabular-nums;
-      color: #333;
+      color: var(--text-2);
     }
 
     .dashboard-meter {
@@ -943,19 +1236,19 @@
       margin: 3px 0 4px;
       overflow: hidden;
       border-radius: 4px;
-      background: #ececec;
+      background: var(--surface-4);
     }
 
     .dashboard-meter span {
       display: block;
       width: 0;
       height: 100%;
-      background: #2e7d32;
+      background: var(--ok-3);
     }
 
     .dashboard-empty {
       margin: 2px 0;
-      color: #777;
+      color: var(--text-faint);
       font-style: italic;
     }
 
@@ -973,7 +1266,7 @@
       gap: 8px;
       min-height: 16px;
       padding: 1px 0;
-      border-bottom: 1px dotted #e7e7e7;
+      border-bottom: 1px dotted var(--hairline);
       font-size: 10px;
     }
 
@@ -984,7 +1277,7 @@
     .dashboard-metrics .metric-name {
       min-width: 0;
       overflow: hidden;
-      color: #555;
+      color: var(--text-muted);
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -994,7 +1287,7 @@
       font-family: ui-monospace, Consolas, "Courier New", monospace;
       font-variant-numeric: tabular-nums;
       font-weight: bold;
-      color: #1a4f8a;
+      color: var(--accent);
     }
 
     .dashboard-note {
@@ -1229,7 +1522,7 @@
     .matriz th.esquina {
       left: 0;
       z-index: 3;
-      color: #666;
+      color: var(--text-soft);
       font-weight: normal;
     }
 
@@ -1238,7 +1531,7 @@
       padding: 0;
       border: 0;
       background: none;
-      color: #0b5ed7;
+      color: var(--accent-strong);
       font: inherit;
       text-decoration: underline;
       cursor: pointer;
@@ -1246,7 +1539,7 @@
 
     .matriz th button.link-table:hover,
     .matriz th button.link-table:focus-visible {
-      background: #d7e7ff;
+      background: var(--accent-bg-2);
     }
 
     /*  Every cell: the row → column foreign keys and, in the view, the query count. It is allowed to wrap instead of stretching the matrix.  */
@@ -1256,7 +1549,7 @@
     }
 
     .matriz td.with-relation {
-      background: #eef6ff;
+      background: var(--accent-bg-3);
     }
 
     .matriz div.rel {
@@ -1265,16 +1558,16 @@
 
     .matriz div.queries {
       margin-top: 2px;
-      color: #666;
+      color: var(--text-soft);
     }
 
     /* Pairs without a foreign key: only the count, no blue background. */
     .matriz div.queries.suelta {
-      color: #999;
+      color: var(--disabled-strong);
     }
 
     .matriz td.vacia {
-      color: #bbb;
+      color: var(--disabled);
       text-align: center;
     }
 
@@ -1293,14 +1586,14 @@
       font: inherit;
       font-weight: inherit;
       letter-spacing: inherit;
-      color: #0b5ed7;
+      color: var(--accent-strong);
       text-decoration: underline;
       cursor: pointer;
     }
 
     .matriz div.figures button.figure:hover,
     .matriz div.figures button.figure:focus-visible {
-      background: #d7e7ff;
+      background: var(--accent-bg-2);
     }
 
     /* --- 6. Data tables --------------------------------------------- */
@@ -1308,7 +1601,7 @@
     .box-table {
       overflow: auto;
       max-height: 55vh;
-      border: 1px solid #ddd;
+      border: 1px solid var(--border-faint);
     }
 
     .grid {
@@ -1319,7 +1612,7 @@
     .grid th,
     .grid td {
       padding: 1px 5px;
-      border: 1px solid #ddd;
+      border: 1px solid var(--border-faint);
       text-align: left;
       vertical-align: top;
     }
@@ -1328,7 +1621,7 @@
       position: sticky;
       top: 0;
       z-index: 1;
-      background: #f2f2f2;
+      background: var(--surface-2);
       white-space: nowrap;
     }
 
@@ -1355,12 +1648,12 @@
     }
 
     .grid .cell-null {
-      color: #999;
+      color: var(--disabled-strong);
     }
 
     /* Selected row (data table or query result): in grey. */
     .grid tr.row-selected td {
-      background: #e6e6e6;
+      background: var(--surface-4);
     }
 
     /*  Table view, query results and fields dialogue: smaller font and lower cells to see more data.  */
@@ -1402,7 +1695,7 @@
 
     #view-table .grid th.col-origins,
     #view-table .grid .count-origins {
-      color: #666;
+      color: var(--text-soft);
     }
 
     #view-table .grid button.link-origins,
@@ -1410,7 +1703,7 @@
       padding: 0;
       border: 0;
       background: none;
-      color: #0b5ed7;
+      color: var(--accent-strong);
       font: inherit;
       text-decoration: underline;
       cursor: pointer;
@@ -1420,7 +1713,7 @@
     #view-table .grid button.link-origins:focus-visible,
     #view-table .grid button.link-relation:hover,
     #view-table .grid button.link-relation:focus-visible {
-      background: #d7e7ff;
+      background: var(--accent-bg-2);
     }
 
     /* The «↗» link of a cell with a foreign key sits next to its value. */
@@ -1445,25 +1738,25 @@
     #dlg-fields {
       width: min(980px, 96vw);
       padding: 8px 10px;
-      border: 1px solid #999;
-      background: #fff;
-      color: #000;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--fg);
     }
 
     #dlg-fields::backdrop {
-      background: rgb(0 0 0 / 0.25);
+      background: var(--backdrop);
     }
 
     #dlg-relations {
       width: min(980px, 96vw);
       padding: 8px 10px;
-      border: 1px solid #999;
-      background: #fff;
-      color: #000;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--fg);
     }
 
     #dlg-relations::backdrop {
-      background: rgb(0 0 0 / 0.25);
+      background: var(--backdrop);
     }
 
     /* In the window the reminder is a bit more compact than in the view. */
@@ -1480,14 +1773,14 @@
     #dlg-table-csv {
       width: min(760px, 94vw);
       padding: 8px 10px;
-      border: 1px solid #999;
-      background: #fff;
-      color: #000;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--fg);
     }
 
     #dlg-csv::backdrop,
     #dlg-table-csv::backdrop {
-      background: rgb(0 0 0 / 0.25);
+      background: var(--backdrop);
     }
 
     #dlg-csv #query-csv-text,
@@ -1499,13 +1792,13 @@
     #dlg-update-table {
       width: min(860px, 94vw);
       padding: 8px 10px;
-      border: 1px solid #999;
-      background: #fff;
-      color: #000;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--fg);
     }
 
     #dlg-update-table::backdrop {
-      background: rgb(0 0 0 / 0.25);
+      background: var(--backdrop);
     }
 
     #dlg-update-table #update-pasted {
@@ -1527,7 +1820,7 @@
 
     #dlg-update-table .detail-err {
       margin: 0 0 2px 14px;
-      color: #a00;
+      color: var(--err);
       font-family: ui-monospace, Consolas, "Courier New", monospace;
     }
 
@@ -1535,13 +1828,13 @@
     #dlg-merge-tables {
       width: min(720px, 94vw);
       padding: 8px 10px;
-      border: 1px solid #999;
-      background: #fff;
-      color: #000;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--fg);
     }
 
     #dlg-merge-tables::backdrop {
-      background: rgb(0 0 0 / 0.25);
+      background: var(--backdrop);
     }
 
     #dlg-merge-tables #merge-name {
@@ -1553,8 +1846,8 @@
       margin: 4px 0;
       padding: 2px 6px;
       overflow-y: auto;
-      border: 1px solid #ccc;
-      background: #fafafa;
+      border: 1px solid var(--border-soft);
+      background: var(--surface);
     }
 
     #dlg-merge-tables .merge-item {
@@ -1569,20 +1862,20 @@
     }
 
     #dlg-merge-tables .merge-item-meta {
-      color: #555;
+      color: var(--text-muted);
     }
 
     /* Create-table-from-result window: name + summary of the result. */
     #dlg-result-table {
       width: min(600px, 94vw);
       padding: 8px 10px;
-      border: 1px solid #999;
-      background: #fff;
-      color: #000;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--fg);
     }
 
     #dlg-result-table::backdrop {
-      background: rgb(0 0 0 / 0.25);
+      background: var(--backdrop);
     }
 
     #dlg-result-table #result-table-name {
@@ -1598,9 +1891,9 @@
       width: min(760px, 94vw);
       height: min(720px, 88vh);
       padding: 8px 10px;
-      border: 1px solid #999;
-      background: #fff;
-      color: #000;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--fg);
     }
 
     /*  The window is one column: header on top, the JSON box taking the rest
@@ -1613,7 +1906,7 @@
 
     #dlg-structure::backdrop,
     #dlg-tables-structure::backdrop {
-      background: rgb(0 0 0 / 0.25);
+      background: var(--backdrop);
     }
 
     #dlg-structure #structure-json-text,
@@ -1622,7 +1915,7 @@
       width: 100%;
       min-height: 0;
       padding: 3px 4px;
-      border: 1px solid #bbb;
+      border: 1px solid var(--border);
       resize: none;
       font-family: ui-monospace, Consolas, "Courier New", monospace;
     }
@@ -1630,13 +1923,13 @@
     #dlg-settings {
       width: min(640px, 94vw);
       padding: 8px 10px;
-      border: 1px solid #999;
-      background: #fff;
-      color: #000;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--fg);
     }
 
     #dlg-settings::backdrop {
-      background: rgb(0 0 0 / 0.25);
+      background: var(--backdrop);
     }
 
     #dlg-settings h3 {
@@ -1652,13 +1945,13 @@
     #dlg-import-types {
       width: min(900px, 96vw);
       padding: 8px 10px;
-      border: 1px solid #999;
-      background: #fff;
-      color: #000;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--fg);
     }
 
     #dlg-import-types::backdrop {
-      background: rgb(0 0 0 / 0.25);
+      background: var(--backdrop);
     }
 
     #dlg-import-types #table-import-types {
@@ -1681,7 +1974,7 @@
     }
 
     #dlg-import-types .grid .samples {
-      color: #555;
+      color: var(--text-muted);
       max-width: 30ch;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1690,7 +1983,7 @@
 
     /*  A column whose detected type differs from the one of the field is marked.  */
     #dlg-import-types .grid tr.type-changed td {
-      background: #fff4d6;
+      background: var(--warn-bg);
     }
 
     #dlg-import-types select.column-type {
@@ -1724,9 +2017,9 @@
       width: min(1100px, 96vw);
       height: min(720px, 88vh);
       padding: 8px 10px;
-      border: 1px solid #999;
-      background: #fff;
-      color: #000;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--fg);
     }
 
     /*  When open it is one column: header, result table with its scroll and the difference detail taking the rest.  */
@@ -1738,7 +2031,7 @@
 
     #dlg-tests::backdrop,
     #dlg-auto-test::backdrop {
-      background: rgb(0 0 0 / 0.25);
+      background: var(--backdrop);
     }
 
     #dlg-tests .box-table,
@@ -1757,17 +2050,17 @@
     }
 
     .test-ok {
-      color: #060;
+      color: var(--ok);
       font-weight: bold;
     }
 
     .test-fail {
-      color: #a00;
+      color: var(--err);
       font-weight: bold;
     }
 
     .test-skip {
-      color: #555;
+      color: var(--text-muted);
     }
 
     #tests-detail,
@@ -1777,8 +2070,8 @@
       margin: 0;
       padding: 4px 6px;
       overflow: auto;
-      border: 1px solid #ccc;
-      background: #fafafa;
+      border: 1px solid var(--border-soft);
+      background: var(--surface);
       font: 11px ui-monospace, Consolas, "Courier New", monospace;
       white-space: pre-wrap;
     }
@@ -1790,13 +2083,13 @@
     #dlg-description {
       width: min(720px, 94vw);
       padding: 8px 10px;
-      border: 1px solid #999;
-      background: #fff;
-      color: #000;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--fg);
     }
 
     #dlg-description::backdrop {
-      background: rgb(0 0 0 / 0.25);
+      background: var(--backdrop);
     }
 
     #dlg-description .description-text {
@@ -1806,15 +2099,15 @@
       min-height: 16em;
       max-height: 65vh;
       padding: 10px 12px;
-      border: 1px solid #bbb;
-      background: #fafafa;
-      color: #000;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
       font: 12px/1.5 system-ui, "Segoe UI", Roboto, Arial, sans-serif;
       resize: vertical;
     }
 
     #dlg-description .description-text::placeholder {
-      color: #666;
+      color: var(--text-soft);
       font-style: italic;
     }
 
@@ -1830,13 +2123,13 @@
     #dlg-search {
       width: min(780px, 94vw);
       padding: 8px 10px;
-      border: 1px solid #999;
-      background: #fff;
-      color: #000;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--fg);
     }
 
     #dlg-search::backdrop {
-      background: rgb(0 0 0 / 0.25);
+      background: var(--backdrop);
     }
 
     #dlg-search .grid {
@@ -1852,7 +2145,7 @@
     /* Matches are highlighted inside the value. */
     #search-results mark {
       padding: 0;
-      background: #ffe08a;
+      background: var(--highlight);
       color: inherit;
     }
 
@@ -1941,7 +2234,7 @@
       width: 100%;
       min-height: 8em;
       padding: 3px 4px;
-      border: 1px solid #bbb;
+      border: 1px solid var(--border);
       resize: vertical;
       font-family: ui-monospace, Consolas, "Courier New", monospace;
     }
@@ -1954,8 +2247,8 @@
     #script-error {
       margin: 4px 0;
       padding: 4px 6px;
-      border: 1px solid #b00;
-      background: #fff6f6;
+      border: 1px solid var(--err-2);
+      background: var(--err-bg);
     }
 
     #query-error pre,
@@ -1963,8 +2256,8 @@
       overflow-x: auto;
       margin: 4px 0 0;
       padding: 3px 4px;
-      border: 1px solid #e0c0c0;
-      background: #fff;
+      border: 1px solid var(--err-border);
+      background: var(--bg);
       font-family: ui-monospace, Consolas, "Courier New", monospace;
     }
 
@@ -1978,9 +2271,9 @@
       flex-direction: column;
       width: 320px;
       max-height: 340px;
-      border: 1px solid #888;
-      background: #fff;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+      border: 1px solid var(--border-mid);
+      background: var(--bg);
+      box-shadow: 0 4px 14px var(--shadow);
     }
 
     #insert-search {
@@ -1998,7 +2291,7 @@
 
     .insert-group {
       padding: 5px 6px 2px;
-      color: #666;
+      color: var(--text-soft);
       font-size: 10px;
       letter-spacing: 0.04em;
       text-transform: uppercase;
@@ -2014,7 +2307,7 @@
     .insert-pick {
       border: 0;
       background: none;
-      color: #000;
+      color: var(--fg);
       font: inherit;
       text-align: start;
       cursor: pointer;
@@ -2026,7 +2319,7 @@
       justify-content: center;
       width: 16px;
       padding: 0;
-      color: #555;
+      color: var(--text-muted);
     }
 
     .insert-pick {
@@ -2037,7 +2330,7 @@
 
     .insert-pick:hover,
     .insert-pick.active {
-      background: #dce9f9;
+      background: var(--accent-bg);
     }
 
     .insert-field {
@@ -2046,13 +2339,13 @@
 
     .insert-type {
       padding-right: 6px;
-      color: #777;
+      color: var(--text-faint);
       font-size: 10px;
     }
 
     .insert-note {
       padding: 3px 8px;
-      color: #666;
+      color: var(--text-soft);
     }
 
     /* Desplegables de consultas relacionadas: las que leen la consulta abierta
@@ -2068,16 +2361,16 @@
       max-width: 340px;
       max-height: 300px;
       overflow-y: auto;
-      border: 1px solid #888;
-      background: #fff;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+      border: 1px solid var(--border-mid);
+      background: var(--bg);
+      box-shadow: 0 4px 14px var(--shadow);
     }
 
     .related-pick {
       padding: 3px 8px;
       border: 0;
       background: none;
-      color: #000;
+      color: var(--fg);
       font: inherit;
       font-family: ui-monospace, Consolas, "Courier New", monospace;
       text-align: start;
@@ -2088,13 +2381,13 @@
     }
 
     .related-pick:hover {
-      background: #dce9f9;
+      background: var(--accent-bg);
     }
 
     .related-group {
       padding: 3px 8px 2px;
-      border-top: 1px solid #ddd;
-      color: #666;
+      border-top: 1px solid var(--border-faint);
+      color: var(--text-soft);
       font-size: 9px;
       letter-spacing: 0.04em;
       text-transform: uppercase;
@@ -2119,7 +2412,7 @@
 
     .dep-children {
       margin-left: 14px;
-      border-left: 1px solid #ddd;
+      border-left: 1px solid var(--border-faint);
     }
 
     .dep-node {
@@ -2132,11 +2425,11 @@
       align-items: center;
       min-height: 20px;
       padding: 1px 4px;
-      border-bottom: 1px solid #f0f0f0;
+      border-bottom: 1px solid var(--hairline);
     }
 
     .dep-row:hover {
-      background: #f6f6f6;
+      background: var(--surface-5);
     }
 
     .dep-toggle,
@@ -2149,14 +2442,14 @@
       padding: 0;
       border: 0;
       background: none;
-      color: #555;
+      color: var(--text-muted);
       font-size: 9px;
       line-height: 1;
     }
 
     .dep-toggle:hover,
     .dep-toggle:focus-visible {
-      color: #000;
+      color: var(--fg);
     }
 
     .dep-open {
@@ -2167,7 +2460,7 @@
       padding: 0;
       border: 0;
       background: none;
-      color: #000;
+      color: var(--fg);
       font: inherit;
       text-align: start;
       cursor: pointer;
@@ -2181,27 +2474,27 @@
     .dep-kind {
       flex: none;
       padding: 0 3px;
-      border: 1px solid #ccc;
+      border: 1px solid var(--border-soft);
       border-radius: 4px;
-      color: #666;
+      color: var(--text-soft);
       font-size: 8px;
       letter-spacing: 0.03em;
       text-transform: uppercase;
     }
 
     .dep-kind-table {
-      border-color: #b9cbe0;
-      color: #1a4f8a;
+      border-color: var(--accent-border);
+      color: var(--accent);
     }
 
     .dep-kind-query {
-      border-color: #c9b9e0;
-      color: #5a3f8a;
+      border-color: var(--tag-purple-border);
+      color: var(--tag-purple);
     }
 
     .dep-kind-script {
-      border-color: #c9d9b9;
-      color: #3f6a2a;
+      border-color: var(--tag-green-border);
+      color: var(--tag-green);
     }
 
     .dep-name {
@@ -2213,22 +2506,22 @@
 
     .dep-count {
       margin-left: auto;
-      color: #666;
+      color: var(--text-soft);
       font-size: 9px;
     }
 
     .dep-cycle {
       margin-left: auto;
-      color: #8a5300;
+      color: var(--warn);
       font-size: 9px;
       font-style: italic;
     }
 
     #btn-dep-sources.active,
     #btn-dep-dependents.active {
-      background: #dce9f9;
-      border-color: #1a4f8a;
-      color: #1a4f8a;
+      background: var(--accent-bg);
+      border-color: var(--accent);
+      color: var(--accent);
     }
 
     /* --- 8. Import panel ---------------------------------------- */
@@ -2243,7 +2536,7 @@
 
     #import-log .detail-err {
       margin: 0 0 2px 14px;
-      color: #a00;
+      color: var(--err);
       font-family: ui-monospace, Consolas, "Courier New", monospace;
     }
 
@@ -2258,11 +2551,11 @@
       padding: 0;
       border: 0;
       background: transparent;
-      color: #000;
+      color: var(--fg);
     }
 
     #busy-overlay::backdrop {
-      background: rgb(0 0 0 / 0.25);
+      background: var(--backdrop);
     }
 
     /*  The window fades in after a moment: an operation that ends at once (a
@@ -2290,9 +2583,9 @@
       align-items: center;
       max-width: min(560px, 92vw);
       padding: 12px 18px;
-      border: 1px solid #999;
-      background: #fff;
-      box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      box-shadow: 0 4px 16px var(--shadow-strong);
       font-weight: bold;
     }
 
@@ -2300,8 +2593,8 @@
       flex: none;
       width: 22px;
       height: 22px;
-      border: 3px solid #ccc;
-      border-top-color: #333;
+      border: 3px solid var(--border-soft);
+      border-top-color: var(--text-2);
       border-radius: 50%;
       animation: busy-spin 0.8s linear infinite;
     }
@@ -2373,7 +2666,7 @@
     /* Filters: text over the title and the description, keywords in a cloud. */
     #viewer-filters {
       padding: 2px 6px 6px;
-      border-bottom: 1px solid #ddd;
+      border-bottom: 1px solid var(--border-faint);
     }
 
     #viewer-filters .viewer-search-row {
@@ -2398,27 +2691,27 @@
 
     .viewer-tag-cloud button {
       padding: 0 4px;
-      border: 1px solid #c9c9c9;
+      border: 1px solid var(--border-soft);
       border-radius: 8px;
-      background: #f4f4f4;
-      color: #333;
+      background: var(--surface-5);
+      color: var(--text-2);
       font-size: 10px;
     }
 
     .viewer-tag-cloud button:hover,
     .viewer-tag-cloud button:focus-visible {
-      background: #e4e4e4;
+      background: var(--surface-4);
     }
 
     .viewer-tag-cloud button.active {
-      border-color: #333;
-      background: #333;
-      color: #fff;
+      border-color: var(--text-2);
+      background: var(--selected-bg);
+      color: var(--on-dark);
     }
 
     .viewer-tag-cloud button.viewer-tag-clear {
       border-style: dashed;
-      background: #fff;
+      background: var(--bg);
     }
 
     #viewer-list-empty {
@@ -2445,7 +2738,7 @@
     /* Read-only editors: same look, no changes. */
     #query-sql,
     #script-code {
-      background: #fafafa;
+      background: var(--surface);
     }
 
     /* Editing controls that the viewer never offers. */
@@ -2505,7 +2798,7 @@
 
     .welcome-viewer h2 {
       margin: 0 0 8px;
-      color: #111;
+      color: var(--fg);
       font-size: 20px;
       font-weight: bold;
       letter-spacing: 0;
@@ -2531,7 +2824,7 @@
       display: inline-flex;
       align-items: center;
       margin-right: 3px;
-      color: #c89200;
+      color: var(--warn-4);
       vertical-align: -2px;
     }
 
@@ -2560,13 +2853,13 @@
     #dlg-viewer-config {
       width: min(460px, 94vw);
       padding: 8px 10px;
-      border: 1px solid #999;
-      background: #fff;
-      color: #000;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--fg);
     }
 
     #dlg-viewer-config::backdrop {
-      background: rgb(0 0 0 / 0.25);
+      background: var(--backdrop);
     }
 
     #dlg-viewer-config h3 {
@@ -2584,7 +2877,7 @@
     #script-name[readonly],
     #script-description[readonly],
     #script-keywords[readonly] {
-      background: #fafafa;
+      background: var(--surface);
     }
     /* --- 7b·2. Parameters of queries and scripts ----------------------- */
 
@@ -2621,7 +2914,7 @@
       font-size: 10px;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      color: #555;
+      color: var(--text-muted);
     }
 
     .params-bar select {
@@ -2629,7 +2922,7 @@
     }
 
     .params-bar .param-error {
-      color: #b00020;
+      color: var(--err-3);
       font-size: 11px;
     }
 
@@ -2678,7 +2971,7 @@
     <button class="with-icon" data-i18n-title="markup.button.saveProjectAnotherFileSystem" id="btn-save-como" type="button" title="Guardar el proyecto en otro fichero (se pedirá con la ventana del sistema)"><svg class="icon" data-icon="document-download" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M21 7.63559V16.5C21 18.9853 18.9853 21 16.5 21H7.5C5.01472 21 3 18.9853 3 16.5V7.5C3 5.01472 5.01472 3 7.5 3H15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M15.6715 3.09666L20.884 7.44046C21.1318 7.64694 20.9563 8 20.6059 8H15.3933C15.1761 8 15 7.85325 15 7.67223V3.32843C15 3.03642 15.4237 2.89017 15.6715 3.09666Z" stroke="currentColor" stroke-width="1.5"/><path d="M12 12V18L14 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 18L10 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="6.75" y1="10.25" x2="8.25" y2="10.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="6.75" y1="7.25" x2="11.25" y2="7.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-i18n="markup.button.saveProjectAs">Guardar proyecto como</span></button>
     <button class="with-icon" data-i18n-title="markup.button.goDataImportPanel" id="btn-import" type="button" title="Ir al panel de importación de datos"><svg class="icon" data-icon="import" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M3 11.5C3 10.1193 4.11929 9 5.5 9H7.07692C7.58672 9 8 9.41328 8 9.92308V10.3462C8 10.6223 8.22386 10.8462 8.5 10.8462H12H15.5C15.7761 10.8462 16 10.6223 16 10.3462V9.92308C16 9.41328 16.4133 9 16.9231 9H18.5C19.8807 9 21 10.1193 21 11.5V16.5C21 18.9853 18.9853 21 16.5 21H7.5C5.01472 21 3 18.9853 3 16.5V11.5Z" stroke="currentColor" stroke-width="1.5"/><path d="M14 16L12.4934 17.6583C12.2289 17.9494 11.7711 17.9494 11.5066 17.6583L10 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 13.5L12 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 6.5V4.67785C5 3.7512 5.89543 3 7 3H17C18.1046 3 19 3.7512 19 4.67785V6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9.5V8.5C4 7.39543 4.89543 6.5 6 6.5H18C19.1046 6.5 20 7.39543 20 8.5V9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="markup.button.importData">Importar datos</span></button>
     <button class="with-icon" data-i18n-title="markup.button.mergeTablesTip" id="btn-merge-tables" type="button" title="Fusionar varias tablas en una tabla nueva"><svg class="icon" data-icon="exchange" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M18 9L15 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9L18 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 15L9 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 15L6 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="markup.button.mergeTables">Fusionar tablas…</span></button>
-    <button class="with-icon" data-i18n-title="markup.button.settingsProjectNameRowsPer" id="btn-settings" type="button" title="Ajustes: nombre del proyecto, filas por página y CSV al importar/exportar"><svg class="icon" data-icon="settings" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.5"/><path d="M10.4959 4.20228C10.858 2.59924 13.142 2.59924 13.5041 4.20228L13.632 4.7684C13.8667 5.80733 15.0589 6.30116 15.9595 5.73247L16.4502 5.42259C17.8398 4.54511 19.4549 6.16021 18.5774 7.54977L18.2675 8.0405C17.6988 8.94107 18.1927 10.1333 19.2316 10.368L19.7977 10.4959C21.4008 10.858 21.4008 13.142 19.7977 13.5041L19.2316 13.632C18.1927 13.8667 17.6988 15.0589 18.2675 15.9595L18.5774 16.4502C19.4549 17.8398 17.8398 19.4549 16.4502 18.5774L15.9595 18.2675C15.0589 17.6988 13.8667 18.1927 13.632 19.2316L13.5041 19.7977C13.142 21.4008 10.858 21.4008 10.4959 19.7977L10.368 19.2316C10.1333 18.1927 8.94107 17.6988 8.0405 18.2675L7.54977 18.5774C6.16021 19.4549 4.54512 17.8398 5.42259 16.4502L5.73247 15.9595C6.30116 15.0589 5.80732 13.8667 4.76839 13.632L4.20228 13.5041C2.59924 13.142 2.59924 10.858 4.20228 10.4959L4.7684 10.368C5.80733 10.1333 6.30116 8.94107 5.73247 8.0405L5.42259 7.54977C4.54511 6.1602 6.16021 4.54512 7.54977 5.42259L8.0405 5.73247C8.94107 6.30116 10.1333 5.80732 10.368 4.76839L10.4959 4.20228Z" stroke="currentColor" stroke-width="1.5"/></svg><span data-i18n="markup.button.settings">Ajustes</span></button>
+    <button class="with-icon" data-i18n-title="markup.button.settingsProjectNameRowsPer" id="btn-settings" type="button" title="Ajustes: nombre del proyecto, tema, filas por página y CSV al importar/exportar"><svg class="icon" data-icon="settings" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.5"/><path d="M10.4959 4.20228C10.858 2.59924 13.142 2.59924 13.5041 4.20228L13.632 4.7684C13.8667 5.80733 15.0589 6.30116 15.9595 5.73247L16.4502 5.42259C17.8398 4.54511 19.4549 6.16021 18.5774 7.54977L18.2675 8.0405C17.6988 8.94107 18.1927 10.1333 19.2316 10.368L19.7977 10.4959C21.4008 10.858 21.4008 13.142 19.7977 13.5041L19.2316 13.632C18.1927 13.8667 17.6988 15.0589 18.2675 15.9595L18.5774 16.4502C19.4549 17.8398 17.8398 19.4549 16.4502 18.5774L15.9595 18.2675C15.0589 17.6988 13.8667 18.1927 13.632 19.2316L13.5041 19.7977C13.142 21.4008 10.858 21.4008 10.4959 19.7977L10.368 19.2316C10.1333 18.1927 8.94107 17.6988 8.0405 18.2675L7.54977 18.5774C6.16021 19.4549 4.54512 17.8398 5.42259 16.4502L5.73247 15.9595C6.30116 15.0589 5.80732 13.8667 4.76839 13.632L4.20228 13.5041C2.59924 13.142 2.59924 10.858 4.20228 10.4959L4.7684 10.368C5.80733 10.1333 6.30116 8.94107 5.73247 8.0405L5.42259 7.54977C4.54511 6.1602 6.16021 4.54512 7.54977 5.42259L8.0405 5.73247C8.94107 6.30116 10.1333 5.80732 10.368 4.76839L10.4959 4.20228Z" stroke="currentColor" stroke-width="1.5"/></svg><span data-i18n="markup.button.settings">Ajustes</span></button>
     <button class="with-icon" data-i18n-title="markup.button.testsRunsEveryQueryCompares" id="btn-tests" type="button" hidden title="Pruebas: ejecuta todas las consultas y compara cada resultado con el resultado asertado (assert) del proyecto (aparece cuando alguna consulta es un test)"><svg class="icon" data-icon="check-circle" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M12 21C16.9706 21 21 16.9706 21 12C21 7.02944 16.9706 3 12 3C7.02944 3 3 7.02944 3 12C3 16.9706 7.02944 21 12 21Z" stroke="currentColor" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 12L10.9976 14.5L15.5 9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="markup.button.tests">Pruebas</span></button>
     <button class="with-icon" data-i18n-title="markup.button.selfTestsRunsProgramS" id="btn-auto-test" type="button" title="Auto-tests: ejecuta la batería interna de pruebas del programa (motor SQL, utilidades e interfaz) y muestra el informe"><svg class="icon" data-icon="verification" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M9.80078 12L11.4655 14L14.8008 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.8595 3.53849C11.4503 2.8205 12.5497 2.8205 13.1405 3.53849L14.2132 4.84192C14.5258 5.22174 15.0069 5.42104 15.4965 5.37349L17.1767 5.21032C18.1022 5.12044 18.8796 5.89779 18.7897 6.8233L18.6265 8.50345C18.579 8.99306 18.7783 9.4742 19.1581 9.78678L20.4615 10.8595C21.1795 11.4503 21.1795 12.5497 20.4615 13.1405L19.1581 14.2132C18.7783 14.5258 18.579 15.0069 18.6265 15.4965L18.7897 17.1767C18.8796 18.1022 18.1022 18.8796 17.1767 18.7897L15.4965 18.6265C15.0069 18.579 14.5258 18.7783 14.2132 19.1581L13.1405 20.4615C12.5497 21.1795 11.4503 21.1795 10.8595 20.4615L9.78678 19.1581C9.4742 18.7783 8.99306 18.579 8.50345 18.6265L6.8233 18.7897C5.89779 18.8796 5.12044 18.1022 5.21032 17.1767L5.37349 15.4965C5.42104 15.0069 5.22174 14.5258 4.84192 14.2132L3.53849 13.1405C2.8205 12.5497 2.8205 11.4503 3.53849 10.8595L4.84192 9.78678C5.22174 9.4742 5.42104 8.99306 5.37349 8.50345L5.21032 6.8233C5.12044 5.89779 5.89779 5.12044 6.8233 5.21032L8.50345 5.37349C8.99306 5.42104 9.4742 5.22174 9.78678 4.84192L10.8595 3.53849Z" stroke="currentColor" stroke-width="1.5"/></svg><span data-i18n="markup.button.selfTests">Auto-tests</span></button><button class="with-icon" data-i18n-title="markup.button.helpTip" id="btn-help" type="button" title="Abrir la ayuda completa en otra pestaña"><svg class="icon" data-icon="help" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/><path d="M9.4 9.2C9.6 8 10.6 7 12 7C13.5 7 14.6 8 14.6 9.3C14.6 10.3 14.1 10.8 13.2 11.4C12.4 12 12 12.5 12 13.5V14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg><span data-i18n="markup.button.help">Ayuda</span></button>
     <button class="with-icon" id="btn-viewer-config" type="button" title="Configuración del visor: registros por página"><svg class="icon" data-icon="settings" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.5"/><path d="M10.4959 4.20228C10.858 2.59924 13.142 2.59924 13.5041 4.20228L13.632 4.7684C13.8667 5.80733 15.0589 6.30116 15.9595 5.73247L16.4502 5.42259C17.8398 4.54511 19.4549 6.16021 18.5774 7.54977L18.2675 8.0405C17.6988 8.94107 18.1927 10.1333 19.2316 10.368L19.7977 10.4959C21.4008 10.858 21.4008 13.142 19.7977 13.5041L19.2316 13.632C18.1927 13.8667 17.6988 15.0589 18.2675 15.9595L18.5774 16.4502C19.4549 17.8398 17.8398 19.4549 16.4502 18.5774L15.9595 18.2675C15.0589 17.6988 13.8667 18.1927 13.632 19.2316L13.5041 19.7977C13.142 21.4008 10.858 21.4008 10.4959 19.7977L10.368 19.2316C10.1333 18.1927 8.94107 17.6988 8.0405 18.2675L7.54977 18.5774C6.16021 19.4549 4.54512 17.8398 5.42259 16.4502L5.73247 15.9595C6.30116 15.0589 5.80732 13.8667 4.76839 13.632L4.20228 13.5041C2.59924 13.142 2.59924 10.858 4.20228 10.4959L4.7684 10.368C5.80733 10.1333 6.30116 8.94107 5.73247 8.0405L5.42259 7.54977C4.54511 6.1602 6.16021 4.54512 7.54977 5.42259L8.0405 5.73247C8.94107 6.30116 10.1333 5.80732 10.368 4.76839L10.4959 4.20228Z" stroke="currentColor" stroke-width="1.5"/></svg><span>Configuración</span></button>
@@ -3378,6 +3671,19 @@
     </div>
   </dialog>
 
+  <!-- Datilandia's own question window: confirmation, notice or prompt -->
+  <dialog id="dlg-ask" aria-labelledby="dlg-ask-titulo" aria-describedby="dlg-ask-message">
+    <div class="dlg-header">
+      <b id="dlg-ask-titulo">Confirmar</b>
+    </div>
+    <p class="ask-message" id="dlg-ask-message"></p>
+    <input class="ask-input" id="dlg-ask-input" type="text" hidden>
+    <div class="ask-actions">
+      <button id="dlg-ask-cancel" type="button" data-i18n="dialogs.cancel">Cancelar</button>
+      <button id="dlg-ask-accept" type="button" data-i18n="dialogs.accept">Aceptar</button>
+    </div>
+  </dialog>
+
   <!-- Modal window: default settings -->
   <dialog id="dlg-settings" aria-labelledby="dlg-settings-titulo">
     <div class="dlg-header">
@@ -3390,6 +3696,12 @@
       <label data-i18n="markup.label.projectName" for="aj-name-project">Nombre del proyecto:</label>
       <input id="aj-name-project" type="text" size="32" maxlength="80" placeholder="Untitled" title="Nombre del proyecto; se muestra en la barra superior">
       <span data-i18n="markup.span.itIsShownTopBar" class="muted">Se muestra en la barra superior; por defecto «Sin título».</span>
+    </div>
+    <h3 data-i18n="markup.h3.theme">Tema</h3>
+    <div class="toolbar">
+      <label data-i18n="markup.label.theme" for="aj-theme">Tema de la interfaz:</label>
+      <select id="aj-theme" data-i18n-title="markup.select.themeTip" title="Tema de color de la interfaz (se aplica a esta sesión)"></select>
+      <span data-i18n="markup.span.themeSessionOnly" class="muted">Se aplica solo a esta sesión; no se guarda nada.</span>
     </div>
     <h3 data-i18n="markup.h3.rowsPerPage">Filas por página</h3>
     <div class="toolbar">
@@ -3775,7 +4087,7 @@
         "markup.button.helpTip": "Open the complete help in a new tab",
         "markup.button.selfTestsRunsProgramS": "Self-tests: runs the program's internal test battery (SQL engine, utilities and interface) and shows the report",
         "markup.button.settings": "Settings",
-        "markup.button.settingsProjectNameRowsPer": "Settings: project name, rows per page and CSV options for import/export",
+        "markup.button.settingsProjectNameRowsPer": "Settings: project name, theme, rows per page and CSV options for import/export",
         "markup.button.structureJson": "Structure JSON…",
         "markup.button.tables": "Tables",
         "markup.button.tests": "Tests",
@@ -4350,7 +4662,23 @@
         "settings.languageInvalid": "settings.language must be one of {options}.",
         "settings.restored": "Factory values restored.",
         "settings.rowsPerPageInvalid": "Rows per page must be whole numbers ≥ 1.",
-        "settings.status": "Settings: project name, rows per page and CSV import/export.",
+        "settings.status": "Settings: project name, theme, rows per page and CSV import/export.",
+        "markup.h3.theme": "Theme",
+        "markup.label.theme": "Interface theme:",
+        "markup.select.themeTip": "Colour theme of the interface (applies to this session)",
+        "markup.span.themeSessionOnly": "It applies to this session only; nothing is saved.",
+        "theme.light": "Light",
+        "theme.dark": "Dark",
+        "theme.sepia": "Sepia",
+        "theme.ocean": "Ocean",
+        "theme.forest": "Forest",
+        "theme.changed": "Theme: {name}.",
+        "dialogs.confirmTitle": "Confirm",
+        "dialogs.alertTitle": "Notice",
+        "dialogs.promptTitle": "Enter a value",
+        "dialogs.accept": "Accept",
+        "dialogs.cancel": "Cancel",
+        "dialogs.close": "Close",
         "sidebar.widthStatus": "Left column: {width} px (minimum {min}, maximum {max}).",
         "sqlExecutor.booleanValue": "the boolean {value}",
         "sqlExecutor.cannotEvaluate": "Cannot evaluate the expression “{expressionType}”.",
@@ -4997,7 +5325,7 @@
         "markup.button.helpTip": "Abrir la ayuda completa en otra pestaña",
         "markup.button.selfTestsRunsProgramS": "Auto-tests: ejecuta la batería interna de pruebas del programa (motor SQL, utilidades e interfaz) y muestra el informe",
         "markup.button.settings": "Ajustes",
-        "markup.button.settingsProjectNameRowsPer": "Ajustes: nombre del proyecto, filas por página y CSV al importar/exportar",
+        "markup.button.settingsProjectNameRowsPer": "Ajustes: nombre del proyecto, tema, filas por página y CSV al importar/exportar",
         "markup.button.structureJson": "Estructura JSON…",
         "markup.button.tables": "Tablas",
         "markup.button.tests": "Pruebas",
@@ -5572,7 +5900,23 @@
         "settings.languageInvalid": "settings.language debe ser uno de {options}.",
         "settings.restored": "Valores por defecto restablecidos.",
         "settings.rowsPerPageInvalid": "Las filas por página deben ser números enteros ≥ 1.",
-        "settings.status": "Ajustes: nombre del proyecto, filas por página y CSV al importar/exportar.",
+        "settings.status": "Ajustes: nombre del proyecto, tema, filas por página y CSV al importar/exportar.",
+        "markup.h3.theme": "Tema",
+        "markup.label.theme": "Tema de la interfaz:",
+        "markup.select.themeTip": "Tema de color de la interfaz (se aplica a esta sesión)",
+        "markup.span.themeSessionOnly": "Se aplica solo a esta sesión; no se guarda nada.",
+        "theme.light": "Claro",
+        "theme.dark": "Oscuro",
+        "theme.sepia": "Sepia",
+        "theme.ocean": "Océano",
+        "theme.forest": "Bosque",
+        "theme.changed": "Tema: {name}.",
+        "dialogs.confirmTitle": "Confirmar",
+        "dialogs.alertTitle": "Aviso",
+        "dialogs.promptTitle": "Escribe un valor",
+        "dialogs.accept": "Aceptar",
+        "dialogs.cancel": "Cancelar",
+        "dialogs.close": "Cerrar",
         "sidebar.widthStatus": "Columna izquierda: {width} px (mínimo {min}, máximo {max}).",
         "sqlExecutor.booleanValue": "el booleano {value}",
         "sqlExecutor.cannotEvaluate": "No se puede evaluar la expresión «{expressionType}».",
@@ -6247,6 +6591,204 @@
             element.setAttribute(attribute, I18n.t(element.getAttribute(marker)));
           });
         });
+      },
+    };
+
+    /* =====================================================================
+       1c · DATILANDIA'S OWN WINDOWS
+       Confirmations, notices and prompts are windows of the program, with the
+       same type, border and backdrop as the rest, instead of the browser's
+       alert/confirm/prompt. They are asynchronous: the call is awaited.
+       ===================================================================== */
+    const Dialogs = {
+      /** Answer used by the self-tests (null: ask the user). */
+      answer: null,
+
+      /** Messages asked, in order: the self-tests check them. */
+      log: [],
+
+      /** Question on screen, if any: { kind, resolve }. */
+      pending: null,
+
+      /** Wires the buttons and the keyboard of the window. */
+      bind() {
+        document.getElementById("dlg-ask-accept").addEventListener("click", () => Dialogs.finish(true));
+        document.getElementById("dlg-ask-cancel").addEventListener("click", () => Dialogs.finish(false));
+        const dialog = document.getElementById("dlg-ask");
+        dialog.addEventListener("cancel", (event) => {
+          // Esc answers no and closes, as the browser's confirm did.
+          event.preventDefault();
+          Dialogs.finish(false);
+        });
+        document.getElementById("dlg-ask-input").addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            Dialogs.finish(true);
+          }
+        });
+      },
+
+      /** Asks for confirmation; true when the user accepts. */
+      confirm(message, options) {
+        return Dialogs.ask("confirm", message, options).then((value) => value === true);
+      },
+
+      /** Shows a notice; it resolves when the window is closed. */
+      alert(message, options) {
+        return Dialogs.ask("alert", message, options).then(() => undefined);
+      },
+
+      /** Asks for a text; null when cancelled. */
+      prompt(message, options) {
+        return Dialogs.ask("prompt", message, options).then((value) => (value === false ? null : value));
+      },
+
+      /** Opens the window and returns a promise with the answer: true/false
+       *  for a confirmation or a notice, the text (or false) for a prompt.
+       *  With `Dialogs.answer` set (self-tests) it answers at once. */
+      ask(kind, message, options) {
+        const config = options || {};
+        if (Dialogs.answer !== null) {
+          Dialogs.log.push(String(message));
+          const answer = Dialogs.answer;
+          return Promise.resolve(kind === "prompt"
+            ? (answer === false || answer === null ? false : String(answer))
+            : Boolean(answer));
+        }
+        const dialog = document.getElementById("dlg-ask");
+        // Only one question at a time: an open one is answered no.
+        if (dialog.open) {
+          Dialogs.finish(false);
+        }
+        const promise = new Promise((resolve) => {
+          Dialogs.pending = { kind, resolve };
+        });
+        document.getElementById("dlg-ask-titulo").textContent = I18n.t(
+          kind === "alert" ? "dialogs.alertTitle" : kind === "prompt" ? "dialogs.promptTitle" : "dialogs.confirmTitle",
+        );
+        document.getElementById("dlg-ask-message").textContent = String(message);
+        const input = document.getElementById("dlg-ask-input");
+        const isPrompt = kind === "prompt";
+        input.hidden = !isPrompt;
+        input.value = isPrompt ? String(config.value || "") : "";
+        input.placeholder = config.placeholder || "";
+        document.getElementById("dlg-ask-cancel").hidden = kind === "alert";
+        document.getElementById("dlg-ask-accept").textContent = config.acceptLabel
+          || I18n.t(kind === "alert" ? "dialogs.close" : "dialogs.accept");
+        document.getElementById("dlg-ask-cancel").textContent = config.cancelLabel || I18n.t("dialogs.cancel");
+        dialog.returnValue = "";
+        dialog.showModal();
+        if (isPrompt) {
+          input.focus();
+          input.select();
+        } else {
+          document.getElementById("dlg-ask-accept").focus();
+        }
+        return promise;
+      },
+
+      /** Closes the open window and answers its promise. */
+      finish(accepted) {
+        const dialog = document.getElementById("dlg-ask");
+        const pending = Dialogs.pending;
+        Dialogs.pending = null;
+        if (dialog.open) {
+          dialog.close();
+        }
+        if (!pending) {
+          return;
+        }
+        let value = accepted;
+        if (pending.kind === "prompt") {
+          value = accepted ? document.getElementById("dlg-ask-input").value : false;
+        }
+        pending.resolve(value);
+      },
+
+      /** Forgets the answers and messages of the self-tests. */
+      reset() {
+        Dialogs.answer = null;
+        Dialogs.log = [];
+      },
+    };
+
+    /* =====================================================================
+       1d · COLOUR THEMES
+       The theme is a preference of the browser, not a datum of the project:
+       it is kept in memory for the session and applied to the root element,
+       where the stylesheet reads the colour tokens. Nothing is stored.
+       ===================================================================== */
+    const Theme = {
+      /** Themes offered in Settings (the ids are also used by the CSS). */
+      LIST: [
+        { id: "claro", label: "theme.light" },
+        { id: "oscuro", label: "theme.dark" },
+        { id: "sepia", label: "theme.sepia" },
+        { id: "oceano", label: "theme.ocean" },
+        { id: "bosque", label: "theme.forest" },
+      ],
+
+      current: "claro",
+
+      isValid(id) {
+        return Theme.LIST.some((theme) => theme.id === id);
+      },
+
+      /** Paints the light theme: nothing is read from the browser. */
+      load() {
+        Theme.apply("claro", { quiet: true });
+      },
+
+      /** Wires the selector of the Settings window. */
+      bind() {
+        const select = document.getElementById("aj-theme");
+        if (!select) {
+          return;
+        }
+        Theme.sync();
+        select.addEventListener("change", () => Theme.apply(select.value));
+      },
+
+      /** Fills the selector with the themes, in the current language. */
+      sync() {
+        const select = document.getElementById("aj-theme");
+        if (!select) {
+          return;
+        }
+        const current = Theme.current;
+        select.textContent = "";
+        Theme.LIST.forEach((theme) => {
+          const option = document.createElement("option");
+          option.value = theme.id;
+          option.textContent = I18n.t(theme.label);
+          select.appendChild(option);
+        });
+        select.value = current;
+      },
+
+      /** Applies a theme for this session (it is not stored anywhere). */
+      apply(id, options) {
+        Theme.current = Theme.isValid(id) ? id : "claro";
+        if (Theme.current === "claro") {
+          delete document.documentElement.dataset.theme;
+        } else {
+          document.documentElement.dataset.theme = Theme.current;
+        }
+        const select = document.getElementById("aj-theme");
+        if (select) {
+          select.value = Theme.current;
+        }
+        if (options && options.quiet) {
+          return;
+        }
+        const theme = Theme.LIST.find((item) => item.id === Theme.current);
+        setStatus(I18n.t("theme.changed", { name: I18n.t(theme.label) }));
+      },
+
+      /** Name of the current theme, in the interface language. */
+      label() {
+        const theme = Theme.LIST.find((item) => item.id === Theme.current);
+        return theme ? I18n.t(theme.label) : Theme.current;
       },
     };
 
@@ -18654,14 +19196,14 @@
         setStatus(I18n.t("ui.rowAdded", { tableName: table.name, total: table.rows.length }));
       },
 
-      deleteRow(index) {
+      async deleteRow(index) {
         const table = Ui.state.activeTable ? Model.findTable(Store.project, Ui.state.activeTable) : null;
         if (!table || !table.rows[index]) {
           return;
         }
         const row = table.rows[index];
         const idInfo = table.idField && row[table.idField] !== null ? ` (${table.idField} ${row[table.idField]})` : "";
-        if (!window.confirm(I18n.t("ui.confirmDeleteRow", { number: index + 1, idInfo: idInfo, tableName: table.name }))) {
+        if (!(await Dialogs.confirm(I18n.t("ui.confirmDeleteRow", { number: index + 1, idInfo: idInfo, tableName: table.name })))) {
           return;
         }
         Model.deleteRow(table, index);
@@ -18710,7 +19252,7 @@
         setStatus(I18n.t("ui.tableCreated", { tableName: finalName }));
       },
 
-      renameTable() {
+      async renameTable() {
         const table = Ui.activeTableOrNull();
         if (!table) {
           return;
@@ -18718,7 +19260,7 @@
         const input = document.getElementById("table-name");
         const clean = Utils.slugify(input.value);
         if (!clean) {
-          window.alert(I18n.t("ui.tableNameEmpty"));
+          await Dialogs.alert(I18n.t("ui.tableNameEmpty"));
           input.value = table.name;
           return;
         }
@@ -18726,7 +19268,7 @@
           return;
         }
         if (Model.findTable(Store.project, clean)) {
-          window.alert(I18n.t("ui.tableExists", { tableName: clean }));
+          await Dialogs.alert(I18n.t("ui.tableExists", { tableName: clean }));
           input.value = table.name;
           return;
         }
@@ -18749,7 +19291,7 @@
         setStatus(I18n.t("ui.tableRenamed", { oldName: oldName, newName: clean, queries: queries, refs: refs }));
       },
 
-      deleteTable() {
+      async deleteTable() {
         const table = Ui.activeTableOrNull();
         if (!table) {
           return;
@@ -18764,7 +19306,7 @@
           ? ""
           : I18n.t("ui.tableDeleteForeignKeysWarning", { count: referencing.length, names: Model.describeFieldRefs(referencing) });
         const message = I18n.t("ui.confirmDeleteTable", { tableName: table.name, rowCount: table.rows.length, fieldCount: table.fields.length, warning: warning, refsWarning: warningRefs });
-        if (!window.confirm(message)) {
+        if (!(await Dialogs.confirm(message))) {
           return;
         }
         Store.project.tables = Store.project.tables.filter((candidate) => candidate !== table);
@@ -18994,7 +19536,7 @@
         grid.appendChild(body);
       },
 
-      commitFieldName(input) {
+      async commitFieldName(input) {
         const table = Ui.activeTableOrNull();
         if (!table) {
           return;
@@ -19025,7 +19567,7 @@
             : I18n.t("ui.foreignKeysAligned", { count: referencias });
           setStatus(I18n.t("ui.fieldRenamed", { oldName: oldName, newName: name, refs: refs, queries: queries }));
         } catch (err) {
-          window.alert(err.message);
+          await Dialogs.alert(err.message);
           input.value = oldName;
         }
       },
@@ -19138,7 +19680,7 @@
       },
 
       /** Turns the foreign key of a field on or off. */
-      toggleFieldReference(checkbox) {
+      async toggleFieldReference(checkbox) {
         const table = Ui.activeTableOrNull();
         if (!table) {
           return;
@@ -19150,7 +19692,7 @@
         if (checkbox.checked) {
           const targets = Model.referenceTargets(Store.project, table);
           if (targets.length === 0) {
-            window.alert(I18n.t("ui.noOtherTable"));
+            await Dialogs.alert(I18n.t("ui.noOtherTable"));
             checkbox.checked = false;
             return;
           }
@@ -19198,7 +19740,7 @@
         setStatus(I18n.t("ui.foreignKeyOf", { fieldName: field.name, tableName: field.references.table, targetField: field.references.field }));
       },
 
-      deleteField(index) {
+      async deleteField(index) {
         const table = Ui.activeTableOrNull();
         if (!table) {
           return;
@@ -19218,7 +19760,7 @@
         const message = field.name === table.idField
           ? I18n.t("ui.confirmDeleteIdField", { fieldName: field.name, rowCount: table.rows.length, warning: warning, refsWarning: warningRefs })
           : I18n.t("ui.confirmDeleteField", { fieldName: field.name, tableName: table.name, rowCount: table.rows.length, warning: warning, refsWarning: warningRefs });
-        if (!window.confirm(message)) {
+        if (!(await Dialogs.confirm(message))) {
           return;
         }
         Model.deleteField(table, field.name);
@@ -19235,7 +19777,7 @@
         setStatus(I18n.t("ui.fieldDeleted", { fieldName: field.name, tableName: table.name, orphans: orphans, cleaned: cleared }));
       },
 
-      addField() {
+      async addField() {
         const table = Ui.activeTableOrNull();
         if (!table) {
           return;
@@ -19243,7 +19785,7 @@
         const input = document.getElementById("new-field-name");
         const name = input.value.trim();
         if (!name) {
-          window.alert(I18n.t("ui.fieldNameFirst"));
+          await Dialogs.alert(I18n.t("ui.fieldNameFirst"));
           input.focus();
           return;
         }
@@ -19255,11 +19797,11 @@
           Ui.showView("table");
           setStatus(I18n.t("ui.fieldAdded", { name: name, rowCount: table.rows.length }));
         } catch (err) {
-          window.alert(err.message);
+          await Dialogs.alert(err.message);
         }
       },
 
-      createIdField() {
+      async createIdField() {
         const table = Ui.activeTableOrNull();
         if (!table) {
           return;
@@ -19267,7 +19809,7 @@
         const input = document.getElementById("id-field-name");
         const name = input.value.trim() || "id";
         const message = I18n.t("ui.confirmCreateIdField", { name: name, rowCount: table.rows.length });
-        if (!window.confirm(message)) {
+        if (!(await Dialogs.confirm(message))) {
           return;
         }
         try {
@@ -19277,7 +19819,7 @@
           Ui.showView("table");
           setStatus(I18n.t("ui.idFieldCreated", { name: name, rowCount: table.rows.length, nextId: table.nextId }));
         } catch (err) {
-          window.alert(err.message);
+          await Dialogs.alert(err.message);
         }
       },
     };
@@ -20456,7 +20998,7 @@
       },
 
       /** Replaces every match, with a confirmation first. */
-      replaceAll() {
+      async replaceAll() {
         const table = Ui.activeTableOrNull();
         if (!table) {
           return;
@@ -20481,7 +21023,7 @@
         }
         const matches = cells.reduce((total, cell) => total + cell.count, 0);
         const alcance = column ? I18n.t("find.scopeColumn", { column: column }) : I18n.t("find.scopeTable");
-        if (!window.confirm(I18n.t("find.confirmReplace", { matches: matches, cells: cells.length, scope: alcance, table: table.name }))) {
+        if (!(await Dialogs.confirm(I18n.t("find.confirmReplace", { matches: matches, cells: cells.length, scope: alcance, table: table.name })))) {
           return;
         }
         const replacement = document.getElementById("search-replacement").value;
@@ -20862,17 +21404,17 @@
         UiQueries.execute();
       },
 
-      remove() {
+      async remove() {
         const query = UiQueries.activeQueryOrNull();
         if (query) {
-          UiQueries.removeQuery(query.name);
+          await UiQueries.removeQuery(query.name);
         }
       },
 
       /** Deletes the query with that name, with its bin icon, after the
        *  confirmation. When it is the open one the view is emptied, as
        *  «Delete query» does. */
-      removeQuery(name) {
+      async removeQuery(name) {
         const query = Store.project.queries.find((candidate) => candidate.name === name);
         if (!query) {
           return;
@@ -20886,7 +21428,7 @@
         const warning = affected.length === 0
           ? ""
           : I18n.t("queries.usedAsTableWarning", { count: affected.length, names: SqlRename.listNames(affected) });
-        if (!window.confirm(I18n.t("queries.confirmRemove", { name: query.name, warning: warning }))) {
+        if (!(await Dialogs.confirm(I18n.t("queries.confirmRemove", { name: query.name, warning: warning })))) {
           return;
         }
         const wasActive = Ui.state.activeQuery === name;
@@ -21072,7 +21614,7 @@
         UiQueries.hideParams();
       },
 
-      renameFromInput() {
+      async renameFromInput() {
         const query = UiQueries.activeQueryOrNull();
         if (!query) {
           return;
@@ -21084,12 +21626,12 @@
           return;
         }
         if (!name) {
-          window.alert(I18n.t("queries.nameEmpty"));
+          await Dialogs.alert(I18n.t("queries.nameEmpty"));
           input.value = query.name;
           return;
         }
         if (Store.project.queries.some((candidate) => candidate !== query && candidate.name === name)) {
-          window.alert(I18n.t("queries.nameExists", { name: name }));
+          await Dialogs.alert(I18n.t("queries.nameExists", { name: name }));
           input.value = query.name;
           return;
         }
@@ -21277,7 +21819,7 @@
 
       /** Runs the query and stores its result as the asserted result (assert)
        *  of that query. The project goes into test mode. */
-      saveAsTest() {
+      async saveAsTest() {
         const query = UiQueries.activeQueryOrNull();
         if (!query) {
           setStatus(I18n.t("queries.openToConvert"));
@@ -21289,9 +21831,9 @@
           return false;
         }
         const rows = outcome.result.rows.length;
-        if (query.assert && !window.confirm(
+        if (query.assert && !(await Dialogs.confirm(
           I18n.t("queries.confirmReplaceAssert", { name: query.name, assert: UiSummary.assertText(query), rows: ProjectTests.rowsText(rows) }),
-        )) {
+        ))) {
           setStatus(I18n.t("queries.keptPreviousAssert", { name: query.name }));
           return false;
         }
@@ -21347,12 +21889,12 @@
         const input = document.getElementById("result-table-name");
         const name = Utils.slugify(input.value);
         if (!name) {
-          window.alert(I18n.t("resultTable.nameRequired"));
+          await Dialogs.alert(I18n.t("resultTable.nameRequired"));
           input.focus();
           return false;
         }
         if (Model.findTable(Store.project, name)) {
-          window.alert(I18n.t("resultTable.tableExists", { name: name }));
+          await Dialogs.alert(I18n.t("resultTable.tableExists", { name: name }));
           input.focus();
           return false;
         }
@@ -21382,14 +21924,14 @@
       /** Removes the asserted result of the open query: it still runs, but it is
        *  no longer checked. The project does not change mode: test mode belongs
        *  to the project. */
-      removeTest() {
+      async removeTest() {
         const query = UiQueries.activeQueryOrNull();
         if (!query || !query.assert) {
           return false;
         }
-        if (!window.confirm(
+        if (!(await Dialogs.confirm(
           I18n.t("queries.confirmRemoveTest", { name: query.name }),
-        )) {
+        ))) {
           setStatus(I18n.t("queries.keptAssert", { name: query.name }));
           return false;
         }
@@ -21966,7 +22508,7 @@
 
       /** Renames the open script and rewrites the SQL and the literal accesses
        *  of the scripts that depend on it. */
-      renameFromInput() {
+      async renameFromInput() {
         const script = UiScripts.activeScriptOrNull();
         if (!script) {
           return;
@@ -21978,12 +22520,12 @@
           return;
         }
         if (!name) {
-          window.alert(I18n.t("scripts.nameEmpty"));
+          await Dialogs.alert(I18n.t("scripts.nameEmpty"));
           input.value = script.name;
           return;
         }
         if (Store.project.scripts.some((candidate) => candidate !== script && candidate.name === name)) {
-          window.alert(I18n.t("scripts.nameExists", { name: name }));
+          await Dialogs.alert(I18n.t("scripts.nameExists", { name: name }));
           input.value = script.name;
           return;
         }
@@ -22086,17 +22628,17 @@
       },
 
       /** Deletes the open script after asking for confirmation. */
-      remove() {
+      async remove() {
         const script = UiScripts.activeScriptOrNull();
         if (script) {
-          UiScripts.removeScript(script.name);
+          await UiScripts.removeScript(script.name);
         } else {
           setStatus(I18n.t("scripts.noScript"));
         }
       },
 
       /** Deletes the script with that name, with its bin icon. */
-      removeScript(name) {
+      async removeScript(name) {
         const script = Model.findScript(Store.project, name);
         if (!script) {
           return;
@@ -22108,7 +22650,7 @@
             count: dependents.length,
             names: SqlRename.listNames(dependents.map((ref) => ref.name)),
           });
-        if (!window.confirm(I18n.t("scripts.deleteConfirm", { name: name, warning: warning }))) {
+        if (!(await Dialogs.confirm(I18n.t("scripts.deleteConfirm", { name: name, warning: warning })))) {
           return;
         }
         const wasActive = Ui.state.activeScript === name;
@@ -22173,9 +22715,9 @@
           return false;
         }
         const rows = result.rows.length;
-        if (script.assert && !window.confirm(
+        if (script.assert && !(await Dialogs.confirm(
           I18n.t("queries.confirmReplaceAssert", { name: script.name, assert: UiSummary.assertText(script), rows: ProjectTests.rowsText(rows) }),
-        )) {
+        ))) {
           setStatus(I18n.t("queries.keptPreviousAssert", { name: script.name }));
           return false;
         }
@@ -22188,12 +22730,12 @@
       },
 
       /** Removes the asserted result of the open script. */
-      removeTest() {
+      async removeTest() {
         const script = UiScripts.activeScriptOrNull();
         if (!script || !script.assert) {
           return false;
         }
-        if (!window.confirm(I18n.t("scripts.confirmRemoveTest", { name: script.name }))) {
+        if (!(await Dialogs.confirm(I18n.t("scripts.confirmRemoveTest", { name: script.name })))) {
           return false;
         }
         delete script.assert;
@@ -23488,7 +24030,7 @@
       /** The self-tests run with no project loaded: with one open it warns and,
        *  when accepted, leaves an empty project (with unsaved changes it says
        *  they will be lost). Returns true when it is OK to run the battery. */
-      prepareForRun() {
+      async prepareForRun() {
         const hasProject = Store.project.tables.length > 0 || Store.project.queries.length > 0;
         if (!hasProject) {
           return true;
@@ -23496,7 +24038,7 @@
         const message = Store.dirty
           ? I18n.t("selfTests.projectLoadedUnsaved")
           : I18n.t("selfTests.projectLoaded");
-        if (!window.confirm(message)) {
+        if (!(await Dialogs.confirm(message))) {
           setStatus(I18n.t("selfTests.runCancelled"));
           return false;
         }
@@ -23517,11 +24059,11 @@
       /** Runs the internal battery, paints the report and opens it. Returns the
        *  report. Do not call it from a case of the battery itself: it would loop.
        *  With a project open it warns first (see prepareForRun). */
-      run() {
-        if (!UiAutoTests.prepareForRun()) {
+      async run() {
+        if (!(await UiAutoTests.prepareForRun())) {
           return null;
         }
-        const report = SelfTests.run();
+        const report = await SelfTests.run();
         setStatus(`${SelfTests.summaryLine(report)}.`);
         return UiAutoTests.show(report);
       },
@@ -23531,7 +24073,7 @@
        *  window does not block the page, as the battery looks at it while it
        *  runs. */
       async runWithBusy() {
-        if (!UiAutoTests.prepareForRun()) {
+        if (!(await UiAutoTests.prepareForRun())) {
           return null;
         }
         const report = await Busy.run(
@@ -23725,11 +24267,11 @@
 
       /** Imports the text pasted in the box (CSV or JSON, self-detected),
        *  asking first for the type of each column. */
-      importPasted() {
+      async importPasted() {
         const textarea = document.getElementById("import-pasted");
         const text = textarea.value.trim();
         if (text === "") {
-          window.alert(I18n.t("importPanel.emptyPaste"));
+          await Dialogs.alert(I18n.t("importPanel.emptyPaste"));
           textarea.focus();
           return;
         }
@@ -23959,7 +24501,7 @@
       },
 
       /** Finishes the pending operation with the chosen types. */
-      apply() {
+      async apply() {
         const pending = UiImportTypes.pending;
         if (!pending) {
           return;
@@ -23967,7 +24509,7 @@
         const types = UiImportTypes.chosen();
         UiImportTypes.pending = null;
         UiImportTypes.close();
-        pending.onApply(types);
+        await pending.onApply(types);
       },
 
       /** Closes the window without touching anything. */
@@ -24080,11 +24622,11 @@
       },
 
       /** Updates the table from the text pasted in the box. */
-      applyPasted() {
+      async applyPasted() {
         const textarea = document.getElementById("update-pasted");
         const text = textarea.value.trim();
         if (text === "") {
-          window.alert(I18n.t("importPanel.emptyPaste"));
+          await Dialogs.alert(I18n.t("importPanel.emptyPaste"));
           textarea.focus();
           return;
         }
@@ -24095,13 +24637,13 @@
 
       /** Same as applyPasted, behind the waiting window. Kept apart so the
        *  self-tests can still drive the synchronous method directly. */
-      applyPastedWithWait() {
+      async applyPastedWithWait() {
         const textarea = document.getElementById("update-pasted");
         if (textarea.value.trim() === "") {
-          UiUpdateTable.applyPasted();
+          await UiUpdateTable.applyPasted();
           return;
         }
-        Busy.run(I18n.t("busy.updatingTable"), () => UiUpdateTable.applyPasted());
+        await Busy.run(I18n.t("busy.updatingTable"), () => UiUpdateTable.applyPasted());
       },
 
       /** Parses the text and opens the window with the types of its columns. */
@@ -24201,7 +24743,7 @@
 
       /** Replaces every row of the table with the read data stored in the
        *  types chosen, after confirming the loss of the current data. */
-      replace(table, parsed, layout, types, fileName, onDone) {
+      async replace(table, parsed, layout, types, fileName, onDone) {
         const converted = Importer.withTypes(parsed, types);
         if (!converted.ok) {
           UiUpdateTable.showLog(converted.errors, parsed.skipped, fileName);
@@ -24219,7 +24761,7 @@
           return row;
         });
         // Warning before removing the data that is already there.
-        if (!window.confirm(I18n.t("updateTable.confirm", { name: table.name, rows: table.rows.length, newRows: rows.length }))) {
+        if (!(await Dialogs.confirm(I18n.t("updateTable.confirm", { name: table.name, rows: table.rows.length, newRows: rows.length })))) {
           setStatus(I18n.t("updateTable.cancelled"));
           return;
         }
@@ -24359,22 +24901,22 @@
         const input = document.getElementById("merge-name");
         const name = Utils.slugify(input.value);
         if (!name) {
-          window.alert(I18n.t("merge.nameRequired"));
+          await Dialogs.alert(I18n.t("merge.nameRequired"));
           input.focus();
           return;
         }
         if (Model.findTable(Store.project, name)) {
-          window.alert(I18n.t("merge.tableExists", { name: name }));
+          await Dialogs.alert(I18n.t("merge.tableExists", { name: name }));
           input.focus();
           return;
         }
         const chosen = UiMergeTables.chosenTables();
         if (chosen.length < 2) {
-          window.alert(I18n.t("merge.selectAtLeastTwo"));
+          await Dialogs.alert(I18n.t("merge.selectAtLeastTwo"));
           return;
         }
         if (!chosen.some((table) => table.fields.length > 0)) {
-          window.alert(I18n.t("merge.noFields"));
+          await Dialogs.alert(I18n.t("merge.noFields"));
           return;
         }
         await Busy.run(I18n.t("busy.mergingTables"), () => {
@@ -25294,17 +25836,17 @@
 
       /** When there are unsaved changes, it asks for confirmation: they will be
        *  lost. */
-      confirmDiscard(accion) {
+      async confirmDiscard(accion) {
         if (!Store.dirty) {
           return true;
         }
-        return window.confirm(I18n.t("project.confirmDiscard", { action: accion }));
+        return Dialogs.confirm(I18n.t("project.confirmDiscard", { action: accion }));
       },
 
       /** Opens a project: with the system window when possible (so «Save
        *  project» then overwrites the file); otherwise the classic picker. */
       async open() {
-        if (!UiProject.confirmDiscard(I18n.t("project.openAnother"))) {
+        if (!(await UiProject.confirmDiscard(I18n.t("project.openAnother")))) {
           setStatus(I18n.t("project.openCancelled"));
           return;
         }
@@ -25339,7 +25881,7 @@
         try {
           await Busy.run(I18n.t("busy.openingProject"), () => UiProject.openStream(file, file.name));
         } catch (err) {
-          window.alert(I18n.t("project.readError", { name: file.name, message: err.message }));
+          await Dialogs.alert(I18n.t("project.readError", { name: file.name, message: err.message }));
         } finally {
           document.getElementById("file-open").value = "";
         }
@@ -25423,17 +25965,17 @@
       },
 
       /** Shows in detail the loading errors of a project. */
-      showLoadErrors(fileName, errors) {
+      async showLoadErrors(fileName, errors) {
         setStatus(I18n.t("project.loadFailed", { file: fileName, count: errors.length }));
         const MAX = 20;
         const detail = errors.slice(0, MAX).join("\n• ");
         const resto = errors.length > MAX ? I18n.t("misc.moreIssuesNewline", { count: errors.length - MAX }) : "";
-        window.alert(I18n.t("project.loadFailedDetail", { file: fileName, detail: detail, rest: resto }));
+        await Dialogs.alert(I18n.t("project.loadFailedDetail", { file: fileName, detail: detail, rest: resto }));
       },
 
       /** Drops the current project and starts an empty one. */
-      newProject() {
-        if (!window.confirm(I18n.t("project.confirmNew"))) {
+      async newProject() {
+        if (!(await Dialogs.confirm(I18n.t("project.confirmNew")))) {
           return;
         }
         Store.replaceProject({ name: I18n.t("misc.untitled"), tables: [], queries: [], settings: Utils.cloneJson(DEFAULT_SETTINGS) });
@@ -25455,7 +25997,7 @@
 
     /* =====================================================================
        9b · DEFAULT SETTINGS
-       Settings window: rows per page and CSV on import/export.
+       Settings window: theme, rows per page and CSV on import/export.
        ===================================================================== */
 
     const Settings = {
@@ -25495,6 +26037,7 @@
       /** Opens the window with the current settings (name ready to edit). */
       open() {
         const dialog = document.getElementById("dlg-settings");
+        Theme.sync();
         Settings.fillDialog();
         document.getElementById("aj-warning").textContent = "";
         if (!dialog.open) {
@@ -25589,6 +26132,7 @@
       apply() {
         I18n.setLanguage(Settings.current.language);
         UiLanguage.sync();
+        Theme.sync();
         UiProject.relabelUntitled();
         Ui.state.pageSize = Settings.current.rowsPerPageTable;
         const imp = Settings.current.importCsv;
@@ -26617,14 +27161,14 @@
       },
 
       /** Deletes a folder: its items are kept, without a folder. */
-      remove(kind, name) {
+      async remove(kind, name) {
         const spec = UiFolders.KIND[kind];
         const total = Model.itemsInFolder(Store.project, name, kind).length;
         const children = Model.childFoldersOf(Store.project, name, kind);
         const message = children.length > 0
           ? I18n.t("folders.confirmDeleteParent", { name: name, count: total, folders: children.length })
           : I18n.t(spec.confirmDelete, { name: name });
-        if (!window.confirm(message)) {
+        if (!(await Dialogs.confirm(message))) {
           return;
         }
         const result = Model.deleteFolder(Store.project, name, kind);
@@ -27325,7 +27869,7 @@
         }
       },
 
-      run() {
+      async run() {
         // Some cases measure widths and positions: the size of the window of
         // whoever runs the battery would change the result, so the whole run is
         // measured over a stable, wide page and the real width is put back. The
@@ -27336,17 +27880,27 @@
         const language = I18n.current;
         // The language also travels in the settings: a case that fails halfway
         // (before restoring what it changed) must not leave the following run
-        // in the other language, so the whole state is put back here.
+        // in the other language, so the whole state is put back here. The
+        // battery itself always runs in English, whichever language the user
+        // has chosen: its expected texts are the English ones.
         const settingsLanguage = Settings.current.language;
+        Settings.current.language = I18n.DEFAULT_LANGUAGE;
+        I18n.setLanguage(I18n.DEFAULT_LANGUAGE);
+        UiLanguage.sync();
+        // Some cases compare exact colours: the battery always runs on the
+        // light theme and the theme of the user is put back at the end.
+        const theme = Theme.current;
+        Theme.apply("claro", { quiet: true });
         try {
-          const results = this.cases.map(({ name, fn }) => {
+          const results = [];
+          for (const { name, fn } of this.cases) {
             try {
-              fn();
-              return { name, ok: true, detail: "" };
+              await fn();
+              results.push({ name, ok: true, detail: "" });
             } catch (err) {
-              return { name, ok: false, detail: String((err && err.message) || err) };
+              results.push({ name, ok: false, detail: String((err && err.message) || err) });
             }
-          });
+          }
           Settings.current.language = settingsLanguage;
           I18n.setLanguage(language);
           UiLanguage.sync();
@@ -27358,6 +27912,7 @@
             results,
           };
         } finally {
+          Theme.apply(theme, { quiet: true });
           document.body.style.minWidth = ancho;
         }
       },
@@ -28097,13 +28652,14 @@
       assertEqual(SqlRename.listNames(["a", "b", "c", "d", "e", "f"]), "«a», «b», «c», «d», «e» and 1 more", "trimmed list");
     });
 
-    SelfTests.add("When_DeleteFieldUsedByQueries_Expect_WarningWithNames", () => {
+    SelfTests.add("When_DeleteFieldUsedByQueries_Expect_WarningWithNames", async () => {
       const antes = {
         project: Utils.cloneJson(Store.project),
         dirty: Store.dirty,
         table: Ui.state.activeTable,
         view: Ui.state.view,
-        confirm: window.confirm,
+        answer: Dialogs.answer,
+        log: Dialogs.log.slice(),
       };
       Store.replaceProject({
         name: "borrado",
@@ -28122,22 +28678,20 @@
         ],
         settings: Utils.cloneJson(DEFAULT_SETTINGS),
       });
-      const messages = [];
-      window.confirm = (message) => {
-        messages.push(message);
-        return false;
-      };
+      Dialogs.log = [];
+      Dialogs.answer = false;
       Ui.selectTable("classrooms");
-      Ui.deleteField(0);
-      assertEqual(messages.length, 1, "deleting asks for confirmation");
-      assert(messages[0].includes("«usa»"), "the warning names the query affected: " + messages[0]);
-      assert(!messages[0].includes("«otra»"), "and not the ones that do not use the field");
+      await Ui.deleteField(0);
+      assertEqual(Dialogs.log.length, 1, "deleting asks for confirmation");
+      assert(Dialogs.log[0].includes("«usa»"), "the warning names the query affected: " + Dialogs.log[0]);
+      assert(!Dialogs.log[0].includes("«otra»"), "and not the ones that do not use the field");
       assertEqual(Store.project.tables[0].fields.length, 2, "cancelling deletes nothing");
-      window.confirm = () => true;
-      Ui.deleteField(0);
+      Dialogs.answer = true;
+      await Ui.deleteField(0);
       assertEqual(Store.project.tables[0].fields.map((field) => field.name), ["seats"], "accepting deletes the field");
       assert(document.getElementById("status").textContent.includes("«usa»"), "the status records the orphan queries: " + document.getElementById("status").textContent);
-      window.confirm = antes.confirm;
+      Dialogs.answer = antes.answer;
+      Dialogs.log = antes.log;
       Store.replaceProject(antes.project);
       Ui.state.activeTable = antes.table;
       Ui.showView(antes.view);
@@ -28146,13 +28700,14 @@
       UiProject.updateDirtyIndicator();
     });
 
-    SelfTests.add("When_DeleteTableUsedByQueries_Expect_WarningWithNames", () => {
+    SelfTests.add("When_DeleteTableUsedByQueries_Expect_WarningWithNames", async () => {
       const antes = {
         project: Utils.cloneJson(Store.project),
         dirty: Store.dirty,
         table: Ui.state.activeTable,
         view: Ui.state.view,
-        confirm: window.confirm,
+        answer: Dialogs.answer,
+        log: Dialogs.log.slice(),
       };
       Store.replaceProject({
         name: "borrado-table",
@@ -28171,22 +28726,20 @@
         ],
         settings: Utils.cloneJson(DEFAULT_SETTINGS),
       });
-      const messages = [];
-      window.confirm = (message) => {
-        messages.push(message);
-        return false;
-      };
+      Dialogs.log = [];
+      Dialogs.answer = false;
       Ui.selectTable("classrooms");
-      Ui.deleteTable();
-      assertEqual(messages.length, 1, "deleting asks for confirmation");
-      assert(messages[0].includes("«usa»"), "the warning names the query affected: " + messages[0]);
-      assert(!messages[0].includes("«otra»"), "and not the ones that do not use the table");
+      await Ui.deleteTable();
+      assertEqual(Dialogs.log.length, 1, "deleting asks for confirmation");
+      assert(Dialogs.log[0].includes("«usa»"), "the warning names the query affected: " + Dialogs.log[0]);
+      assert(!Dialogs.log[0].includes("«otra»"), "and not the ones that do not use the table");
       assertEqual(Store.project.tables.length, 1, "cancelling deletes nothing");
-      window.confirm = () => true;
-      Ui.deleteTable();
+      Dialogs.answer = true;
+      await Ui.deleteTable();
       assertEqual(Store.project.tables.length, 0, "accepting deletes the table");
       assert(document.getElementById("status").textContent.includes("«usa»"), "the status records the orphan queries: " + document.getElementById("status").textContent);
-      window.confirm = antes.confirm;
+      Dialogs.answer = antes.answer;
+      Dialogs.log = antes.log;
       Store.replaceProject(antes.project);
       Ui.state.activeTable = antes.table;
       Ui.showView(antes.view);
@@ -30208,10 +30761,10 @@
       UiProject.updateDirtyIndicator();
     });
 
-    SelfTests.add("When_NewProject_Expect_SettingsAskNameWithDefault", () => {
-      const antes = { project: Utils.cloneJson(Store.project), dirty: Store.dirty, confirm: window.confirm };
-      window.confirm = () => true;
-      UiProject.newProject();
+    SelfTests.add("When_NewProject_Expect_SettingsAskNameWithDefault", async () => {
+      const antes = { project: Utils.cloneJson(Store.project), dirty: Store.dirty, answer: Dialogs.answer };
+      Dialogs.answer = true;
+      await UiProject.newProject();
       const dialogo = document.getElementById("dlg-settings");
       const field = document.getElementById("aj-name-project");
       assertEqual(dialogo.open, true, "opening the project opens the settings");
@@ -30230,7 +30783,7 @@
       assertEqual(Store.project.name, "Untitled", "an empty name goes back to «Untitled»");
       assertEqual(dialogo.open, true, "applying does not close the window");
       Settings.close();
-      window.confirm = antes.confirm;
+      Dialogs.answer = antes.answer;
       Store.replaceProject(antes.project);
       UiProject.showName();
       Store.dirty = antes.dirty;
@@ -30249,19 +30802,17 @@
       UiProject.updateDirtyIndicator();
     });
 
-    SelfTests.add("When_OpenWithUnsavedChanges_Expect_WarningAndCancel", () => {
+    SelfTests.add("When_OpenWithUnsavedChanges_Expect_WarningAndCancel", async () => {
       const antes = {
         project: Utils.cloneJson(Store.project),
         dirty: Store.dirty,
-        confirm: window.confirm,
+        answer: Dialogs.answer,
+        log: Dialogs.log.slice(),
         openFilePicker: window.showOpenFilePicker,
       };
-      const messages = [];
+      Dialogs.log = [];
       let respuesta = false;
-      window.confirm = (message) => {
-        messages.push(message);
-        return respuesta;
-      };
+      Dialogs.answer = respuesta;
       // The system picker is cancelled: that way the flow opens no native dialogues.
       window.showOpenFilePicker = async () => {
         const err = new Error("cancelado");
@@ -30270,19 +30821,21 @@
       };
       const nameAntes = Store.project.name;
       Store.dirty = true;
-      UiProject.open();
-      assertEqual(messages.length, 1, "it warns before opening another project");
-      assert(messages[0].includes("unsaved changes"), "the warning talks about unsaved changes: " + messages[0]);
-      assert(messages[0].includes("will be lost"), "the warning says they will be lost: " + messages[0]);
+      await UiProject.open();
+      assertEqual(Dialogs.log.length, 1, "it warns before opening another project");
+      assert(Dialogs.log[0].includes("unsaved changes"), "the warning talks about unsaved changes: " + Dialogs.log[0]);
+      assert(Dialogs.log[0].includes("will be lost"), "the warning says they will be lost: " + Dialogs.log[0]);
       assertEqual(Store.project.name, nameAntes, "nothing is lost when cancelling");
       assertEqual(document.getElementById("file-open").value, "", "the classic picker is not opened");
       respuesta = true;
-      UiProject.open();
-      assertEqual(messages.length, 2, "if accepted, the opening flow goes on");
+      Dialogs.answer = respuesta;
+      await UiProject.open();
+      assertEqual(Dialogs.log.length, 2, "if accepted, the opening flow goes on");
       Store.dirty = false;
-      UiProject.open();
-      assertEqual(messages.length, 2, "no question when there are no changes");
-      window.confirm = antes.confirm;
+      await UiProject.open();
+      assertEqual(Dialogs.log.length, 2, "no question when there are no changes");
+      Dialogs.answer = antes.answer;
+      Dialogs.log = antes.log;
       // The system picker is put back: leaving the stub behind would break the
       // «Open JSON» button (it would always cancel) after the battery.
       if (antes.openFilePicker === undefined) {
@@ -30898,14 +31451,15 @@
       UiAutoTests.clear();
     });
 
-    SelfTests.add("When_AutoTestsWithProject_Expect_WarnAndDiscard", () => {
+    SelfTests.add("When_AutoTestsWithProject_Expect_WarnAndDiscard", async () => {
       const antes = {
         project: Utils.cloneJson(Store.project),
         dirty: Store.dirty,
         view: Ui.state.view,
         table: Ui.state.activeTable,
         query: Ui.state.activeQuery,
-        confirm: window.confirm,
+        answer: Dialogs.answer,
+        log: Dialogs.log.slice(),
       };
       const proyecto = {
         name: "con-proyecto",
@@ -30925,25 +31479,22 @@
       // An empty project runs the battery with no question.
       Store.replaceProject({ name: "vacio", testing: false, tables: [], queries: [], settings: Utils.cloneJson(DEFAULT_SETTINGS) });
       Store.dirty = false;
-      assertEqual(UiAutoTests.prepareForRun(), true, "with no project it goes straight to the battery");
+      assertEqual(await UiAutoTests.prepareForRun(), true, "with no project it goes straight to the battery");
 
       // A project with unsaved changes: it warns that they will be lost and,
       // when cancelled, keeps the project.
-      let question = null;
-      window.confirm = (message) => {
-        question = message;
-        return false;
-      };
+      Dialogs.log = [];
+      Dialogs.answer = false;
       Store.replaceProject(proyecto);
       Store.dirty = true;
-      assertEqual(UiAutoTests.prepareForRun(), false, "cancelling does not prepare the run");
-      assertEqual(question, I18n.t("selfTests.projectLoadedUnsaved"), "and it warns that the unsaved changes will be lost");
+      assertEqual(await UiAutoTests.prepareForRun(), false, "cancelling does not prepare the run");
+      assertEqual(Dialogs.log[0], I18n.t("selfTests.projectLoadedUnsaved"), "and it warns that the unsaved changes will be lost");
       assertEqual(Store.project.tables.length, 1, "the project is kept when cancelling");
       assertEqual(document.getElementById("status").textContent, I18n.t("selfTests.runCancelled"), "the status says it was cancelled");
 
       // Accepted: the project is closed (empty) and marked clean.
-      window.confirm = () => true;
-      assertEqual(UiAutoTests.prepareForRun(), true, "accepting prepares the run");
+      Dialogs.answer = true;
+      assertEqual(await UiAutoTests.prepareForRun(), true, "accepting prepares the run");
       assertEqual(Store.project.tables.length, 0, "the project is closed");
       assertEqual(Store.project.queries.length, 0, "without queries");
       assertEqual(Store.dirty, false, "and with no unsaved changes");
@@ -30951,14 +31502,13 @@
       // A clean project (no unsaved changes): the warning does not talk about losing changes.
       Store.replaceProject(proyecto);
       Store.dirty = false;
-      window.confirm = (message) => {
-        question = message;
-        return false;
-      };
-      assertEqual(UiAutoTests.prepareForRun(), false, "a clean project also asks before closing");
-      assertEqual(question, I18n.t("selfTests.projectLoaded"), "without mentioning unsaved changes");
+      Dialogs.log = [];
+      Dialogs.answer = false;
+      assertEqual(await UiAutoTests.prepareForRun(), false, "a clean project also asks before closing");
+      assertEqual(Dialogs.log[0], I18n.t("selfTests.projectLoaded"), "without mentioning unsaved changes");
 
-      window.confirm = antes.confirm;
+      Dialogs.answer = antes.answer;
+      Dialogs.log = antes.log;
       Store.replaceProject(antes.project);
       Ui.state.activeTable = antes.table;
       Ui.state.activeQuery = antes.query;
@@ -31099,13 +31649,14 @@
       restoreMiniProject(antes);
     });
 
-    SelfTests.add("When_ConvertQueryWithAssert_Expect_ConfirmBeforeReplacing", () => {
+    SelfTests.add("When_ConvertQueryWithAssert_Expect_ConfirmBeforeReplacing", async () => {
       const antes = {
         project: Utils.cloneJson(Store.project),
         dirty: Store.dirty,
         view: Ui.state.view,
         table: Ui.state.activeTable,
         query: Ui.state.activeQuery,
+        answer: Dialogs.answer,
       };
       Store.replaceProject(buildConvertProject([
         {
@@ -31117,22 +31668,14 @@
       ]));
       UiQueries.select("all");
       const query = Store.project.queries[0];
-      const confirmar = window.confirm;
-      window.confirm = () => false;
-      try {
-        UiQueries.saveAsTest();
-      } finally {
-        window.confirm = confirmar;
-      }
+      Dialogs.answer = false;
+      await UiQueries.saveAsTest();
       assertEqual(query.assert.rows, [["OTRA"]], "if it is cancelled, the previous assert stays as it was");
       assertEqual(Model.isTestProject(Store.project), true, "and the project stays in test mode");
 
-      window.confirm = () => true;
-      try {
-        UiQueries.saveAsTest();
-      } finally {
-        window.confirm = confirmar;
-      }
+      Dialogs.answer = true;
+      await UiQueries.saveAsTest();
+      Dialogs.answer = antes.answer;
       assertEqual(query.assert.rows, [["K-101"], ["K-102"]], "if it is confirmed, the current result is saved");
       assertEqual(Model.isTestProject(Store.project), true, "and the project is left as a test one");
 
@@ -31199,13 +31742,14 @@
       );
     });
 
-    SelfTests.add("When_RemoveLastQueryTest_Expect_ProjectWithoutTests", () => {
+    SelfTests.add("When_RemoveLastQueryTest_Expect_ProjectWithoutTests", async () => {
       const antes = {
         project: Utils.cloneJson(Store.project),
         dirty: Store.dirty,
         view: Ui.state.view,
         table: Ui.state.activeTable,
         query: Ui.state.activeQuery,
+        answer: Dialogs.answer,
       };
       Store.replaceProject(buildConvertProject([
         {
@@ -31221,22 +31765,14 @@
       const boton = document.getElementById("btn-quitar-test");
       assertEqual(boton.disabled, false, "with an assert, “Remove test” is available");
 
-      const confirmar = window.confirm;
-      window.confirm = () => false;
-      try {
-        boton.click();
-      } finally {
-        window.confirm = confirmar;
-      }
+      Dialogs.answer = false;
+      await UiQueries.removeTest();
       assert(Store.project.queries[0].assert, "if cancelled, the asserted result stays");
       assertEqual(Model.isTestProject(Store.project), true, "and the project is still a test project");
 
-      window.confirm = () => true;
-      try {
-        boton.click();
-      } finally {
-        window.confirm = confirmar;
-      }
+      Dialogs.answer = true;
+      await UiQueries.removeTest();
+      Dialogs.answer = antes.answer;
       const query = Store.project.queries[0];
       assertEqual(query.assert, undefined, "on confirm, the query is left without an assert");
       assertEqual(boton.disabled, true, "and “Remove test” is disabled again");
@@ -31251,13 +31787,14 @@
       restoreMiniProject(antes);
     });
 
-    SelfTests.add("When_RemoveOneOfTwoQueryTests_Expect_ProjectStillInTestMode", () => {
+    SelfTests.add("When_RemoveOneOfTwoQueryTests_Expect_ProjectStillInTestMode", async () => {
       const antes = {
         project: Utils.cloneJson(Store.project),
         dirty: Store.dirty,
         view: Ui.state.view,
         table: Ui.state.activeTable,
         query: Ui.state.activeQuery,
+        answer: Dialogs.answer,
       };
       const assertClassrooms = { columns: ["code"], rows: [["K-101"], ["K-102"]], rowCount: null, ignoreOrder: false };
       Store.replaceProject(buildConvertProject([
@@ -31265,13 +31802,9 @@
         { name: "dos", description: "", sql: "SELECT code FROM classrooms", assert: Utils.cloneJson(assertClassrooms) },
       ]));
       UiQueries.select("uno");
-      const confirmar = window.confirm;
-      window.confirm = () => true;
-      try {
-        document.getElementById("btn-quitar-test").click();
-      } finally {
-        window.confirm = confirmar;
-      }
+      Dialogs.answer = true;
+      await UiQueries.removeTest();
+      Dialogs.answer = antes.answer;
       assertEqual(Store.project.queries[0].assert, undefined, "the chosen query is left without an assert");
       assertEqual(Model.isTestProject(Store.project), true, "but the project stays in test mode because of the other one");
       assertEqual(document.getElementById("project-test").textContent, "test mode", "and the header keeps it");
@@ -31910,29 +32443,27 @@
       UiQueries.refreshEditor();
     });
 
-    SelfTests.add("When_DeleteQueryUsedAsTable_Expect_WarningWithNames", () => {
+    SelfTests.add("When_DeleteQueryUsedAsTable_Expect_WarningWithNames", async () => {
       const antes = {
         project: Utils.cloneJson(Store.project),
         dirty: Store.dirty,
         view: Ui.state.view,
         table: Ui.state.activeTable,
         query: Ui.state.activeQuery,
-        confirm: window.confirm,
+        answer: Dialogs.answer,
+        log: Dialogs.log.slice(),
       };
       Store.replaceProject(queryViewProject());
       UiQueries.select("big");
-      const messages = [];
-      window.confirm = (message) => {
-        messages.push(message);
-        return false;
-      };
-      UiQueries.remove();
-      assertEqual(messages.length, 1, "deleting asks for confirmation");
-      assert(messages[0].includes("«summary»"), "the warning names the query that reads it as a table: " + messages[0]);
-      assert(!messages[0].includes("«foreign»"), "and not the ones that do not use it: " + messages[0]);
+      Dialogs.log = [];
+      Dialogs.answer = false;
+      await UiQueries.remove();
+      assertEqual(Dialogs.log.length, 1, "deleting asks for confirmation");
+      assert(Dialogs.log[0].includes("«summary»"), "the warning names the query that reads it as a table: " + Dialogs.log[0]);
+      assert(!Dialogs.log[0].includes("«foreign»"), "and not the ones that do not use it: " + Dialogs.log[0]);
       assertEqual(Store.project.queries.length, 3, "cancelling deletes nothing");
-      window.confirm = () => true;
-      UiQueries.remove();
+      Dialogs.answer = true;
+      await UiQueries.remove();
       assertEqual(Store.project.queries.map((query) => query.name), ["summary", "foreign"], "accepting deletes the query");
       assert(
         document.getElementById("status").textContent.includes("«summary»"),
@@ -31943,15 +32474,13 @@
       Store.replaceProject(queryViewProject());
       UiQueries.select("big");
       Store.project.tables[0].name = "Big";
-      messages.length = 0;
-      window.confirm = (message) => {
-        messages.push(message);
-        return false;
-      };
-      UiQueries.remove();
-      assertEqual(messages.length, 1, "it asks for confirmation again");
-      assert(!messages[0].includes("«summary»"), "without a warning if there is a table with that name: " + messages[0]);
-      window.confirm = antes.confirm;
+      Dialogs.log = [];
+      Dialogs.answer = false;
+      await UiQueries.remove();
+      assertEqual(Dialogs.log.length, 1, "it asks for confirmation again");
+      assert(!Dialogs.log[0].includes("«summary»"), "without a warning if there is a table with that name: " + Dialogs.log[0]);
+      Dialogs.answer = antes.answer;
+      Dialogs.log = antes.log;
       restoreMiniProject(antes);
       UiQueries.refreshEditor();
     });
@@ -32322,14 +32851,14 @@
       assertEqual(Search.targetFields(table, "id").length, 1, "but it can be searched in");
     });
 
-    SelfTests.add("When_OpenReplaceDialog_Expect_MatchesListedAndReplaced", () => {
+    SelfTests.add("When_OpenReplaceDialog_Expect_MatchesListedAndReplaced", async () => {
       const antes = {
         project: Utils.cloneJson(Store.project),
         dirty: Store.dirty,
         view: Ui.state.view,
         table: Ui.state.activeTable,
         row: Ui.state.selectedRow,
-        confirm: window.confirm,
+        answer: Dialogs.answer,
       };
       Store.replaceProject(buildSearchProject());
       Ui.selectTable("search");
@@ -32363,8 +32892,9 @@
       assertEqual(rows[2].children[2].title, "ana y Ana", "the whole value stays in the title");
 
       document.getElementById("search-replacement").value = "Eva";
-      window.confirm = () => true;
-      document.getElementById("btn-replace-all").click();
+      Dialogs.answer = true;
+      await UiSearch.replaceAll();
+      Dialogs.answer = antes.answer;
       const table = Model.findTable(Store.project, "search");
       assertEqual(table.rows[0].name, "Eva", "the match is replaced");
       assertEqual(table.rows[0].nota, "Eva y Eva", "every one of the cell");
@@ -32373,7 +32903,6 @@
       assertEqual(document.getElementById("search-summary").textContent, "No matches.", "there is none left");
       UiSearch.close();
       assertEqual(dialogo.open, false, "the window closes");
-      window.confirm = antes.confirm;
       Store.replaceProject(antes.project);
       Ui.state.activeTable = antes.table;
       Ui.state.selectedRow = antes.row;
@@ -32383,21 +32912,22 @@
       Ui.renderAll();
     });
 
-    SelfTests.add("When_CancelReplace_Expect_DataUntouched", () => {
+    SelfTests.add("When_CancelReplace_Expect_DataUntouched", async () => {
       const antes = {
         project: Utils.cloneJson(Store.project),
         dirty: Store.dirty,
         view: Ui.state.view,
         table: Ui.state.activeTable,
-        confirm: window.confirm,
+        answer: Dialogs.answer,
       };
       Store.replaceProject(buildSearchProject());
       Ui.selectTable("search");
       document.getElementById("btn-replace").click();
       document.getElementById("search-patron").value = "ana";
       document.getElementById("search-replacement").value = "Eva";
-      window.confirm = () => false;
-      document.getElementById("btn-replace-all").click();
+      Dialogs.answer = false;
+      await UiSearch.replaceAll();
+      Dialogs.answer = antes.answer;
       assertEqual(Model.findTable(Store.project, "search").rows[0].name, "Ana", "cancelling changes nothing");
       assertEqual(Store.dirty, antes.dirty, "and the project stays as it was, without new changes");
       document.getElementById("search-column").value = "nota";
@@ -32409,7 +32939,6 @@
         "without a pattern, the window asks for a text",
       );
       UiSearch.close();
-      window.confirm = antes.confirm;
       Store.replaceProject(antes.project);
       Ui.state.activeTable = antes.table;
       Store.dirty = antes.dirty;
@@ -32418,12 +32947,13 @@
       Ui.renderAll();
     });
 
-    SelfTests.add("When_ReplaceWithOnlyIdMatches_Expect_Refused", () => {
+    SelfTests.add("When_ReplaceWithOnlyIdMatches_Expect_Refused", async () => {
       const antes = {
         project: Utils.cloneJson(Store.project),
         view: Ui.state.view,
         table: Ui.state.activeTable,
-        confirm: window.confirm,
+        answer: Dialogs.answer,
+        log: Dialogs.log.slice(),
       };
       const table = Model.createTable("with_id", [{ name: "name" }]);
       Model.createIdField(table, "id");
@@ -32441,18 +32971,16 @@
       document.getElementById("search-replacement").value = "9";
 
       // With every column, the matches of the ID field do not count.
-      let message = "";
-      window.confirm = (text) => {
-        message = text;
-        return false;
-      };
-      document.getElementById("btn-replace-all").click();
+      Dialogs.log = [];
+      Dialogs.answer = false;
+      await UiSearch.replaceAll();
+      const message = Dialogs.log[0] || "";
       assert(message.includes("2 match(es) in 1 cell(s)"), "the ID is left out of the count: " + message);
 
       // Choosing the ID column leaves nothing to replace and it says so.
       document.getElementById("search-column").value = "id";
       UiSearch.refresh();
-      document.getElementById("btn-replace-all").click();
+      await UiSearch.replaceAll();
       assertEqual(
         document.getElementById("status").textContent,
         "“id” is the auto-increment ID field: it is not replaced.",
@@ -32460,7 +32988,8 @@
       );
       assertEqual(Model.findTable(Store.project, "with_id").rows[0].id, 1, "the ID stays the same");
       UiSearch.close();
-      window.confirm = antes.confirm;
+      Dialogs.answer = antes.answer;
+      Dialogs.log = antes.log;
       Store.replaceProject(antes.project);
       Ui.state.activeTable = antes.table;
       Ui.showView(antes.view);
@@ -34312,28 +34841,26 @@
       UiProject.updateDirtyIndicator();
     });
 
-    SelfTests.add("When_DeleteFolder_ExpectQueriesWithoutFolder", () => {
-      const before = { project: Utils.cloneJson(Store.project), dirty: Store.dirty, confirm: window.confirm };
+    SelfTests.add("When_DeleteFolder_ExpectQueriesWithoutFolder", async () => {
+      const before = { project: Utils.cloneJson(Store.project), dirty: Store.dirty, answer: Dialogs.answer, log: Dialogs.log.slice() };
       Store.replaceProject(folderProject());
       Ui.renderSidebarQueries();
-      const messages = [];
-      window.confirm = (message) => {
-        messages.push(message);
-        return false;
-      };
-      UiFolders.remove("queries", "Sales");
-      assertEqual(messages.length, 1, "deleting a folder asks first");
-      assert(messages[0].includes("Sales"), "the warning names the folder: " + messages[0]);
+      Dialogs.log = [];
+      Dialogs.answer = false;
+      await UiFolders.remove("queries", "Sales");
+      assertEqual(Dialogs.log.length, 1, "deleting a folder asks first");
+      assert(Dialogs.log[0].includes("Sales"), "the warning names the folder: " + Dialogs.log[0]);
       assertEqual(Store.project.folders, ["Sales", "2026"], "cancelling deletes nothing");
-      window.confirm = () => true;
-      UiFolders.remove("queries", "Sales");
+      Dialogs.answer = true;
+      await UiFolders.remove("queries", "Sales");
       assertEqual(Store.project.folders, ["2026"], "accepting deletes the folder");
       assertEqual(Store.project.queries.length, 3, "its queries are kept");
       assertEqual(Store.project.queries[0].folder, undefined, "but left without a folder");
       assertEqual(Store.project.queries[1].folder, "2026", "and the others keep theirs");
       assert(document.getElementById("status").textContent.includes("Sales"), "the status says it was deleted: " + document.getElementById("status").textContent);
       assertEqual(document.querySelectorAll("#list-queries li.folder").length, 2, "the list keeps the remaining folder and the «no folder» group");
-      window.confirm = before.confirm;
+      Dialogs.answer = before.answer;
+      Dialogs.log = before.log;
       Store.replaceProject(before.project);
       UiProject.showName();
       Ui.renderAll();
@@ -34696,14 +35223,14 @@
       UiProject.updateDirtyIndicator();
     });
 
-    SelfTests.add("When_DeleteFolder_Expect_CollapseForgotten", () => {
-      const before = { project: Utils.cloneJson(Store.project), dirty: Store.dirty, confirm: window.confirm };
+    SelfTests.add("When_DeleteFolder_Expect_CollapseForgotten", async () => {
+      const before = { project: Utils.cloneJson(Store.project), dirty: Store.dirty, answer: Dialogs.answer };
       Store.replaceProject(folderProject());
       Ui.renderSidebarQueries();
       folderToggle("Sales").click();
-      window.confirm = () => true;
-      UiFolders.remove("queries", "Sales");
-      window.confirm = before.confirm;
+      Dialogs.answer = true;
+      await UiFolders.remove("queries", "Sales");
+      Dialogs.answer = before.answer;
       assertEqual(Model.foldedOf(Store.project), [], "deleting the folder forgets that it was folded");
       Model.addFolder(Store.project, "Sales");
       Ui.renderSidebarQueries();
@@ -34875,28 +35402,26 @@
       UiProject.updateDirtyIndicator();
     });
 
-    SelfTests.add("When_DeleteTableFolder_ExpectTablesWithoutFolder", () => {
-      const before = { project: Utils.cloneJson(Store.project), dirty: Store.dirty, confirm: window.confirm };
+    SelfTests.add("When_DeleteTableFolder_ExpectTablesWithoutFolder", async () => {
+      const before = { project: Utils.cloneJson(Store.project), dirty: Store.dirty, answer: Dialogs.answer, log: Dialogs.log.slice() };
       Store.replaceProject(tableFolderProject());
       Ui.renderSidebarTables();
-      const messages = [];
-      window.confirm = (message) => {
-        messages.push(message);
-        return false;
-      };
-      tableFolderHeader("Staff").querySelector("button.delete-folder").click();
-      assertEqual(messages.length, 1, "deleting a folder of tables asks first");
-      assert(messages[0].includes("Staff"), "the warning names the folder: " + messages[0]);
+      Dialogs.log = [];
+      Dialogs.answer = false;
+      await UiFolders.remove("tables", "Staff");
+      assertEqual(Dialogs.log.length, 1, "deleting a folder of tables asks first");
+      assert(Dialogs.log[0].includes("Staff"), "the warning names the folder: " + Dialogs.log[0]);
       assertEqual(Store.project.tableFolders, ["Staff", "Rooms"], "cancelling deletes nothing");
-      window.confirm = () => true;
-      tableFolderHeader("Staff").querySelector("button.delete-folder").click();
+      Dialogs.answer = true;
+      await UiFolders.remove("tables", "Staff");
       assertEqual(Store.project.tableFolders, ["Rooms"], "accepting deletes the folder");
       assertEqual(Store.project.tables.length, 3, "its tables are kept");
       assertEqual(Store.project.tables[0].folder, undefined, "but left without a folder");
       assertEqual(Store.project.tables[1].folder, "Rooms", "and the others keep theirs");
       assert(document.getElementById("status").textContent.includes("Staff"), "the status says it was deleted: " + document.getElementById("status").textContent);
       assertEqual(document.querySelectorAll("#list-tables li.folder").length, 2, "the list keeps the remaining folder and the «no folder» group");
-      window.confirm = before.confirm;
+      Dialogs.answer = before.answer;
+      Dialogs.log = before.log;
       Store.replaceProject(before.project);
       UiProject.showName();
       Ui.renderAll();
@@ -34992,8 +35517,8 @@
       Ui.renderAll();
     });
 
-    SelfTests.add("When_DeleteLastTableFolderAfterFoldingTheList_ExpectTablesBack", () => {
-      const before = { project: Utils.cloneJson(Store.project), dirty: Store.dirty, confirm: window.confirm };
+    SelfTests.add("When_DeleteLastTableFolderAfterFoldingTheList_ExpectTablesBack", async () => {
+      const before = { project: Utils.cloneJson(Store.project), dirty: Store.dirty, answer: Dialogs.answer };
       Store.replaceProject(tablesProject());
       Ui.renderSidebarTables();
       document.querySelector("#list-tables button.folder-toggle").click();
@@ -35003,12 +35528,12 @@
       assertEqual(Store.project.tableFolders, ["New folder"], "a folder of tables is created");
       assertEqual(Model.tablesFolded(Store.project), false, "and the whole-list fold is left behind");
       assertEqual(tableRow("a").hidden, false, "so the tables are on screen again");
-      window.confirm = () => true;
-      tableFolderHeader("New folder").querySelector("button.delete-folder").click();
+      Dialogs.answer = true;
+      await UiFolders.remove("tables", "New folder");
       assertEqual(Store.project.tableFolders, [], "deleting the folder leaves no folders of tables");
       assertEqual(tableRow("a").hidden, false, "and the tables stay visible, not hidden by a stale fold");
       assertEqual(document.getElementById("btn-fold-all-tables").hidden, true, "with nothing to fold all");
-      window.confirm = before.confirm;
+      Dialogs.answer = before.answer;
       Store.replaceProject(before.project);
       UiProject.showName();
       Ui.renderAll();
@@ -35632,9 +36157,9 @@
       UiProject.updateDirtyIndicator();
     });
 
-    SelfTests.add("When_ClickDeleteMark_Expect_ConfirmedAndRemoved", () => {
+    SelfTests.add("When_ClickDeleteMark_Expect_ConfirmedAndRemoved", async () => {
       const before = {
-        project: Utils.cloneJson(Store.project), dirty: Store.dirty, query: Ui.state.activeQuery, confirm: window.confirm,
+        project: Utils.cloneJson(Store.project), dirty: Store.dirty, query: Ui.state.activeQuery, answer: Dialogs.answer,
       };
       Store.replaceProject(twoQueryFolderProject());
       Store.dirty = false;
@@ -35642,19 +36167,19 @@
       const mark = queryItem("q1").querySelector("button.delete-query");
       assert(mark !== null, "every query carries its «✕»");
       assertEqual(mark.querySelector('[data-icon="trash"]') !== null, true, "with the icon of the action");
-      window.confirm = () => false;
-      mark.click();
+      Dialogs.answer = false;
+      await UiQueries.removeQuery("q1");
       assertEqual(Store.project.queries.some((query) => query.name === "q1"), true, "saying no keeps the query");
-      window.confirm = () => true;
-      queryItem("q1").querySelector("button.delete-query").click();
+      Dialogs.answer = true;
+      await UiQueries.removeQuery("q1");
       assertEqual(Store.project.queries.some((query) => query.name === "q1"), false, "saying yes deletes it");
       assertEqual(Ui.state.activeQuery, "q4", "the open query is kept when another one is deleted");
       assertEqual(Store.dirty, true, "the project is left pending save");
       assertEqual(queryItem("q1"), null, "and the row is gone from the list");
-      queryItem("q4").querySelector("button.delete-query").click();
+      await UiQueries.removeQuery("q4");
       assertEqual(Ui.state.activeQuery, null, "deleting the open one leaves no query open");
       assertEqual(document.getElementById("view-vacio").hidden, false, "and the view is emptied");
-      window.confirm = before.confirm;
+      Dialogs.answer = before.answer;
       Store.replaceProject(before.project);
       Ui.state.activeQuery = before.query;
       UiProject.showName();
@@ -35743,16 +36268,16 @@
       };
     }
 
-    SelfTests.add("When_UpdateTableWithMatchingData_Expect_DataReplacedKeepingStructure", () => {
+    SelfTests.add("When_UpdateTableWithMatchingData_Expect_DataReplacedKeepingStructure", async () => {
       const antes = {
         project: Utils.cloneJson(Store.project),
         dirty: Store.dirty,
         view: Ui.state.view,
         table: Ui.state.activeTable,
         query: Ui.state.activeQuery,
-        confirm: window.confirm,
+        answer: Dialogs.answer,
       };
-      window.confirm = () => true;
+      Dialogs.answer = true;
       Store.replaceProject(updateTableProject());
       Ui.selectTable("buildings");
       UiUpdateTable.open();
@@ -35762,7 +36287,7 @@
       UiUpdateTable.applyPasted();
       assertEqual(document.getElementById("dlg-import-types").open, true, "the window of the types opens");
       assertEqual(Array.from(document.querySelectorAll("#table-import-types select.column-type")).map((select) => select.value), ["number", "string"], "the types of the table come first");
-      document.getElementById("btn-apply-types").click();
+      await UiImportTypes.apply();
 
       const table = Model.findTable(Store.project, "buildings");
       assertEqual(table.rows, [{ id: 1, name: "Casa" }, { id: 2, name: "Torre" }, { id: 3, name: "Casa2" }], "the rows are replaced with the read ones");
@@ -35777,7 +36302,7 @@
       assertEqual(Store.dirty, true, "the project is marked as modified");
 
       UiUpdateTable.close();
-      window.confirm = antes.confirm;
+      Dialogs.answer = antes.answer;
       Store.replaceProject(antes.project);
       Ui.state.activeTable = antes.table;
       Ui.state.activeQuery = antes.query;
@@ -35787,20 +36312,18 @@
       UiProject.updateDirtyIndicator();
     });
 
-    SelfTests.add("When_UpdateTableWithMismatchedData_Expect_RejectedKeepingData", () => {
+    SelfTests.add("When_UpdateTableWithMismatchedData_Expect_RejectedKeepingData", async () => {
       const antes = {
         project: Utils.cloneJson(Store.project),
         dirty: Store.dirty,
         view: Ui.state.view,
         table: Ui.state.activeTable,
         query: Ui.state.activeQuery,
-        confirm: window.confirm,
+        answer: Dialogs.answer,
+        log: Dialogs.log.slice(),
       };
-      let confirmCalls = 0;
-      window.confirm = () => {
-        confirmCalls += 1;
-        return true;
-      };
+      Dialogs.log = [];
+      Dialogs.answer = true;
       Store.replaceProject({
         name: "update-mismatch",
         tables: [{
@@ -35835,14 +36358,15 @@
 
       document.getElementById("update-pasted").value = "a,b\nx,y";
       UiUpdateTable.applyPasted();
-      document.getElementById("btn-apply-types").click();
+      await UiImportTypes.apply();
       assertEqual(rows(), [{ a: 1, b: "x" }], "a text that cannot be a number is rejected");
       assert(log() !== "", "and the reason is shown");
 
-      assertEqual(confirmCalls, 0, "no confirmation is asked when the data does not match");
+      assertEqual(Dialogs.log.length, 0, "no confirmation is asked when the data does not match");
 
       UiUpdateTable.close();
-      window.confirm = antes.confirm;
+      Dialogs.answer = antes.answer;
+      Dialogs.log = antes.log;
       Store.replaceProject(antes.project);
       Ui.state.activeTable = antes.table;
       Ui.state.activeQuery = antes.query;
@@ -35852,9 +36376,9 @@
       UiProject.updateDirtyIndicator();
     });
 
-    SelfTests.add("When_UpdateTableWithoutIdColumn_Expect_RowsNumberedFromOne", () => {
-      const antes = { project: Utils.cloneJson(Store.project), dirty: Store.dirty, confirm: window.confirm };
-      window.confirm = () => true;
+    SelfTests.add("When_UpdateTableWithoutIdColumn_Expect_RowsNumberedFromOne", async () => {
+      const antes = { project: Utils.cloneJson(Store.project), dirty: Store.dirty, answer: Dialogs.answer };
+      Dialogs.answer = true;
       Store.replaceProject(updateTableProject());
       Ui.selectTable("buildings");
       UiUpdateTable.open();
@@ -35864,21 +36388,21 @@
       UiUpdateTable.applyPasted();
       const note = document.getElementById("import-types-note").textContent;
       assert(note.includes("id"), "the window says the ID is auto-numbered: " + note);
-      document.getElementById("btn-apply-types").click();
+      await UiImportTypes.apply();
       const table = Model.findTable(Store.project, "buildings");
       assertEqual(table.rows, [{ id: 1, name: "Casa" }, { id: 2, name: "Torre" }], "the rows are numbered 1..N");
       assertEqual(table.nextId, 3, "and the counter follows them");
       UiUpdateTable.close();
-      window.confirm = antes.confirm;
+      Dialogs.answer = antes.answer;
       Store.replaceProject(antes.project);
       Ui.renderAll();
       Store.dirty = antes.dirty;
       UiProject.updateDirtyIndicator();
     });
 
-    SelfTests.add("When_UpdateTableOfTextColumnWithNumbers_Expect_TextKeptWithZeros", () => {
-      const antes = { project: Utils.cloneJson(Store.project), dirty: Store.dirty, confirm: window.confirm };
-      window.confirm = () => true;
+    SelfTests.add("When_UpdateTableOfTextColumnWithNumbers_Expect_TextKeptWithZeros", async () => {
+      const antes = { project: Utils.cloneJson(Store.project), dirty: Store.dirty, answer: Dialogs.answer };
+      Dialogs.answer = true;
       Store.replaceProject({
         name: "update-text",
         tables: [{
@@ -35902,21 +36426,21 @@
       document.getElementById("update-pasted").value = "code\n00123\n00456";
       UiUpdateTable.applyPasted();
       assertEqual(Array.from(document.querySelectorAll("#table-import-types select.column-type")).map((select) => select.value), ["string"], "the type of the field comes first");
-      document.getElementById("btn-apply-types").click();
+      await UiImportTypes.apply();
       const table = Model.findTable(Store.project, "codes");
       assertEqual(table.rows, [{ id: 1, code: "00123" }, { id: 2, code: "00456" }], "the zeros survive");
       assertEqual(table.fields[1].type, "string", "the field is still text");
       UiUpdateTable.close();
-      window.confirm = antes.confirm;
+      Dialogs.answer = antes.answer;
       Store.replaceProject(antes.project);
       Ui.renderAll();
       Store.dirty = antes.dirty;
       UiProject.updateDirtyIndicator();
     });
 
-    SelfTests.add("When_UpdateTableTakingDetectedType_Expect_FieldTypeChanged", () => {
-      const antes = { project: Utils.cloneJson(Store.project), dirty: Store.dirty, confirm: window.confirm };
-      window.confirm = () => true;
+    SelfTests.add("When_UpdateTableTakingDetectedType_Expect_FieldTypeChanged", async () => {
+      const antes = { project: Utils.cloneJson(Store.project), dirty: Store.dirty, answer: Dialogs.answer };
+      Dialogs.answer = true;
       Store.replaceProject({
         name: "update-type",
         tables: [{
@@ -35944,12 +36468,12 @@
       const selects = Array.from(document.querySelectorAll("#table-import-types select.column-type"));
       assertEqual(selects.map((select) => select.value), ["number", "string"], "the table types come first");
       selects[1].value = "number";
-      document.getElementById("btn-apply-types").click();
+      await UiImportTypes.apply();
       const table = Model.findTable(Store.project, "codes");
       assertEqual(table.fields[1].type, "number", "the field takes the chosen type");
       assertEqual(table.rows, [{ id: 1, code: 123 }, { id: 2, code: 456 }], "and the values become numbers");
       UiUpdateTable.close();
-      window.confirm = antes.confirm;
+      Dialogs.answer = antes.answer;
       Store.replaceProject(antes.project);
       Ui.renderAll();
       Store.dirty = antes.dirty;
@@ -37313,6 +37837,8 @@
 
     const App = {
       init() {
+        Theme.load();
+        Dialogs.bind();
         Busy.bind();
         UiProject.bind();
         Ui.bind();
@@ -37336,6 +37862,7 @@
         UiMergeTables.bind();
         UiGlobal.bind();
         Settings.bind();
+        Theme.bind();
         UiTests.bind();
         UiAutoTests.bind();
         UiLanguage.bind();
@@ -37386,6 +37913,8 @@
       UiDataLinks,
       UiDependencies,
       Viewer,
+      Dialogs,
+      Theme,
     };
 
     document.addEventListener("DOMContentLoaded", () => App.init());
