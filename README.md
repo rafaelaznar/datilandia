@@ -17,9 +17,9 @@ https://rafaelaznar.github.io/datilandia/
 
 ## License
 
-This project uses marked v12.0.2 Copyright (c) 2011-2024, Christopher Jeffrey. (MIT Licensed)
-This project is licensed under the MIT License
+* This project uses marked v12.0.2 Copyright (c) 2011-2024, Christopher Jeffrey. (MIT Licensed)
+* This project is licensed under the MIT License
 
 ## Final thoughts
 
-" You can't fence in the sea: if someone blocks your processing tools, use your knowledge to work around it."
+* " You can't fence in the sea: if someone blocks your processing tools, use your knowledge to work around it."
