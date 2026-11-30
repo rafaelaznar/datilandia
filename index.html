@@ -15108,6 +15108,50 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
       return aliases;
     }
 
+    /** Nodes that carry a whole query: their AST is not walked as an
+     *  expression, but their `resolved` notes say which outer aliases they
+     *  read. */
+    function isSubqueryNode(node) {
+      return node.type === "subquery" || node.type === "exists" || node.type === "quantified"
+        || (node.type === "in" && Boolean(node.query));
+    }
+
+    /** True when a subquery of the expression is correlated with an alias of
+     *  this same query other than `alias` (the source the condition would be
+     *  pushed into). Such a condition has to wait until that alias is at hand:
+     *  below its JOIN the missing column reads as null and the row is dropped.
+     *  Correlations with enclosing queries do not count: their row travels in
+     *  `outer` at every point of the plan. `queryAliases` holds the lower-case
+     *  aliases of the query. */
+    function expressionReadsOtherSources(expr, alias, queryAliases) {
+      let elsewhere = false;
+      const visit = (node) => {
+        if (!node || elsewhere) {
+          return;
+        }
+        if (isSubqueryNode(node)) {
+          const refs = node.resolved ? node.resolved.outerRefs : null;
+          if (!refs) {
+            // Without the notes of the validation the push cannot be proven safe.
+            elsewhere = true;
+            return;
+          }
+          refs.forEach((ref) => {
+            const lower = String(ref).toLowerCase();
+            if (lower !== alias && queryAliases.has(lower)) {
+              elsewhere = true;
+            }
+          });
+          if (elsewhere) {
+            return;
+          }
+        }
+        SqlValidator.childExpressions(node).forEach(visit);
+      };
+      visit(expr);
+      return elsewhere;
+    }
+
     /** Builds the optimised logical plan (pushed filters, hash joins…). */
     const SqlPlanner = {
       /** Label of the scan step: it warns when the source is not a project
@@ -15164,15 +15208,22 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         // 1. Filters: the conditions that only use the first table are
         //    pushed into the scan; the rest are applied at the end. Without a
         //    FROM there is nothing to push into: they filter the single row.
+        //    A condition is only pushed when nothing inside it reads another
+        //    table of the query either: a subquery correlated with a table of
+        //    a JOIN needs that row at hand, and below the JOIN it is not.
         //    A RIGHT JOIN can null-extend the first table, so its conditions
         //    have to wait until after the join: pushing them would drop the
         //    right rows that find no pair.
         const whereConjuncts = splitConjuncts(ast.where);
         const hasRightJoin = ast.joins.some((join) => join.kind === "right");
+        const queryAliases = new Set(resolved.sources.map((source) => source.alias.toLowerCase()));
         const pushed = fromSource && !hasRightJoin
           ? whereConjuncts.filter((condition) => {
             const aliases = expressionSources(condition);
-            return aliases.size === 1 && aliases.has(fromSource.alias);
+            if (aliases.size !== 1 || !aliases.has(fromSource.alias)) {
+              return false;
+            }
+            return !expressionReadsOtherSources(condition, fromSource.alias.toLowerCase(), queryAliases);
           })
           : [];
         const remaining = whereConjuncts.filter((condition) => !pushed.includes(condition));
@@ -15341,21 +15392,41 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         };
       },
 
+      /** True when the expression carries a subquery correlated with a table:
+       *  such an expression only gives its value where the outer row is at
+       *  hand, so it cannot be the key of one side of a hash join. An
+       *  uncorrelated subquery gives the same value for every row and does not
+       *  count. The AST of a subquery is not walked: `outerRefs` already
+       *  gathers the references of the subqueries nested inside it. */
+      hasCorrelatedSubquery(expr) {
+        if (!expr || typeof expr.type !== "string") {
+          return false;
+        }
+        if (isSubqueryNode(expr)) {
+          return !expr.resolved || expr.resolved.outerRefs.size > 0;
+        }
+        return SqlValidator.childExpressions(expr).some((child) => SqlPlanner.hasCorrelatedSubquery(child));
+      },
+
       /** Like matchEquiCondition, but for an ON: a side with no columns (a
        *  literal) counts as belonging to either table, so `ON a.x = 5` is also
-       *  resolved by hash. */
+       *  resolved by hash. A side with a correlated subquery does not: it runs
+       *  with the row where it is written, so it stays as a residual condition,
+       *  checked when the two rows are already merged. */
       matchJoinPair(conjunct, leftAliases, rightAlias) {
         if (conjunct.type !== "binary" || conjunct.op !== "=") {
           return null;
         }
         const leftRefs = [...expressionSources(conjunct.left)];
         const rightRefs = [...expressionSources(conjunct.right)];
-        const onLeft = (refs) => refs.every((alias) => leftAliases.has(alias));
-        const onRight = (refs) => refs.every((alias) => alias === rightAlias);
-        if (onLeft(leftRefs) && onRight(rightRefs)) {
+        const onLeft = (refs, expr) => !SqlPlanner.hasCorrelatedSubquery(expr)
+          && refs.every((alias) => leftAliases.has(alias));
+        const onRight = (refs, expr) => !SqlPlanner.hasCorrelatedSubquery(expr)
+          && refs.every((alias) => alias === rightAlias);
+        if (onLeft(leftRefs, conjunct.left) && onRight(rightRefs, conjunct.right)) {
           return { left: conjunct.left, right: conjunct.right };
         }
-        if (onLeft(rightRefs) && onRight(leftRefs)) {
+        if (onLeft(rightRefs, conjunct.right) && onRight(leftRefs, conjunct.left)) {
           return { left: conjunct.right, right: conjunct.left };
         }
         return null;
@@ -33458,6 +33529,80 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
       assert(outcome.ok, "valid query: " + (outcome.error && outcome.error.message));
       assertEqual(outcome.result.rows.length, 4, "one row per employee");
       assertEqual(scans, 4, "a correlated subquery runs once per outer row");
+    });
+
+    SelfTests.add("When_PushedFilterSubqueryCorrelatedToJoin_Expect_OuterRowKept", () => {
+      const project = buildSubqueryTestProject();
+      assertEqual(
+        runSubquerySql(
+          project,
+          "SELECT e.name FROM employees AS e JOIN departments AS d ON d.name = e.department WHERE e.age = (SELECT MAX(e2.age) FROM employees AS e2 WHERE e2.department = d.name) ORDER BY e.name",
+        ),
+        ["Ana", "Luis"],
+        "a filter that reads a column of the first table and a subquery correlated with the joined table waits for the join",
+      );
+    });
+
+    SelfTests.add("When_PushedFilterSubqueryCorrelatedThroughNested_Expect_OuterRowKept", () => {
+      const project = buildSubqueryTestProject();
+      assertEqual(
+        runSubquerySql(
+          project,
+          "SELECT e.name FROM employees AS e JOIN departments AS d ON d.name = e.department WHERE e.age = (SELECT MAX(e2.age) FROM employees AS e2 WHERE EXISTS (SELECT 1 FROM departments AS d3 WHERE d3.name = d.name AND d3.manager = e2.name)) ORDER BY e.name",
+        ),
+        ["Ana", "Luis"],
+        "the correlation of a nested subquery with the joined table also travels up and blocks the push",
+      );
+    });
+
+    SelfTests.add("When_PushedInSubqueryCorrelatedToJoin_Expect_OuterRowKept", () => {
+      const project = buildSubqueryTestProject();
+      assertEqual(
+        runSubquerySql(
+          project,
+          "SELECT e.name FROM employees AS e JOIN departments AS d ON d.name = e.department WHERE e.name IN (SELECT d2.manager FROM departments AS d2 WHERE d2.name = d.name) ORDER BY e.name",
+        ),
+        ["Ana", "Luis"],
+        "IN with a subquery correlated with the joined table also waits for the join",
+      );
+    });
+
+    SelfTests.add("When_PushedNotExistsCorrelatedToJoin_Expect_InvalidRowsDropped", () => {
+      const project = buildSubqueryTestProject();
+      assertEqual(
+        runSubquerySql(
+          project,
+          "SELECT e.name FROM employees AS e JOIN departments AS d ON d.name = e.department WHERE e.name = 'Marta' OR NOT EXISTS (SELECT 1 FROM departments AS d2 WHERE d2.name = d.name AND d2.manager = e.name) ORDER BY e.name",
+        ),
+        ["Marta"],
+        "NOT EXISTS correlated with the joined table is not evaluated before the join, so it does not let every row through",
+      );
+    });
+
+    SelfTests.add("When_PushedFilterSubqueryReadsOnlyFirstSource_Expect_StillWorks", () => {
+      const project = buildSubqueryTestProject();
+      assertEqual(
+        runSubquerySql(
+          project,
+          "SELECT e.name FROM employees AS e JOIN departments AS d ON d.name = e.department WHERE e.age = (SELECT MAX(e2.age) FROM employees AS e2 WHERE e2.department = e.department) ORDER BY e.name",
+        ),
+        ["Ana", "Luis"],
+        "a subquery correlated only with the first table can still be evaluated above its scan",
+      );
+    });
+
+    SelfTests.add("When_JoinOnSubqueryCorrelatedToRight_Expect_RowsPaired", () => {
+      const project = buildSubqueryTestProject();
+      const outcome = SqlEngine.runSafe(
+        "SELECT e.name, d.name FROM employees AS e LEFT JOIN departments AS d ON d.name = (SELECT d2.name FROM departments AS d2 WHERE d2.name = d.name AND d2.manager = e.name) ORDER BY e.name, d.name",
+        project,
+      );
+      assert(outcome.ok, "valid query: " + (outcome.error && outcome.error.message));
+      assertEqual(
+        outcome.result.rows,
+        [["Ana", "Sales"], ["Luis", "IT"], ["Marta", null], ["Pep", null]],
+        "a subquery of an ON runs with the merged row, not as a constant of one side",
+      );
     });
 
     SelfTests.add("When_ViewUsedSeveralTimes_Expect_MaterializedOnce", () => {
