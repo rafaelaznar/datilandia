@@ -11801,6 +11801,11 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         let esperandoTable = false;
         let esperandoAlias = false;
         let enOrderBy = false;
+        // Parentheses are counted so a derived table of the FROM/JOIN can put
+        // the source block back when it closes: its own FROM sets it again and
+        // the SELECT list inside it holds columns, not sources.
+        let depth = 0;
+        const derived = [];
         tokens.forEach((token, index) => {
           if (ignored.has(index)) {
             return;
@@ -11837,14 +11842,27 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
             return;
           }
           if (token.type !== "identifier") {
-            if (enTables && token.type === "punct" && token.value === "(") {
-              // A parenthesised source is a derived table: its own FROM will
-              // set the table position again; the name that follows now is not
-              // a table of this level.
-              esperandoTable = false;
-              esperandoAlias = false;
-            }
-            if (enTables && token.type === "punct" && token.value === ",") {
+            if (token.type === "punct" && token.value === "(") {
+              depth += 1;
+              if (enTables && esperandoTable) {
+                // A parenthesised source is a derived table: its own FROM
+                // sets the table position again; the name that follows now is
+                // not a table of this level.
+                derived.push(depth);
+                enTables = false;
+                esperandoTable = false;
+                esperandoAlias = false;
+              }
+            } else if (token.type === "punct" && token.value === ")") {
+              if (derived.length > 0 && derived[derived.length - 1] === depth) {
+                // The derived table closes: what follows is its alias.
+                derived.pop();
+                enTables = true;
+                esperandoTable = false;
+                esperandoAlias = true;
+              }
+              depth = Math.max(depth - 1, 0);
+            } else if (enTables && token.type === "punct" && token.value === ",") {
               esperandoTable = true;
               esperandoAlias = false;
             }
@@ -12039,49 +12057,563 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
        *  aliases (AS name) and it does not confuse with the column an ORDER BY
        *  pointing at an alias. When the name was between brackets, they are
        *  kept. A SQL that cannot be read comes back unchanged. The parameters
-       *  of the SQL are rewritten too: their SELECTs read columns. */
-      renameColumn(sql, oldName, newName) {
+       *  of the SQL are rewritten too: their SELECTs read columns.
+       *
+       *  With a `scope` ({ project, table }) it only rewrites the references
+       *  that belong to that table's field: another table may have a field with
+       *  the same name, and that one is a different column. Without it, every
+       *  reference to the name is rewritten, which is what a name that is not a
+       *  column of any table (a global alias, a PIVOT measure…) needs. */
+      renameColumn(sql, oldName, newName, scope) {
+        return SqlRename.renameColumnForField(sql, oldName, newName, scope).sql;
+      },
+
+      /** Writes `newName` in the given places, between brackets when the old
+       *  name was written that way or the new one needs them. */
+      rewriteColumnSpans(source, spans, newName) {
+        let result = "";
+        let cursor = 0;
+        spans.forEach((span) => {
+          const text = source[span.start] === "[" ? `[${newName}]` : Utils.sqlIdentifier(newName);
+          result += source.slice(cursor, span.start) + text;
+          cursor = span.end;
+        });
+        return result + source.slice(cursor);
+      },
+
+      /** The rename itself: returns the new SQL and whether the assert column
+       *  names have to follow the field (they do not when the query returns
+       *  that name through an alias, which keeps its own name). */
+      renameColumnForField(sql, oldName, newName, scope) {
+        const buscado = String(oldName).toLowerCase();
         const conParametros = SqlParams.rewriteText(sql, (content) => {
           const info = SqlParams.describe(content);
           if (info.kind !== "subquery") {
             return content;
           }
-          const renamed = SqlRename.renameColumn(info.sql, oldName, newName);
+          const renamed = SqlRename.renameColumn(info.sql, oldName, newName, scope);
           return renamed === info.sql ? content : SqlRename.replaceTrimmed(content, info.sql, renamed);
         }, false);
-        const parsed = SqlRename.parse(conParametros);
+        if (!scope) {
+          const parsed = SqlRename.parse(conParametros);
+          if (!parsed) {
+            return { sql: String(sql), follows: false };
+          }
+          const refs = SqlRename.columnRefs(parsed.tokens, parsed.info, oldName);
+          return {
+            sql: SqlRename.rewriteRefs(parsed.source, parsed.tokens, refs, newName),
+            follows: !parsed.info.aliasOutput.has(buscado),
+          };
+        }
+        const context = SqlRename.renameContext(scope, oldName);
+        const analysis = SqlRename.renameAnalysis(conParametros, context);
+        if (!analysis) {
+          // A PIVOT is not a SELECT: its columns are rewritten by name, and
+          // only in the queries that can only be reading the field here.
+          const updated = SqlRename.renameColumnByName(conParametros, oldName, newName, scope.table, scope.project);
+          const parsed = SqlRename.parse(conParametros);
+          return {
+            sql: updated,
+            follows: Boolean(parsed) && !parsed.info.aliasOutput.has(buscado),
+          };
+        }
+        return {
+          sql: analysis.spans.length === 0 ? conParametros : SqlRename.rewriteColumnSpans(conParametros, analysis.spans, newName),
+          follows: analysis.produced && !analysis.shadowed,
+        };
+      },
+
+      /** What is being renamed and the answers already worked out for the
+       *  queries read as tables during this same rename. Nothing is run. */
+      renameContext(scope, oldName) {
+        const key = String(oldName).toLowerCase();
+        if (scope.context && scope.context.oldName === key && scope.context.project === scope.project) {
+          return scope.context;
+        }
+        const context = {
+          project: scope.project,
+          table: scope.table,
+          oldName: key,
+          views: new Map(),
+          labels: new Map(),
+          changes: new Map(),
+        };
+        scope.context = context;
+        return context;
+      },
+
+      /** Reads the SQL and works out which references belong to the renamed
+       *  field and where each one is written. Null when the SQL cannot be read
+       *  as a SELECT (a PIVOT). Nothing is run. */
+      renameAnalysis(sql, context) {
+        let parser;
+        let ast;
+        try {
+          parser = new SqlParser(sql, { spans: true });
+          ast = parser.parse();
+        } catch (err) {
+          if (!(err instanceof SqlParseError)) {
+            throw err;
+          }
+          return null;
+        }
+        const seen = new Set();
+        const spans = [];
+        SqlRename.collectRenames(ast, context, (node) => {
+          const span = parser.spans.get(node);
+          if (!span) {
+            return;
+          }
+          const key = `${span.start}:${span.end}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            spans.push(span);
+          }
+        });
+        spans.sort((left, right) => left.start - right.start);
+        const labels = SqlRename.outputLabelsOf(ast, context);
+        return { spans, produced: labels.produced, shadowed: labels.shadowed };
+      },
+
+      /** Sources of a SELECT as the project knows them: a table (with its
+       *  fields), a query read as a table (with the columns it returns), a
+       *  derived table or a VALUES list (with its aliases). */
+      sourcesOfQuery(query, context) {
+        return [query.from].concat(query.joins || [])
+          .filter(Boolean)
+          .map((ref) => SqlRename.sourceOfRef(ref, context));
+      },
+
+      sourceOfRef(ref, context) {
+        if (ref.subquery) {
+          return {
+            kind: "derived",
+            ast: ref.subquery,
+            alias: String(ref.alias || "").toLowerCase(),
+            fields: SqlRename.labelsOfQuery(ref.subquery, context),
+          };
+        }
+        if (ref.values) {
+          const width = ref.values.length > 0 ? ref.values[0].length : 0;
+          const declared = ref.columnAliases || [];
+          const names = new Set();
+          for (let index = 0; index < width; index += 1) {
+            names.add(String(declared[index] || `column${index + 1}`).toLowerCase());
+          }
+          return { kind: "values", alias: String(ref.alias || "values").toLowerCase(), fields: names };
+        }
+        const name = ref.table === undefined || ref.table === null ? "" : String(ref.table);
+        const alias = String(ref.alias || name).toLowerCase();
+        const buscado = name.toLowerCase();
+        const table = (context.project.tables || []).find(
+          (candidate) => candidate.name.toLowerCase() === buscado,
+        );
+        if (table) {
+          return {
+            kind: "table",
+            table: table,
+            alias: alias,
+            fields: new Set(table.fields.map((field) => field.name.toLowerCase())),
+          };
+        }
+        const query = (context.project.queries || []).find(
+          (candidate) => candidate.name.toLowerCase() === buscado,
+        );
+        if (query) {
+          return { kind: "view", query: query, alias: alias, fields: SqlRename.queryLabels(query, context) };
+        }
+        // A script or a source that is not in the project: its columns cannot
+        // be attributed, so nothing of it is renamed.
+        return { kind: "unknown", alias: alias, fields: new Set() };
+      },
+
+      /** AST of a query of the project, or null when it cannot be read. */
+      astOfQuery(query, context) {
+        const key = String(query.name).toLowerCase();
+        if (context.views.has(key)) {
+          return context.views.get(key);
+        }
+        let ast = null;
+        try {
+          ast = new SqlParser(query.sql).parse();
+        } catch (err) {
+          if (!(err instanceof SqlParseError)) {
+            throw err;
+          }
+        }
+        context.views.set(key, ast);
+        return ast;
+      },
+
+      /** Columns a query read as a table returns, lower case. A query that
+       *  reads itself gives no columns (the circle is not followed). */
+      queryLabels(query, context) {
+        const key = String(query.name).toLowerCase();
+        if (context.labels.has(key)) {
+          return context.labels.get(key);
+        }
+        context.labels.set(key, new Set());
+        const labels = SqlRename.labelsOfQuery(SqlRename.astOfQuery(query, context), context);
+        context.labels.set(key, labels);
+        return labels;
+      },
+
+      labelsOfQuery(ast, context) {
+        if (!ast) {
+          return new Set();
+        }
+        if (ast.type === "setop") {
+          return SqlRename.labelsOfQuery(ast.left, context);
+        }
+        const sources = SqlRename.sourcesOfQuery(ast, context);
+        const labels = new Set();
+        (ast.columns || []).forEach((column) => {
+          if (column.alias) {
+            labels.add(String(column.alias).toLowerCase());
+            return;
+          }
+          const expr = column.expr;
+          if (expr.type === "star") {
+            const expanded = expr.table === undefined
+              ? sources
+              : sources.filter((source) => source.alias === String(expr.table).toLowerCase());
+            expanded.forEach((source) => source.fields.forEach((field) => labels.add(field)));
+            return;
+          }
+          if (expr.type === "column") {
+            labels.add(String(expr.name).toLowerCase());
+          }
+        });
+        return labels;
+      },
+
+      /** Source a column reads from, as the validator resolves it: the
+       *  qualifier first and then the nearest scope that has the name. Null
+       *  when it is ambiguous or unknown: nothing is renamed then. */
+      resolveColumnSource(node, sources, outer) {
+        const scopes = [sources].concat(outer || []);
+        const buscado = String(node.name).toLowerCase();
+        if (node.table) {
+          const qualifier = String(node.table).toLowerCase();
+          for (const scope of scopes) {
+            const found = scope.find((source) => source.alias === qualifier);
+            if (found) {
+              return found;
+            }
+          }
+          return null;
+        }
+        for (const scope of scopes) {
+          const matches = scope.filter((source) => source.fields.has(buscado));
+          if (matches.length === 0) {
+            continue;
+          }
+          return matches.length === 1 ? matches[0] : null;
+        }
+        return null;
+      },
+
+      /** Does the column `oldName` of that source take the new name? A table
+       *  gives its own field; a query read as a table or a derived table gives
+       *  the columns it returns under that name, when they come from the field
+       *  and not from an alias. */
+      sourceRenamesField(source, context) {
+        if (!source) {
+          return false;
+        }
+        if (source.kind === "table") {
+          return source.table === context.table;
+        }
+        if (source.kind === "view") {
+          return SqlRename.queryOutputChanges(source.query, context);
+        }
+        if (source.kind === "derived") {
+          return SqlRename.outputChanges(source.ast, context);
+        }
+        return false;
+      },
+
+      queryOutputChanges(query, context) {
+        const key = String(query.name).toLowerCase();
+        if (context.changes.has(key)) {
+          return context.changes.get(key);
+        }
+        context.changes.set(key, false);
+        const changes = SqlRename.outputChanges(SqlRename.astOfQuery(query, context), context);
+        context.changes.set(key, changes);
+        return changes;
+      },
+
+      /** Does the query return, under the name of the field, a column that
+       *  comes from that field? An output alias keeps its name, so it does not
+       *  change; a star over the table does. */
+      outputChanges(ast, context) {
+        if (!ast) {
+          return false;
+        }
+        if (ast.type === "setop") {
+          return SqlRename.outputChanges(ast.left, context);
+        }
+        const sources = SqlRename.sourcesOfQuery(ast, context);
+        let changes = false;
+        (ast.columns || []).forEach((column) => {
+          if (column.alias) {
+            return;
+          }
+          const expr = column.expr;
+          if (expr.type === "star") {
+            const expanded = expr.table === undefined
+              ? sources
+              : sources.filter((source) => source.alias === String(expr.table).toLowerCase());
+            if (expanded.some((source) => SqlRename.sourceRenamesField(source, context))) {
+              changes = true;
+            }
+            return;
+          }
+          if (expr.type === "column" && String(expr.name).toLowerCase() === context.oldName) {
+            if (SqlRename.sourceRenamesField(SqlRename.resolveColumnSource(expr, sources, []), context)) {
+              changes = true;
+            }
+          }
+        });
+        return changes;
+      },
+
+      /** Does the query return the field under its own name? `produced` says so
+       *  (a star that expands the table counts) and `shadowed` says whether an
+       *  output alias takes that name, in which case the assert is left alone. */
+      outputLabelsOf(ast, context) {
+        let shadowed = false;
+        const visit = (query) => {
+          if (!query || typeof query !== "object") {
+            return;
+          }
+          if (query.type === "setop") {
+            visit(query.left);
+            return;
+          }
+          (query.columns || []).forEach((column) => {
+            if (column.alias && String(column.alias).toLowerCase() === context.oldName) {
+              shadowed = true;
+            }
+          });
+        };
+        visit(ast);
+        return { produced: SqlRename.outputChanges(ast, context), shadowed: shadowed };
+      },
+
+      /** Calls `visit` with every column node that belongs to the renamed
+       *  field, the ones of the subqueries included, with the scopes the
+       *  validator would use (the nearest one that has the name). */
+      collectRenames(ast, context, visit) {
+        const walkQuery = (query, outer) => {
+          if (!query || typeof query !== "object") {
+            return;
+          }
+          if (query.type === "setop") {
+            walkQuery(query.left, outer);
+            walkQuery(query.right, outer);
+            // The ORDER BY of a set operation names the columns of the result,
+            // which take their names from the left side: when that name changes,
+            // the ORDER BY has to follow.
+            if (SqlRename.outputChanges(query.left, context)) {
+              (query.orderBy || []).forEach((item) => {
+                const expr = item.expr;
+                if (expr.type === "column" && !expr.table
+                  && String(expr.name).toLowerCase() === context.oldName) {
+                  visit(expr);
+                }
+              });
+            }
+            return;
+          }
+          const sources = SqlRename.sourcesOfQuery(query, context);
+          const aliases = new Set((query.columns || [])
+            .filter((column) => column.alias)
+            .map((column) => String(column.alias).toLowerCase()));
+          const walkExpression = (expr) => {
+            if (!expr || typeof expr !== "object") {
+              return;
+            }
+            if (expr.type === "column") {
+              if (String(expr.name).toLowerCase() !== context.oldName) {
+                return;
+              }
+              const source = SqlRename.resolveColumnSource(expr, sources, outer);
+              if (SqlRename.sourceRenamesField(source, context)) {
+                visit(expr);
+              }
+              return;
+            }
+            if (expr.type === "subquery") {
+              walkQuery(expr.ast, [sources].concat(outer));
+              return;
+            }
+            if (expr.query) {
+              walkQuery(expr.query, [sources].concat(outer));
+            }
+            SqlValidator.childExpressions(expr).forEach(walkExpression);
+          };
+          (query.columns || []).forEach((column) => walkExpression(column.expr));
+          [query.where, query.having].forEach(walkExpression);
+          (query.joins || []).forEach((join) => walkExpression(join.on));
+          (query.groupBy || []).forEach(walkExpression);
+          (query.orderBy || []).forEach((item) => {
+            // An ORDER BY that names an output alias points at that alias, not
+            // at the column of the same name.
+            if (item.expr.type === "column" && !item.expr.table
+              && aliases.has(String(item.expr.name).toLowerCase())) {
+              return;
+            }
+            walkExpression(item.expr);
+          });
+          [query.from].concat(query.joins || []).filter(Boolean).forEach((ref) => {
+            if (ref.subquery) {
+              walkQuery(ref.subquery, [sources].concat(outer));
+            }
+            (ref.values || []).forEach((row) => row.forEach(walkExpression));
+          });
+        };
+        walkQuery(ast, []);
+      },
+
+      /** Every source the SQL reads, the SELECTs written in a parameter
+       *  included. It reads the text: nothing is run. */
+      eachSource(sql, project, visit) {
+        const parsed = SqlRename.parse(sql);
         if (!parsed) {
+          return;
+        }
+        parsed.info.tables.forEach((index) => {
+          const source = ProjectGraph.resolveSqlSource(project, parsed.tokens[index].value);
+          if (source) {
+            visit(source);
+          }
+        });
+        SqlParams.paramSpans(sql).forEach((span) => {
+          const info = SqlParams.describe(span.raw);
+          if (info.kind === "subquery") {
+            SqlRename.eachSource(info.sql, project, visit);
+            return;
+          }
+          if (info.kind !== "reference") {
+            return;
+          }
+          const source = ProjectGraph.resolveSqlSource(project, info.name);
+          if (source) {
+            visit(source);
+          }
+        });
+      },
+
+      /** Does the query `name` read `table`, directly or through another query?
+       *  It reads the SQL of the queries: nothing is run. */
+      queryReadsTable(project, name, table, seen) {
+        const key = String(name).toLowerCase();
+        if (seen.has(key)) {
+          return false;
+        }
+        seen.add(key);
+        const query = (project.queries || []).find((candidate) => candidate.name.toLowerCase() === key);
+        if (!query) {
+          return false;
+        }
+        let found = false;
+        SqlRename.eachSource(query.sql, project, (source) => {
+          if (source.kind === "table" && source.name === table.name) {
+            found = true;
+            return;
+          }
+          if (source.kind === "query" && SqlRename.queryReadsTable(project, source.name, table, seen)) {
+            found = true;
+          }
+        });
+        return found;
+      },
+
+      /** Rewrites the column by name in a query that cannot be read as a
+       *  SELECT (a PIVOT, or a SQL the parser does not understand). It only
+       *  touches the queries that can only be reading the field from `table`:
+       *  the ones that read that table — or a query that reads it — and do not
+       *  read another table with a field of that same name. */
+      renameColumnByName(sql, oldName, newName, table, project) {
+        const parsed = SqlRename.parse(sql);
+        if (!parsed) {
+          return String(sql);
+        }
+        const buscado = String(oldName).toLowerCase();
+        let readsTable = false;
+        let anotherOwner = false;
+        SqlRename.eachSource(sql, project, (source) => {
+          if (source.kind === "table") {
+            const candidate = (project.tables || []).find((item) => item.name === source.name);
+            if (candidate === table) {
+              readsTable = true;
+              return;
+            }
+            if (candidate && candidate.fields.some((field) => field.name.toLowerCase() === buscado)) {
+              anotherOwner = true;
+            }
+            return;
+          }
+          if (source.kind === "query" && SqlRename.queryReadsTable(project, source.name, table, new Set())) {
+            readsTable = true;
+          }
+        });
+        if (!readsTable || anotherOwner) {
           return String(sql);
         }
         const refs = SqlRename.columnRefs(parsed.tokens, parsed.info, oldName);
         return SqlRename.rewriteRefs(parsed.source, parsed.tokens, refs, newName);
       },
 
-      /** Renames the column in every query of the project: it rewrites the SQL
+      /** Renames the field of `table` in every query of the project: it
+       *  rewrites the references that belong to that column — a field with the
+       *  same name in another table is a different column and is left alone —
        *  and, in the queries that change, it also adjusts the assert column
        *  names (unless the query produces them with an alias, which is
        *  respected). The asserted values are not touched: renaming a field does
        *  not change the data. Returns how many queries changed. Only the
-       *  queries that carry the name are read: the rest cannot use it. */
-      renameColumnInProject(project, oldName, newName) {
+       *  queries that carry the name are read: the rest cannot use it.
+       *
+       *  `table` is the table itself or its name, and it must still have the
+       *  old name of the field: call it before renaming the field in the
+       *  table, or the queries will not resolve against it. */
+      renameColumnInProject(project, table, oldName, newName) {
+        if (newName === undefined) {
+          throw new Error("renameColumnInProject needs the table of the field: renameColumnInProject(project, table, oldName, newName)");
+        }
+        const renamed = typeof table === "string" ? Model.findTable(project, table) : table;
+        if (!renamed) {
+          return 0;
+        }
         const buscado = String(oldName).toLowerCase();
-        let changed = 0;
+        const scope = { project, table: renamed };
+        // Every query is read against the project as it is now: rewriting one
+        // before reading the next would make the result depend on the order of
+        // the list (the columns of a query read as a table would change).
+        // A query that returns the column through a star does not write its
+        // name in the SQL, so the asserted names are looked for too.
+        const carriesAssert = (query) => Boolean(query.assert && query.assert.columns
+          && query.assert.columns.some((name) => String(name).toLowerCase() === buscado));
+        const updates = [];
         project.queries.forEach((query) => {
-          if (!SqlRename.mentions(query.sql, oldName)) {
+          if (!SqlRename.mentions(query.sql, oldName) && !carriesAssert(query)) {
             return;
           }
-          const actualizado = SqlRename.renameColumn(query.sql, oldName, newName);
-          if (actualizado === query.sql) {
-            return;
+          const outcome = SqlRename.renameColumnForField(query.sql, oldName, newName, scope);
+          if (outcome.sql !== query.sql || (outcome.follows && carriesAssert(query))) {
+            updates.push({ query: query, outcome: outcome });
           }
-          const parsed = SqlRename.parse(query.sql);
-          query.sql = actualizado;
-          if (query.assert && query.assert.columns && parsed && !parsed.info.aliasOutput.has(buscado)) {
+        });
+        updates.forEach((update) => {
+          const query = update.query;
+          query.sql = update.outcome.sql;
+          if (query.assert && query.assert.columns && update.outcome.follows) {
             query.assert.columns = query.assert.columns.map((name) => (name.toLowerCase() === buscado ? newName : name));
           }
-          changed += 1;
         });
-        return changed;
+        return updates.length;
       },
 
       /** Names of the queries that use the column (to warn before deleting it
@@ -12160,10 +12692,14 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
 
     /** Recursive descent parser: SQL text → AST. */
     class SqlParser {
-      constructor(sql) {
+      /** `options.spans` asks the parser to remember where each column is
+       *  written: renaming needs to rewrite exactly those references and
+       *  nothing else. Off by default, so it costs nothing elsewhere. */
+      constructor(sql, options) {
         this.sql = String(sql);
         this.tokens = new SqlLexer(this.sql).tokenize();
         this.index = 0;
+        this.spans = options && options.spans ? new WeakMap() : null;
       }
 
       /** Parses the whole query. Throws SqlParseError when it is not valid. */
@@ -12784,7 +13320,14 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
             table = name;
             name = second.value;
           }
-          return { type: "column", table, name };
+          const column = { type: "column", table, name };
+          if (this.spans) {
+            // Only the name, not the qualifier: « tabla.columna » keeps its
+            // table and only the column is written again when it is renamed.
+            const written = this.tokens[this.index - 1];
+            this.spans.set(column, { start: written.start, end: written.end });
+          }
+          return column;
         }
         throw this.expectedError(token, I18n.t("sqlParser.expression"));
       }
@@ -20616,8 +21159,12 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
           return;
         }
         try {
+          // The queries are resolved against the table, so the SQL follows the
+          // new name before the field takes it; a name that cannot be used is
+          // rejected here, before anything changes.
+          Model.validateFieldName(table, name);
+          const changed = SqlRename.renameColumnInProject(Store.project, table, oldName, name);
           Model.renameField(table, oldName, name);
-          const changed = SqlRename.renameColumnInProject(Store.project, oldName, name);
           const referencias = Model.renameFieldReferences(Store.project, table.name, oldName, name);
           UiQueries.refreshEditor();
           UiProject.markDirty();
@@ -30884,7 +31431,7 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         ],
         settings: Utils.cloneJson(DEFAULT_SETTINGS),
       };
-      const changed = SqlRename.renameColumnInProject(project, "code", "code_classroom");
+      const changed = SqlRename.renameColumnInProject(project, table, "code", "code_classroom");
       assertEqual(changed, 2, "only the queries that cite the column count");
       assertEqual(project.queries[0].sql, "SELECT code_classroom FROM classrooms WHERE code_classroom LIKE 'K%'", "the one that uses it is updated");
       assertEqual(project.queries[1].sql, "SELECT seats FROM classrooms", "the one that does not use it does not change");
@@ -30895,7 +31442,7 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
       const project = {
         name: "t",
         testing: true,
-        tables: [],
+        tables: [Model.createTable("classrooms", [{ name: "code" }, { name: "capacity", type: "number" }])],
         queries: [{
           name: "q",
           description: "",
@@ -30904,10 +31451,172 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         }],
         settings: Utils.cloneJson(DEFAULT_SETTINGS),
       };
-      const changed = SqlRename.renameColumnInProject(project, "capacity", "seats_max");
+      const changed = SqlRename.renameColumnInProject(project, "classrooms", "capacity", "seats_max");
       assertEqual(changed, 1, "one query updated");
+      assertEqual(project.queries[0].sql, "SELECT code, seats_max FROM classrooms", "the SQL follows the field");
       assertEqual(project.queries[0].assert.columns, ["code", "seats_max"], "the asserted names follow the field");
       assertEqual(project.queries[0].assert.rows, [["K-101", 60]], "the asserted values are not touched");
+    });
+
+    SelfTests.add("When_RenameColumnInProject_Expect_OtherTablesKeepTheirSameNamedColumn", () => {
+      const project = buildSqlTestProject();
+      project.queries = [
+        { name: "empleados", description: "", sql: "SELECT name FROM employees", assert: null },
+        { name: "departamentos", description: "", sql: "SELECT name FROM departments", assert: null },
+        { name: "ambas", description: "", sql: "SELECT employees.name, departments.name FROM employees, departments", assert: null },
+        { name: "cualificada", description: "", sql: "SELECT departments.name FROM departments", assert: null },
+        { name: "otra-tabla", description: "", sql: "SELECT name FROM departments WHERE name = 'name'", assert: null },
+      ];
+      const changed = SqlRename.renameColumnInProject(project, project.tables[0], "name", "nombre");
+      assertEqual(changed, 2, "only the queries that read that column of that table change");
+      assertEqual(project.queries[0].sql, "SELECT nombre FROM employees", "the table of the field follows");
+      assertEqual(project.queries[1].sql, "SELECT name FROM departments", "the other table keeps its field");
+      assertEqual(
+        project.queries[2].sql,
+        "SELECT employees.nombre, departments.name FROM employees, departments",
+        "in a query that reads both, only the column of the renamed table changes, and its table is kept",
+      );
+      assertEqual(project.queries[3].sql, "SELECT departments.name FROM departments", "a qualified name of another table is left alone");
+      assertEqual(project.queries[4].sql, "SELECT name FROM departments WHERE name = 'name'", "nor the other table nor the text");
+      Model.renameField(project.tables[0], "name", "nombre");
+      const ambas = SqlEngine.runSafe(project.queries[2].sql, project);
+      assert(ambas.ok, "the query that reads both tables runs: " + (ambas.error && ambas.error.message));
+      assertEqual(ambas.result.columns, ["nombre", "name"], "with the name of each table");
+      assert(SqlEngine.runSafe(project.queries[1].sql, project).ok, "and the query of the other table still runs");
+      assert(SqlEngine.runSafe(project.queries[4].sql, project).ok, "as the one that filters it");
+    });
+
+    SelfTests.add("When_RenameColumnInProject_Expect_OtherTablesAssertKept", () => {
+      const project = buildSqlTestProject();
+      project.queries = [
+        { name: "empleados", description: "", sql: "SELECT name FROM employees",
+          assert: { columns: ["name"], rows: [["Ana"]], rowCount: null, ignoreOrder: false } },
+        { name: "departamentos", description: "", sql: "SELECT name FROM departments",
+          assert: { columns: ["name"], rows: [["Sales"]], rowCount: null, ignoreOrder: false } },
+        { name: "alias", description: "", sql: "SELECT name AS name FROM employees",
+          assert: { columns: ["name"], rows: [["Ana"]], rowCount: null, ignoreOrder: false } },
+      ];
+      SqlRename.renameColumnInProject(project, project.tables[0], "name", "nombre");
+      assertEqual(project.queries[0].assert.columns, ["nombre"], "the assert of the field follows");
+      assertEqual(project.queries[1].assert.columns, ["name"], "the assert of the other table does not");
+      assertEqual(project.queries[2].sql, "SELECT nombre AS name FROM employees", "the expression follows, the alias stays");
+      assertEqual(project.queries[2].assert.columns, ["name"], "and the assert keeps the alias name");
+    });
+
+    SelfTests.add("When_RenameColumnInProject_Expect_StarAssertFollows", () => {
+      const project = buildSqlTestProject();
+      project.queries = [
+        { name: "estrella", description: "", sql: "SELECT * FROM employees",
+          assert: { columns: ["name", "age"], rows: [["Ana", 31]], rowCount: null, ignoreOrder: false } },
+        { name: "estrella-dep", description: "", sql: "SELECT * FROM departments",
+          assert: { columns: ["name", "manager"], rows: [["Sales", "Ana"]], rowCount: null, ignoreOrder: false } },
+      ];
+      const changed = SqlRename.renameColumnInProject(project, project.tables[0], "name", "nombre");
+      assertEqual(changed, 1, "only the query whose asserted names change is counted");
+      assertEqual(project.queries[0].sql, "SELECT * FROM employees", "the star writes no column name");
+      assertEqual(project.queries[0].assert.columns, ["nombre", "age"], "but the asserted names follow the field");
+      assertEqual(project.queries[1].assert.columns, ["name", "manager"], "and the ones of the other table stay");
+    });
+
+    SelfTests.add("When_RenameColumnInProject_Expect_ParametersOfOtherTablesKept", () => {
+      const project = buildSqlTestProject();
+      project.queries = [
+        { name: "con-parametro", description: "", sql: "SELECT name FROM employees WHERE name IN {{ SELECT name FROM departments }}", assert: null },
+      ];
+      const changed = SqlRename.renameColumnInProject(project, project.tables[0], "name", "nombre");
+      assertEqual(changed, 1, "the query changes");
+      assertEqual(
+        project.queries[0].sql,
+        "SELECT nombre FROM employees WHERE nombre IN {{ SELECT name FROM departments }}",
+        "the SELECT written in the parameter keeps the column of the other table",
+      );
+    });
+
+    SelfTests.add("When_RenameColumnInProject_Expect_DerivedTableFollows", () => {
+      const project = buildSqlTestProject();
+      project.queries = [
+        { name: "derivada", description: "", sql: "SELECT name FROM (SELECT name FROM employees) AS t", assert: null },
+      ];
+      const changed = SqlRename.renameColumnInProject(project, project.tables[0], "name", "nombre");
+      assertEqual(changed, 1, "the query changes");
+      assertEqual(
+        project.queries[0].sql,
+        "SELECT nombre FROM (SELECT nombre FROM employees) AS t",
+        "the derived table and the reference to its column follow",
+      );
+      Model.renameField(project.tables[0], "name", "nombre");
+      assert(SqlEngine.runSafe(project.queries[0].sql, project).ok, "and it still runs");
+    });
+
+    SelfTests.add("When_RenameColumnInProject_Expect_QualifiedNameKeepsItsTable", () => {
+      const project = buildSqlTestProject();
+      project.queries = [
+        { name: "cualificada", description: "", sql: "SELECT employees.name FROM employees ORDER BY employees.name", assert: null },
+        { name: "union", description: "", sql: "SELECT name FROM employees UNION SELECT name FROM departments ORDER BY name", assert: null },
+      ];
+      SqlRename.renameColumnInProject(project, project.tables[0], "name", "nombre");
+      assertEqual(
+        project.queries[0].sql,
+        "SELECT employees.nombre FROM employees ORDER BY employees.nombre",
+        "only the column changes: the table that qualifies it stays",
+      );
+      assertEqual(
+        project.queries[1].sql,
+        "SELECT nombre FROM employees UNION SELECT name FROM departments ORDER BY nombre",
+        "the ORDER BY of the set operation follows the name of the result",
+      );
+      Model.renameField(project.tables[0], "name", "nombre");
+      assert(SqlEngine.runSafe(project.queries[1].sql, project).ok, "and the set operation still runs");
+    });
+
+    SelfTests.add("When_RenameColumnInProject_Expect_AliasesAndBracketsRespected", () => {
+      const project = buildSqlTestProject();
+      project.queries = [
+        { name: "alias", description: "", sql: "SELECT age AS name FROM employees ORDER BY name", assert: null },
+        { name: "columna", description: "", sql: "SELECT name AS alumno FROM employees ORDER BY name", assert: null },
+        { name: "cualificada", description: "", sql: "SELECT employees.name FROM employees", assert: null },
+      ];
+      SqlRename.renameColumnInProject(project, project.tables[0], "name", "name completo");
+      assertEqual(project.queries[0].sql, "SELECT age AS name FROM employees ORDER BY name", "the output alias and the ORDER BY that uses it stay");
+      assertEqual(
+        project.queries[1].sql,
+        "SELECT [name completo] AS alumno FROM employees ORDER BY [name completo]",
+        "the column follows and goes between brackets, the alias does not change",
+      );
+      assertEqual(project.queries[2].sql, "SELECT employees.[name completo] FROM employees", "a qualified reference keeps its table");
+      Model.renameField(project.tables[0], "name", "name completo");
+      assert(SqlEngine.runSafe(project.queries[2].sql, project).ok, "and it still runs");
+    });
+
+    SelfTests.add("When_RenameColumnInProject_Expect_QueryReadAsTableFollows", () => {
+      const project = buildSqlTestProject();
+      project.queries = [
+        { name: "vista", description: "", sql: "SELECT name FROM employees", assert: null },
+        { name: "lee_vista", description: "", sql: "SELECT name FROM vista", assert: null },
+        { name: "vista_alias", description: "", sql: "SELECT age AS name FROM employees", assert: null },
+        { name: "lee_vista_alias", description: "", sql: "SELECT name FROM vista_alias", assert: null },
+      ];
+      const changed = SqlRename.renameColumnInProject(project, project.tables[0], "name", "nombre");
+      assertEqual(project.queries[0].sql, "SELECT nombre FROM employees", "the query read as a table follows");
+      assertEqual(project.queries[1].sql, "SELECT nombre FROM vista", "and the one that reads it, because its column changes name");
+      assertEqual(project.queries[2].sql, "SELECT age AS name FROM employees", "the alias keeps its own name");
+      assertEqual(project.queries[3].sql, "SELECT name FROM vista_alias", "so the query that reads the aliased view does not change");
+      assertEqual(changed, 2, "only the two queries whose text changes are counted");
+      Model.renameField(project.tables[0], "name", "nombre");
+      assert(SqlEngine.runSafe(project.queries[1].sql, project).ok, "the query over the view runs");
+      assert(SqlEngine.runSafe(project.queries[3].sql, project).ok, "and the one over the aliased view");
+    });
+
+    SelfTests.add("When_RenameColumnInProject_Expect_QueryReadAsTableOfAnotherTableKept", () => {
+      const project = buildSqlTestProject();
+      project.queries = [
+        { name: "vista_dep", description: "", sql: "SELECT name FROM departments", assert: null },
+        { name: "lee_vista_dep", description: "", sql: "SELECT name FROM vista_dep", assert: null },
+      ];
+      const changed = SqlRename.renameColumnInProject(project, project.tables[0], "name", "nombre");
+      assertEqual(changed, 0, "nothing changes");
+      assertEqual(project.queries[0].sql, "SELECT name FROM departments", "the view of the other table keeps its column");
+      assertEqual(project.queries[1].sql, "SELECT name FROM vista_dep", "and the query that reads it");
     });
 
     SelfTests.add("When_RenameFieldFromDialog_Expect_QueriesAndEditorUpdated", () => {
@@ -30945,6 +31654,69 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
       assertEqual(Store.project.queries[1].sql, "SELECT seats FROM classrooms", "the other query is left alone");
       assertEqual(document.getElementById("query-sql").value, "SELECT code_classroom FROM classrooms", "the editor does not keep the old text");
       assert(document.getElementById("status").textContent.includes("1 query updated"), "the status says so: " + document.getElementById("status").textContent);
+      Store.replaceProject(antes.project);
+      Ui.state.activeTable = antes.table;
+      Ui.state.activeQuery = antes.query;
+      Ui.showView(antes.view);
+      Ui.renderAll();
+      Store.dirty = antes.dirty;
+      UiProject.updateDirtyIndicator();
+    });
+
+    SelfTests.add("When_RenameFieldFromDialog_Expect_OtherTablesSameNamedFieldKept", () => {
+      const antes = {
+        project: Utils.cloneJson(Store.project),
+        dirty: Store.dirty,
+        table: Ui.state.activeTable,
+        query: Ui.state.activeQuery,
+        view: Ui.state.view,
+      };
+      Store.replaceProject({
+        name: "renombrado",
+        testing: false,
+        tables: [
+          {
+            name: "employees",
+            description: "",
+            idField: null,
+            nextId: 2,
+            fields: [{ name: "name", description: null, type: "string" }],
+            rows: [{ name: "Ana" }],
+          },
+          {
+            name: "departments",
+            description: "",
+            idField: null,
+            nextId: 2,
+            fields: [{ name: "name", description: null, type: "string" }],
+            rows: [{ name: "Sales" }],
+          },
+        ],
+        queries: [
+          { name: "q1", description: "", sql: "SELECT name FROM employees", assert: null },
+          { name: "q2", description: "", sql: "SELECT name FROM departments", assert: null },
+        ],
+        settings: Utils.cloneJson(DEFAULT_SETTINGS),
+      });
+      Ui.state.activeQuery = "q1";
+      Ui.selectTable("employees");
+      Ui.renderFields(Model.findTable(Store.project, "employees"));
+      const input = document.querySelector("#table-fields input.field-name");
+      input.value = "nombre";
+      Ui.commitFieldName(input);
+      assertEqual(Store.project.queries[0].sql, "SELECT nombre FROM employees", "the query of that table follows the rename");
+      assertEqual(Store.project.queries[1].sql, "SELECT name FROM departments", "the query of the other table keeps its column");
+      assertEqual(
+        Model.findTable(Store.project, "employees").fields.map((field) => field.name),
+        ["nombre"],
+        "the field of the table is renamed",
+      );
+      assertEqual(
+        Model.findTable(Store.project, "departments").fields.map((field) => field.name),
+        ["name"],
+        "the field of the other table is not",
+      );
+      assert(document.getElementById("status").textContent.includes("1 query updated"), "the status counts only that one: " + document.getElementById("status").textContent);
       Store.replaceProject(antes.project);
       Ui.state.activeTable = antes.table;
       Ui.state.activeQuery = antes.query;
@@ -37634,7 +38406,7 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
       project.queries.push({ name: "buena", description: "", sql: "SELECT name FROM employees" });
       assertEqual(SqlRename.queriesUsingTable(project, "employees"), ["buena"], "table used");
       assertEqual(SqlRename.queriesUsingField(project, "name"), ["buena"], "field used");
-      assertEqual(SqlRename.renameColumnInProject(project, "name", "nom"), 1, "one single query rewritten");
+      assertEqual(SqlRename.renameColumnInProject(project, project.tables[0], "name", "nom"), 1, "one single query rewritten");
       assertEqual(project.queries[1].sql, "SELECT nom FROM employees", "the good one is rewritten");
       assertEqual(SqlRename.renameTableInProject(project, "employees", "staff"), 1, "one single query with the table");
       assertEqual(project.queries[1].sql, "SELECT nom FROM staff", "the good one follows the table");
@@ -37727,8 +38499,8 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
 
       const project = buildSqlTestProject();
       project.queries.push({ name: "q", description: "", sql: "SELECT name, age FROM employees ORDER BY name" });
+      SqlRename.renameColumnInProject(project, project.tables[0], "name", "name completo");
       Model.renameField(project.tables[0], "name", "name completo");
-      SqlRename.renameColumnInProject(project, "name", "name completo");
       const result = SqlEngine.runSafe(project.queries[0].sql, project);
       assert(result.ok, "the rewritten query is run: " + (result.error && result.error.message));
       assertEqual(result.result.columns, ["name completo", "age"], "with the new field");
