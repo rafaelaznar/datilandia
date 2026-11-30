@@ -10527,6 +10527,50 @@
       return aliases;
     }
 
+    /** Nodes that carry a whole query: their AST is not walked as an
+     *  expression, but their `resolved` notes say which outer aliases they
+     *  read. */
+    function isSubqueryNode(node) {
+      return node.type === "subquery" || node.type === "exists" || node.type === "quantified"
+        || (node.type === "in" && Boolean(node.query));
+    }
+
+    /** True when a subquery of the expression is correlated with an alias of
+     *  this same query other than `alias` (the source the condition would be
+     *  pushed into). Such a condition has to wait until that alias is at hand:
+     *  below its JOIN the missing column reads as null and the row is dropped.
+     *  Correlations with enclosing queries do not count: their row travels in
+     *  `outer` at every point of the plan. `queryAliases` holds the lower-case
+     *  aliases of the query. */
+    function expressionReadsOtherSources(expr, alias, queryAliases) {
+      let elsewhere = false;
+      const visit = (node) => {
+        if (!node || elsewhere) {
+          return;
+        }
+        if (isSubqueryNode(node)) {
+          const refs = node.resolved ? node.resolved.outerRefs : null;
+          if (!refs) {
+            // Without the notes of the validation the push cannot be proven safe.
+            elsewhere = true;
+            return;
+          }
+          refs.forEach((ref) => {
+            const lower = String(ref).toLowerCase();
+            if (lower !== alias && queryAliases.has(lower)) {
+              elsewhere = true;
+            }
+          });
+          if (elsewhere) {
+            return;
+          }
+        }
+        SqlValidator.childExpressions(node).forEach(visit);
+      };
+      visit(expr);
+      return elsewhere;
+    }
+
     /** Builds the optimised logical plan (pushed filters, hash joins…). */
     const SqlPlanner = {
       /** Label of the scan step: it warns when the source is not a project
@@ -10576,15 +10620,22 @@
         let op = { op: "scan", source: fromSource, label: SqlPlanner.sourceLabel(fromSource) };
 
         // 1. Filters: the conditions that only use the first table are
-        //    pushed into the scan; the rest are applied at the end. A RIGHT
-        //    JOIN can null-extend the first table, so its conditions have to
-        //    wait until after the join: pushing them would drop the right rows
-        //    that find no pair.
+        //    pushed into the scan; the rest are applied at the end. A
+        //    condition is only pushed when nothing inside it reads another
+        //    table of the query either: a subquery correlated with a table of
+        //    a JOIN needs that row at hand, and below the JOIN it is not.
+        //    A RIGHT JOIN can null-extend the first table, so its conditions
+        //    have to wait until after the join: pushing them would drop the
+        //    right rows that find no pair.
         const whereConjuncts = splitConjuncts(ast.where);
         const hasRightJoin = ast.joins.some((join) => join.kind === "right");
+        const queryAliases = new Set(resolved.sources.map((source) => source.alias.toLowerCase()));
         const pushed = hasRightJoin ? [] : whereConjuncts.filter((condition) => {
           const aliases = expressionSources(condition);
-          return aliases.size === 1 && aliases.has(fromSource.alias);
+          if (aliases.size !== 1 || !aliases.has(fromSource.alias)) {
+            return false;
+          }
+          return !expressionReadsOtherSources(condition, fromSource.alias.toLowerCase(), queryAliases);
         });
         const remaining = whereConjuncts.filter((condition) => !pushed.includes(condition));
         if (pushed.length > 0) {
@@ -10748,21 +10799,41 @@
         };
       },
 
+      /** True when the expression carries a subquery correlated with a table:
+       *  such an expression only gives its value where the outer row is at
+       *  hand, so it cannot be the key of one side of a hash join. An
+       *  uncorrelated subquery gives the same value for every row and does not
+       *  count. The AST of a subquery is not walked: `outerRefs` already
+       *  gathers the references of the subqueries nested inside it. */
+      hasCorrelatedSubquery(expr) {
+        if (!expr || typeof expr.type !== "string") {
+          return false;
+        }
+        if (isSubqueryNode(expr)) {
+          return !expr.resolved || expr.resolved.outerRefs.size > 0;
+        }
+        return SqlValidator.childExpressions(expr).some((child) => SqlPlanner.hasCorrelatedSubquery(child));
+      },
+
       /** Like matchEquiCondition, but for an ON: a side with no columns (a
        *  literal) counts as belonging to either table, so `ON a.x = 5` is also
-       *  resolved by hash. */
+       *  resolved by hash. A side with a correlated subquery does not: it runs
+       *  with the row where it is written, so it stays as a residual condition,
+       *  checked when the two rows are already merged. */
       matchJoinPair(conjunct, leftAliases, rightAlias) {
         if (conjunct.type !== "binary" || conjunct.op !== "=") {
           return null;
         }
         const leftRefs = [...expressionSources(conjunct.left)];
         const rightRefs = [...expressionSources(conjunct.right)];
-        const onLeft = (refs) => refs.every((alias) => leftAliases.has(alias));
-        const onRight = (refs) => refs.every((alias) => alias === rightAlias);
-        if (onLeft(leftRefs) && onRight(rightRefs)) {
+        const onLeft = (refs, expr) => !SqlPlanner.hasCorrelatedSubquery(expr)
+          && refs.every((alias) => leftAliases.has(alias));
+        const onRight = (refs, expr) => !SqlPlanner.hasCorrelatedSubquery(expr)
+          && refs.every((alias) => alias === rightAlias);
+        if (onLeft(leftRefs, conjunct.left) && onRight(rightRefs, conjunct.right)) {
           return { left: conjunct.left, right: conjunct.right };
         }
-        if (onLeft(rightRefs) && onRight(leftRefs)) {
+        if (onLeft(rightRefs, conjunct.right) && onRight(leftRefs, conjunct.left)) {
           return { left: conjunct.right, right: conjunct.left };
         }
         return null;
@@ -18305,6 +18376,45 @@ markilandia.
       const exceptAll = run('SELECT v FROM t EXCEPT ALL SELECT v FROM t WHERE id = 2');
       assert(exceptAll.ok, 'EXCEPT ALL runs: ' + (exceptAll.error && exceptAll.error.message));
       assert(JSON.stringify(exceptAll.result.rows) === JSON.stringify([[1], [2]]), 'EXCEPT ALL removes one occurrence of the right side');
+    });
+    const subqueryProject = () => {
+      const table = (name, fields, rows) => {
+        const created = ENGINE.Model.createTable(name, fields.map((field) => ({ name: field })));
+        created.rows = rows.map((row) => {
+          const object = {};
+          fields.forEach((field, index) => {
+            object[field] = row[index];
+          });
+          return object;
+        });
+        return created;
+      };
+      return {
+        name: 'subqueries',
+        tables: [
+          table('a', ['id', 'c_id'], [[1, 10], [2, 10], [3, 20]]),
+          table('c', ['id'], [[10], [20]]),
+          table('b', ['id', 'a_id', 'c_id'], [[1, 1, 10], [2, 1, 10], [3, 2, 20], [4, 3, 20]]),
+        ],
+        queries: [],
+      };
+    };
+    const runSubquery = (sql) => {
+      const outcome = ENGINE.SqlEngine.runSafe(sql, subqueryProject());
+      assert(outcome.ok, 'the query runs: ' + (outcome.error && outcome.error.message));
+      return outcome.result.rows;
+    };
+    check('When_PushedFilterSubqueryCorrelatedToJoin_Expect_OuterRowKept', () => {
+      const rows = runSubquery('SELECT a.id FROM a JOIN c ON c.id = a.c_id WHERE a.id = (SELECT MAX(b.a_id) FROM b WHERE b.a_id = a.id AND b.c_id = c.id) ORDER BY a.id');
+      assert(JSON.stringify(rows) === JSON.stringify([[1], [3]]), 'the filter waits for the join that gives the subquery its outer row');
+    });
+    check('When_PushedNotExistsCorrelatedToJoin_Expect_InvalidRowsDropped', () => {
+      const rows = runSubquery('SELECT a.id FROM a JOIN c ON c.id = a.c_id WHERE a.id = 2 OR NOT EXISTS (SELECT 1 FROM b WHERE b.a_id = a.id AND b.c_id = c.id) ORDER BY a.id');
+      assert(JSON.stringify(rows) === JSON.stringify([[2]]), 'NOT EXISTS is not evaluated before the join, so it does not let every row through');
+    });
+    check('When_JoinOnSubqueryCorrelatedToRight_Expect_RowsPaired', () => {
+      const rows = runSubquery('SELECT a.id AS aid, c.id AS cid FROM a JOIN c ON a.id = (SELECT MAX(b.a_id) FROM b WHERE b.a_id = a.id AND b.c_id = c.id) ORDER BY a.id, c.id');
+      assert(JSON.stringify(rows) === JSON.stringify([[1, 10], [2, 20], [3, 20]]), 'a subquery of an ON runs with the merged row, not as a constant of one side');
     });
     state.project = before.project;
     state.projectFile = before.file;
