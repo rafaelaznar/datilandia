@@ -24448,7 +24448,6 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
       bind() {
         document.getElementById("btn-export-json-table").addEventListener("click", () => UiJsonExport.exportTable());
         document.getElementById("btn-export-json-query").addEventListener("click", () => UiJsonExport.exportQuery());
-        document.getElementById("btn-script-export-json").addEventListener("click", () => UiJsonExport.exportScript());
       },
 
       /** Downloads the whole data of the active table as JSON. */
@@ -41963,6 +41962,34 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         UiQueries.lastResult = origLastQuery;
         UiScripts.lastResult = origLastScript;
         UiJsonExport.download = origDownload;
+      }
+    });
+
+    SelfTests.add("When_ScriptJsonButtonClickedOnce_Expect_OneDownload", async () => {
+      const originalChunks = Utils.downloadChunks;
+      const originalRun = Busy.run;
+      const originalResult = UiScripts.lastResult;
+      const originalScript = Ui.state.activeScript;
+      const files = [];
+      Utils.downloadChunks = (fileName) => {
+        files.push(fileName);
+      };
+      Busy.run = (message, task) => task();
+      try {
+        // A click must reach one listener only: two would download the same
+        // file twice, which the browser shows as a duplicate save/download.
+        UiScripts.lastResult = { columns: ["a"], rows: [[1]] };
+        Ui.state.activeScript = null;
+        document.getElementById("btn-script-export-json").click();
+        await Promise.resolve();
+        await Promise.resolve();
+        assertEqual(files.length, 1, "one click downloads the script JSON once");
+        assertEqual(files[0], "script.json", "the downloaded file is the script JSON");
+      } finally {
+        UiScripts.lastResult = originalResult;
+        Ui.state.activeScript = originalScript;
+        Busy.run = originalRun;
+        Utils.downloadChunks = originalChunks;
       }
     });
 
