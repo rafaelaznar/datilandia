@@ -9755,6 +9755,7 @@
           project,
           state: state || SqlViews.newState(),
           groupKeys: new Set(),
+          groupSignatures: new Set(),
           requiresGrouping: false,
           outerRefs: new Set(),
           outputAliases: ast.columns.filter((col) => col.alias).map((col) => col.alias),
@@ -9773,18 +9774,33 @@
           ast.having = SqlValidator.expandOutputAliases(ast.having, aliasExpressions);
         }
         ast.groupBy.forEach((expr) => SqlValidator.walk(expr, "group", context, false));
+        // The grouping model: a SELECT/HAVING/ORDER BY expression is constant
+        // per group when every column it reads is a grouping column, or when
+        // it matches a GROUP BY expression (or a subexpression of it does).
+        // groupKeys holds the columns that are grouping keys by themselves;
+        // groupSignatures the whole grouping expressions. The grouping is
+        // attached to the sources so a correlated subquery of this query can
+        // check the outer columns it reads (see checkOuterReference).
         context.groupKeys = SqlValidator.groupKeys(ast);
-        context.requiresGrouping = SqlValidator.queryUsesAggregates(ast) || ast.groupBy.length > 0;
+        context.groupSignatures = SqlValidator.groupSignatures(ast);
+        context.requiresGrouping = SqlValidator.queryUsesAggregates(ast)
+          || ast.groupBy.length > 0
+          || Boolean(ast.having);
+        const grouping = { requiresGrouping: context.requiresGrouping, keys: context.groupKeys };
+        sources.forEach((source) => { source.grouping = grouping; });
         SqlValidator.walk(ast.where, "where", context, false);
         ast.joins.forEach((join) => SqlValidator.walk(join.on, "on", context, false));
         if (ast.having) {
           SqlValidator.walk(ast.having, "having", context, false);
+          SqlValidator.checkGrouping(ast.having, context);
         }
         ast.columns.forEach((col) => {
           if (col.expr.type === "star") {
             SqlValidator.checkStar(col.expr, context);
+            SqlValidator.checkStarGrouping(col.expr, context);
           } else {
             SqlValidator.walk(col.expr, "select", context, false);
+            SqlValidator.checkGrouping(col.expr, context);
           }
         });
         ast.orderBy.forEach((item) => SqlValidator.validateOrderItem(item, context, SqlValidator.outputColumnCount(ast, sources)));
@@ -9921,10 +9937,21 @@
       /** Validates the inner SELECT of a subquery node against the project and
        *  the enclosing sources (so it can be correlated). The resolved data is
        *  kept in the node for the planner. When `singleColumn` is true the
-       *  subquery must return exactly one column (IN, ANY/ALL and scalar). */
-      validateSubquery(node, context, singleColumn) {
+       *  subquery must return exactly one column (IN, ANY/ALL and scalar).
+       *  `contextName` is the clause that contains the subquery and
+       *  `insideAggregate` tells whether it is an argument of an aggregate.
+       *  Both are recorded on the copies of the outer sources handed to the
+       *  inner query, so every correlated reference knows whether it reads a
+       *  representative row per group (and whether the aggregate still sees
+       *  every row) at the level it belongs to. */
+      validateSubquery(node, context, singleColumn, contextName, insideAggregate) {
         const inner = node.query || node.ast;
-        const outer = context.sources.concat(context.outer || []);
+        const outerCheck = ["select", "having", "order"].includes(contextName);
+        const outer = context.sources.map((source) => ({
+          ...source,
+          outerCheck,
+          outerAggregate: Boolean(insideAggregate),
+        })).concat(context.outer || []);
         const resolved = SqlValidator.validateQuery(inner, context.project, context.state, outer);
         node.resolved = resolved;
         // It is correlated when it reads a column that its own sources do not
@@ -10023,21 +10050,134 @@
         return children;
       },
 
-      /** «source.field» keys of every column named in the GROUP BY. */
+      /** «source.field» keys of the columns that are grouping keys by
+       *  themselves: `GROUP BY a` or `GROUP BY t.a`. A column that only
+       *  appears inside a larger grouping expression is not a key by itself:
+       *  grouping by `a + b` does not make `a` constant. Those expressions
+       *  are compared as a whole through groupSignatures(). */
       groupKeys(ast) {
         const keys = new Set();
-        const collect = (expr) => {
-          if (!expr) {
-            return;
-          }
+        ast.groupBy.forEach((expr) => {
           if (expr.type === "column") {
             keys.add(`${expr.source}.${expr.field}`.toLowerCase());
+          }
+        });
+        return keys;
+      },
+
+      /** Stable signatures of the expressions written in GROUP BY. A SELECT,
+       *  HAVING or ORDER BY expression that matches one of them is constant
+       *  inside a group even when its columns are not keys by themselves:
+       *  `GROUP BY a + b` allows `SELECT a + b` (and functions of it). */
+      groupSignatures(ast) {
+        const signatures = new Set();
+        ast.groupBy.forEach((expr) => signatures.add(SqlValidator.expressionSignature(expr)));
+        return signatures;
+      },
+
+      /** Stable signature of an expression, used to compare a SELECT, HAVING
+       *  or ORDER BY expression with the GROUP BY ones. Validation annotations
+       *  (source, field, meta, resolved plans…) are ignored; a column is
+       *  identified by its resolved source and field when available, so «a»
+       *  and «t.a» give the same signature. A subquery is serialised without
+       *  its resolved data, so two equal subqueries compare equal. */
+      expressionSignature(expr) {
+        const skipped = new Set([
+          "source", "field", "meta", "valueTable", "resolved", "plan",
+          "outer", "correlated", "outerRefs", "ordinal", "aliasRef",
+          "resultType", "sqlViewError",
+        ]);
+        const sign = (value) => {
+          if (value === null || typeof value !== "object") {
+            return JSON.stringify(value);
+          }
+          if (Array.isArray(value)) {
+            return `[${value.map(sign).join(",")}]`;
+          }
+          if (value.type === "column") {
+            const source = String(value.source || value.table || "").toLowerCase();
+            const field = String(value.field || value.name || "").toLowerCase();
+            return `{"type":"column","source":${JSON.stringify(source)},"field":${JSON.stringify(field)}}`;
+          }
+          return `{${Object.keys(value)
+            .filter((key) => !skipped.has(key))
+            .sort()
+            .map((key) => `${JSON.stringify(key)}:${sign(value[key])}`)
+            .join(",")}}`;
+        };
+        return sign(expr);
+      },
+
+      /** Checks that an expression of SELECT, HAVING or ORDER BY is constant
+       *  inside each group. Every column outside an aggregate has to be a
+       *  grouping key, unless the expression (or a subexpression of it)
+       *  matches a GROUP BY expression. Subtrees that do not match are
+       *  explored; aggregates hide their arguments from the check because
+       *  those are summarised over the whole group. Subqueries have their own
+       *  grouping rules and their outer references are checked when resolved
+       *  (see checkOuterReference). */
+      checkGrouping(expr, context) {
+        if (!expr || !context.requiresGrouping) {
+          return;
+        }
+        if (expr.type === "call" && expr.isAggregate) {
+          return;
+        }
+        if (context.groupSignatures.has(SqlValidator.expressionSignature(expr))) {
+          return;
+        }
+        if (expr.type === "column") {
+          if (expr.outer) {
             return;
           }
-          SqlValidator.childExpressions(expr).forEach(collect);
-        };
-        ast.groupBy.forEach(collect);
-        return keys;
+          const key = `${expr.source}.${expr.field}`.toLowerCase();
+          if (!context.groupKeys.has(key)) {
+            throw new SqlValidationError(
+              I18n.t("sqlValidator.columnNeedsGroupBy", { columnName: expr.name }),
+              { hint: I18n.t("sqlValidator.columnNeedsGroupByHint", { columnName: expr.name, columnName: expr.name }) },
+            );
+          }
+          return;
+        }
+        // A subquery is evaluated with its own sources and grouping; the
+        // enclosing query only cares about the outer columns it reads, which
+        // checkOuterReference has already validated.
+        if (expr.type === "subquery" || expr.type === "exists") {
+          return;
+        }
+        if (expr.type === "in" && expr.query) {
+          SqlValidator.checkGrouping(expr.expr, context);
+          return;
+        }
+        if (expr.type === "quantified") {
+          SqlValidator.checkGrouping(expr.expr, context);
+          return;
+        }
+        SqlValidator.childExpressions(expr).forEach((child) => SqlValidator.checkGrouping(child, context));
+      },
+
+      /** Checks the columns that an asterisk expands with grouping. The star
+       *  is expanded by the planner after validation, so it never reaches
+       *  resolveColumn: each field it would return has to be a grouping key
+       *  here. Without grouping the star keeps meaning every field. */
+      checkStarGrouping(expr, context) {
+        if (!context.requiresGrouping) {
+          return;
+        }
+        const sources = expr.table === undefined
+          ? context.sources
+          : context.sources.filter((source) => source.alias.toLowerCase() === expr.table.toLowerCase());
+        sources.forEach((source) => {
+          source.table.fields.forEach((field) => {
+            const key = `${source.alias}.${field.name}`.toLowerCase();
+            if (!context.groupKeys.has(key)) {
+              throw new SqlValidationError(
+                I18n.t("sqlValidator.columnNeedsGroupBy", { columnName: field.name }),
+                { hint: I18n.t("sqlValidator.columnNeedsGroupByHint", { columnName: field.name, columnName: field.name }) },
+              );
+            }
+          });
+        });
       },
 
       /** Walks an expression, validating and annotating every node. */
@@ -10056,7 +10196,7 @@
               { hint: I18n.t("sqlValidator.asteriskMisplacedHint") },
             );
           case "column":
-            SqlValidator.resolveColumn(expr, contextName, context, insideAggregate);
+            SqlValidator.resolveColumn(expr, context);
             return;
           case "unary":
             SqlValidator.walk(expr.operand, contextName, context, insideAggregate);
@@ -10083,20 +10223,20 @@
               return;
             }
             if (expr.query) {
-              SqlValidator.validateSubquery(expr, context, true);
+              SqlValidator.validateSubquery(expr, context, true, contextName, insideAggregate);
             } else {
               expr.values.forEach((value) => SqlValidator.walk(value, contextName, context, insideAggregate));
             }
             return;
           case "exists":
-            SqlValidator.validateSubquery(expr, context, false);
+            SqlValidator.validateSubquery(expr, context, false, contextName, insideAggregate);
             return;
           case "quantified":
             SqlValidator.walk(expr.expr, contextName, context, insideAggregate);
-            SqlValidator.validateSubquery(expr, context, true);
+            SqlValidator.validateSubquery(expr, context, true, contextName, insideAggregate);
             return;
           case "subquery":
-            SqlValidator.validateSubquery(expr, context, true);
+            SqlValidator.validateSubquery(expr, context, true, contextName, insideAggregate);
             return;
           case "case":
             SqlValidator.validateCase(expr, contextName, context, insideAggregate);
@@ -10109,8 +10249,9 @@
         }
       },
 
-      /** Resolves a column against the sources and checks the grouping. */
-      resolveColumn(node, contextName, context, insideAggregate) {
+      /** Resolves a column against the sources and annotates it. Grouping is
+       *  checked later, once the whole expression is known (checkGrouping). */
+      resolveColumn(node, context) {
         let source = null;
         if (node.table) {
           source = context.sources.find(
@@ -10139,6 +10280,7 @@
           if (outerSource) {
             node.outer = true;
             context.outerRefs.add(outerSource.alias.toLowerCase());
+            SqlValidator.checkOuterReference(node, outerSource);
             return;
           }
         } else {
@@ -10162,6 +10304,7 @@
               node.valueTable = source.table;
               node.outer = true;
               context.outerRefs.add(source.alias.toLowerCase());
+              SqlValidator.checkOuterReference(node, source);
               return;
             }
             throw SqlValidator.columnNotFoundAny(context.sources, node.name);
@@ -10178,14 +10321,30 @@
           node.meta = matches[0].table.fields.find((field) => field.name === node.field) || null;
           node.valueTable = matches[0].table;
         }
-        if (context.requiresGrouping && !insideAggregate && ["select", "having", "order"].includes(contextName)) {
-          const key = `${node.source}.${node.field}`.toLowerCase();
-          if (!context.groupKeys.has(key)) {
-            throw new SqlValidationError(
-              I18n.t("sqlValidator.columnNeedsGroupBy", { columnName: node.name }),
-              { hint: I18n.t("sqlValidator.columnNeedsGroupByHint", { columnName: node.name, columnName: node.name }) },
-            );
-          }
+      },
+
+      /** A correlated subquery evaluated after grouping (in SELECT, HAVING or
+       *  ORDER BY) sees one representative row per group: an outer column it
+       *  reads has to be a grouping column of the query that owns it. Inside
+       *  an aggregate of the outer query every row is still visible, so the
+       *  check is skipped there. The flags live on the outer source copies
+       *  (see validateSubquery), so a query read from WHERE, ON or GROUP BY
+       *  keeps its own rows: no check, and the same applies to the deeper
+       *  references that pass through it. */
+      checkOuterReference(node, source) {
+        if (!source.outerCheck || source.outerAggregate) {
+          return;
+        }
+        const grouping = source.grouping;
+        if (!grouping || !grouping.requiresGrouping) {
+          return;
+        }
+        const key = `${node.source}.${node.field}`.toLowerCase();
+        if (!grouping.keys.has(key)) {
+          throw new SqlValidationError(
+            I18n.t("sqlValidator.columnNeedsGroupBy", { columnName: node.name }),
+            { hint: I18n.t("sqlValidator.columnNeedsGroupByHint", { columnName: node.name, columnName: node.name }) },
+          );
         }
       },
 
@@ -10485,6 +10644,7 @@
           }
         }
         SqlValidator.walk(expr, "order", context, false);
+        SqlValidator.checkGrouping(expr, context);
       },
     };
 
@@ -10656,9 +10816,11 @@
           op = { op: "filter", input: op, condition: combineAnd(remaining), label: I18n.t("sqlPlanner.filterWhereAfterJoin") };
         }
 
-        // 3. Aggregation (GROUP BY and/or aggregate functions).
+        // 3. Aggregation (GROUP BY, aggregate functions or HAVING alone).
+        //    HAVING always filters groups: without GROUP BY or aggregates it
+        //    still means the single global group, never a row-by-row filter.
         const aggregateNodes = SqlPlanner.collectAggregates(ast);
-        if (aggregateNodes.length > 0 || ast.groupBy.length > 0) {
+        if (aggregateNodes.length > 0 || ast.groupBy.length > 0 || ast.having) {
           op = {
             op: "aggregate",
             input: op,
@@ -11166,7 +11328,8 @@
         }
         const output = [];
         // Every group keeps a representative row: the validator only lets through
-        // bare columns that are in the GROUP BY, so they all hold the same value.
+        // columns that are grouping keys, or expressions that match a GROUP BY
+        // one, so every value read from the representative is constant per group.
         groups.forEach((group) => {
           const aggregates = new Map();
           op.aggregates.forEach((node) => {
@@ -18515,6 +18678,48 @@ markilandia.
       assert(analysis.params[0].listContext === true, 'an IN parameter is a list');
       const inRun = ENGINE.SqlEngine.runSafe(inSql, project, null, [1]);
       assert(JSON.stringify(inRun.result.rows) === JSON.stringify([['N', 10], ['S', 30]]), 'the chosen value of the list is the one that runs');
+    });
+    const grouping = ENGINE.Model.createTable('g', [
+      { name: 'a', type: 'number' },
+      { name: 'b', type: 'number' },
+      { name: 'c' },
+    ]);
+    grouping.rows = [
+      { a: 1, b: 2, c: 'x' },
+      { a: 2, b: 1, c: 'y' },
+      { a: 2, b: 2, c: 'z' },
+      { a: 3, b: 3, c: 'w' },
+    ];
+    const groupingProject = { name: 'grouping', tables: [grouping], queries: [] };
+    const runGrouping = (sql) => ENGINE.SqlEngine.runSafe(sql, groupingProject);
+    check('When_StarWithGroupBy_Expect_GroupedFieldsOnly', () => {
+      const bad = runGrouping('SELECT * FROM g GROUP BY a');
+      assert(!bad.ok && bad.error.message.indexOf('GROUP BY') !== -1, 'the star cannot hide ungrouped columns: ' + (bad.ok ? 'accepted' : bad.error.message));
+      const all = runGrouping('SELECT * FROM g GROUP BY a, b, c');
+      assert(all.ok, 'every field grouped: ' + (all.error && all.error.message));
+      assert(all.result.rows.length === 4, 'one row per field combination');
+    });
+    check('When_ColumnOnlyInsideGroupExpression_Expect_Error', () => {
+      const bad = runGrouping('SELECT a, COUNT(*) FROM g GROUP BY a + b');
+      assert(!bad.ok && bad.error.message.indexOf('GROUP BY') !== -1, 'a column inside a grouping expression is not a grouping key: ' + (bad.ok ? 'accepted' : bad.error.message));
+      const same = runGrouping('SELECT a + b, COUNT(*) FROM g GROUP BY a + b');
+      assert(same.ok, 'the expression itself is a grouping key: ' + (same.error && same.error.message));
+      const having = runGrouping('SELECT COUNT(*) FROM g GROUP BY a + b HAVING b > 0');
+      assert(!having.ok, 'HAVING cannot read an ungrouped column');
+    });
+    check('When_HavingWithoutGroupBy_Expect_GlobalGroup', () => {
+      const bad = runGrouping('SELECT a FROM g HAVING a > 0');
+      assert(!bad.ok, 'HAVING that reads a column needs grouping');
+      const one = runGrouping('SELECT 1 AS one FROM g HAVING 1 = 1');
+      assert(one.ok && JSON.stringify(one.result.rows) === JSON.stringify([[1]]), 'HAVING without GROUP BY forms one global group: ' + (one.ok ? JSON.stringify(one.result.rows) : one.error.message));
+    });
+    check('When_CorrelatedSubqueryReadsUngroupedOuterColumn_Expect_Error', () => {
+      const bad = runGrouping('SELECT a, (SELECT u.a FROM g AS u WHERE u.a = g.b LIMIT 1) AS x FROM g GROUP BY a');
+      assert(!bad.ok && bad.error.message.indexOf('GROUP BY') !== -1, 'an ungrouped outer column is rejected: ' + (bad.ok ? 'accepted' : bad.error.message));
+      const good = runGrouping('SELECT a, (SELECT u.a FROM g AS u WHERE u.a = g.a LIMIT 1) AS x FROM g GROUP BY a');
+      assert(good.ok, 'the grouped outer column is visible: ' + (good.error && good.error.message));
+      const before = runGrouping('SELECT a, COUNT(*) FROM g WHERE EXISTS (SELECT 1 FROM g AS u WHERE u.a = g.b) GROUP BY a');
+      assert(before.ok, 'a subquery in WHERE runs before grouping: ' + (before.error && before.error.message));
     });
     state.project = before.project;
     state.projectFile = before.file;
