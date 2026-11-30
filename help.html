@@ -375,6 +375,7 @@ return summary.map((row, index) =&gt; {
 <li>Al origen se le puede añadir una <b>etiqueta</b> tras una barra vertical: <code>{{ 50..120 | Capacidad mínima }}</code>, <code>{{ SELECT id_sede, nombre FROM sedes | Elige una sede }}</code> o <code>{{ sedes | Sede }}</code>. La etiqueta es la <b>cabecera</b> del desplegable; sin ella se usa el nombre del campo que filtra. El operador <code>||</code> de concatenación del SQL no se confunde con el separador.</li>
 <li>Dentro de un <code>IN</code> o un <code>NOT IN</code> el parámetro representa la <b>lista completa</b>: <code>WHERE id_sede IN {{ … }}</code>, <code>WHERE id_sede NOT IN {{ … }}</code>. Con fuentes de varias filas el desplegable ofrece además <b>«Todos»</b>, que usa de una vez todos los valores y es la opción por defecto.</li>
 <li>Un mismo SQL puede llevar <b>varios parámetros</b>; se muestran en el mismo orden en que aparecen escritos.</li>
+<li>En una consulta <b>PIVOT</b> los parámetros se resuelven sobre el texto original antes de generar las consultas internas, así que cada desplegable conserva su valor aunque el PIVOT se traduzca en varios <code>SELECT</code>; los parámetros de <code>IN</code>/<code>NOT IN</code> se sustituyen por la lista elegida.</li>
 <li>Los parámetros no se guardan aparte: el valor elegido en los desplegables vive en la sesión y no se escribe en el fichero del proyecto. Lo que sí se guarda es el <b>texto</b> de la consulta o del script con sus <code>{{ … }}</code>.</li>
 <li>Los <b>rangos</b> admiten como máximo 1000 valores y las fuentes como máximo 2000 filas, para que el desplegable no se vuelva inmanejable; si se superan, se avisa con el motivo.</li>
 <li>Si el origen del parámetro no existe, tiene un error de SQL o se lee en un círculo, el desplegable muestra el <b>motivo</b> y el error se explica también al ejecutar.</li>
@@ -1123,6 +1124,7 @@ FROM sales
 VALUES SUM(revenue) AS ingresos     -- una o varias medidas
 TOTALS ROWS GRAND COLUMNS GRAND EXCLUDE HIDDEN;</pre>
 <p>El resultado es una tabla como cualquier otra: se ejecuta, se pagina, se exporta a CSV/JSON, se convierte en test y se puede leer desde otra consulta como si fuera una tabla.</p>
+<p>Los parámetros <code>{{ … }}</code> se resuelven una sola vez sobre el texto del PIVOT antes de generar sus consultas internas: cada desplegable conserva su valor aunque el PIVOT se ejecute como varios <code>SELECT</code>.</p>
 </section>
 <section>
 <h4>Los dos WHERE</h4>
@@ -1843,6 +1845,7 @@ return summary.map((row, index) =&gt; {
 <li>A <b>label</b> may be added to the source after a vertical bar: <code>{{ 50..120 | Minimum capacity }}</code>, <code>{{ SELECT id_campus, name FROM campuses | Choose a campus }}</code> or <code>{{ campuses | Campus }}</code>. The label is the <b>header</b> of the drop-down; without it the name of the field it filters is used. The <code>||</code> concatenation operator of SQL is not confused with the separator.</li>
 <li>Inside an <code>IN</code> or a <code>NOT IN</code> the parameter stands for the <b>whole list</b>: <code>WHERE id_campus IN {{ … }}</code>, <code>WHERE id_campus NOT IN {{ … }}</code>. With sources of several rows the drop-down also offers <b>«All»</b>, which uses every value at once and is the default option.</li>
 <li>A single SQL may carry <b>several parameters</b>; they are shown in the order they are written.</li>
+<li>In a <b>PIVOT</b> query the parameters are resolved on the original text before the internal queries are generated, so each drop-down keeps its value even though the PIVOT becomes several <code>SELECT</code> statements; parameters inside <code>IN</code>/<code>NOT IN</code> are replaced by the chosen list.</li>
 <li>Parameters are not stored apart: the value chosen in the drop-downs lives in the session and is not written in the project file. What is stored is the <b>text</b> of the query or of the script with its <code>{{ … }}</code>.</li>
 <li><b>Ranges</b> allow at most 1000 values and sources at most 2000 rows, so the drop-down stays manageable; beyond that a message explains it.</li>
 <li>When the source of the parameter does not exist, has a SQL error or reads itself in a circle, the drop-down shows the <b>reason</b> and the error is explained when running too.</li>
@@ -2591,6 +2594,7 @@ FROM sales
 VALUES SUM(revenue) AS ingresos     -- one or more measures
 TOTALS ROWS GRAND COLUMNS GRAND EXCLUDE HIDDEN;</pre>
 <p>The result is a table like any other: it runs, paginates, exports to CSV/JSON, can be turned into a test and can be read from another query as if it were a table.</p>
+<p>Parameters <code>{{ … }}</code> are resolved once on the PIVOT text before its internal queries are generated: each drop-down keeps its value even though the PIVOT runs as several <code>SELECT</code> statements.</p>
 </section>
 <section>
 <h4>The two WHERE clauses</h4>

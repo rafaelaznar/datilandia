@@ -17340,9 +17340,12 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
 
       /** Runs a PIVOT query and returns { columns, rows, steps, ms }. */
       run(sql, project, state, selections) {
-        const ast = new PivotParser(sql).parse();
+        // The placeholders are resolved on the original PIVOT text: the
+        // generated SELECTs carry literals and there is nothing left to bind.
+        const resolved = PivotEngine.resolveParams(sql, project, state, selections);
+        const ast = new PivotParser(resolved).parse();
         PivotEngine.validate(ast);
-        const builder = new PivotBuilder(ast, project, state, selections);
+        const builder = new PivotBuilder(ast, project, state);
         return builder.build();
       },
 
@@ -17374,6 +17377,16 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         }
       },
 
+      /** Is the parameter at `index` the list of an IN / NOT IN? The lexer
+       *  discards spaces and comments, so the token before it is the operator
+       *  when the parameter is written directly after IN. */
+      paramListContext(tokens, index) {
+        const previous = tokens[index - 1];
+        return Boolean(previous)
+          && (previous.type === "keyword" || previous.type === "identifier")
+          && String(previous.value).toUpperCase() === "IN";
+      },
+
       /** Parameters of a PIVOT query for the drop-down bar. The SQL parser does
        *  not understand PIVOT, so the param tokens are read directly. */
       analyzeParams(sql, project, state) {
@@ -17381,11 +17394,12 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         const params = [];
         try {
           const tokens = new SqlLexer(String(sql)).tokenize();
-          tokens.forEach((token) => {
+          tokens.forEach((token, index) => {
             if (token.type !== "param") {
               return;
             }
             const info = SqlParams.describe(token.value);
+            const listContext = PivotEngine.paramListContext(tokens, index);
             const base = {
               raw: token.value,
               source: info.source,
@@ -17394,11 +17408,11 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
               end: token.end,
               line: token.line,
               col: token.col,
-              listContext: false,
+              listContext: listContext,
               header: info.label || info.source || "",
             };
             try {
-              const options = SqlParams.optionsOf(token.value, project, ejecucion, false);
+              const options = SqlParams.optionsOf(token.value, project, ejecucion, listContext);
               params.push(Object.assign(base, {
                 kind: options.info.kind,
                 options: options.options,
@@ -17420,6 +17434,53 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         } catch (err) {
           return { ok: false, error: err, params: [] };
         }
+      },
+
+      /** SQL of a PIVOT with every {{ … }} replaced by its chosen value. The
+       *  generated SELECTs then carry literals, so a selection is never bound
+       *  twice or matched by position against a different SELECT. */
+      resolveParams(sql, project, state, selections) {
+        const text = String(sql);
+        if (!text.includes("{{")) {
+          return text;
+        }
+        const analysis = PivotEngine.analyzeParams(text, project, state);
+        if (!analysis.ok) {
+          throw analysis.error;
+        }
+        let result = "";
+        let cursor = 0;
+        analysis.params.forEach((param, index) => {
+          if (param.error) {
+            const error = new SqlValidationError(param.error, {
+              hint: param.hint || "",
+              snippet: sqlSnippet(text, param.line, param.col),
+            });
+            error.line = param.line;
+            error.col = param.col;
+            throw error;
+          }
+          let selected = selections && Number.isInteger(selections[index])
+            ? selections[index]
+            : param.defaultIndex;
+          if (selected < 0 || selected >= param.options.length) {
+            selected = param.defaultIndex;
+          }
+          const values = param.options[selected].values;
+          let literal;
+          if (param.listContext) {
+            // An empty list has to stay a list: a subquery with no rows keeps
+            // IN false and NOT IN true, like the empty list of the binder.
+            literal = values.length > 0
+              ? `(${values.map((value) => SqlParams.sqlLiteral(value)).join(", ")})`
+              : "(SELECT NULL WHERE 1 = 0)";
+          } else {
+            literal = SqlParams.sqlLiteral(values.length > 0 ? values[0] : null);
+          }
+          result += text.slice(cursor, param.start) + literal;
+          cursor = param.end;
+        });
+        return result + text.slice(cursor);
       },
 
       /** Semantic checks that the grammar alone cannot express. */
@@ -17596,10 +17657,9 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
 
     /** Builds the pivot table from the detail rows and the member queries. */
     class PivotBuilder {
-      constructor(ast, project, state, selections) {
+      constructor(ast, project, state) {
         this.ast = ast;
         this.project = project;
-        this.selections = selections;
         this.steps = [];
         const base = state || SqlViews.newState();
         // Share stack, cache and names so views keep being cached and circular
@@ -17618,7 +17678,7 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
       /** Runs one generated SELECT and records its step. */
       query(sql, labelKey) {
         const label = I18n.t(labelKey);
-        const outcome = SqlEngine.runSafe(sql, this.project, this.ejecucion, this.selections);
+        const outcome = SqlEngine.runSafe(sql, this.project, this.ejecucion);
         if (!outcome.ok) {
           const error = outcome.error;
           const message = I18n.t("pivot.runtime.queryFailed", { phase: label, message: error.message });
@@ -19315,6 +19375,21 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
           }
         });
         return { ok: true, params: params };
+      },
+
+      /** SQL literal of a value of a parameter: numbers and booleans without
+       *  quotes, text between single quotes (the ones inside, doubled). */
+      sqlLiteral(value) {
+        if (value === null || value === undefined) {
+          return "NULL";
+        }
+        if (typeof value === "number") {
+          return Number.isFinite(value) ? String(value) : "NULL";
+        }
+        if (typeof value === "boolean") {
+          return value ? "TRUE" : "FALSE";
+        }
+        return `'${String(value).replace(/'/g, "''")}'`;
       },
 
       /** JavaScript literal of a value of a parameter. */
@@ -35091,6 +35166,32 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
       assertEqual(analysis.params[0].kind, "range", "it is a range");
       const result = pivotRun(sql, project);
       assert(result.rows.length > 0, "the query runs with the first option of the parameter");
+    });
+
+    SelfTests.add("When_PivotHasSeveralParameters_Expect_EachSelectionInItsPlace", () => {
+      const project = buildPivotTestProject();
+      const twoAxes = "PIVOT (SELECT fiscal_year + {{ 0..0 | R }}) BY (SELECT fiscal_year WHERE fiscal_year = {{ 2023..2024 | C }}) FROM sales VALUES SUM(revenue) AS total";
+      const moved = SqlEngine.runSafe(twoAxes, project, null, [0, 1]);
+      assert(moved.ok, "the PIVOT with two parameters runs: " + (moved.error && moved.error.message));
+      assertEqual(moved.result.columns, ["fiscal_year + 0", "2024"], "the column axis uses its own selection");
+      assertEqual(moved.result.rows, [["2023", null], ["2024", 475]], "the cells use the same selections");
+
+      project.queries.push({
+        name: "years_for_pivot",
+        description: "",
+        sql: "SELECT DISTINCT fiscal_year FROM sales ORDER BY fiscal_year",
+      });
+      const inSql = "PIVOT (SELECT region WHERE fiscal_year IN {{ years_for_pivot | Year }}) BY (SELECT city) FROM sales VALUES SUM(revenue) AS total";
+      const analysis = SqlParams.analyze(inSql, project);
+      assertEqual(analysis.params[0].listContext, true, "an IN parameter is a list");
+      assertEqual(analysis.params[0].options.length, 3, "the list offers All and the two years");
+      const only2023 = SqlEngine.runSafe(inSql, project, null, [1]);
+      assert(only2023.ok, "the IN PIVOT runs: " + (only2023.error && only2023.error.message));
+      assertEqual(only2023.result.rows, [
+        ["America", 60, 80, null, null, null],
+        ["Europe", null, null, 100, 120, 20],
+        [I18n.t("pivot.null"), null, null, null, null, 15],
+      ], "the chosen value of the list is the one that runs");
     });
 
 
