@@ -11042,10 +11042,19 @@
         let esperandoTable = false;
         let esperandoAlias = false;
         let enOrderBy = false;
+        // Open parentheses, with the source state that each one interrupts.
+        // A subquery has its own FROM and, when it closes, the outer FROM/JOIN
+        // block has to come back exactly as it was: otherwise a comma of the
+        // surrounding expression would be read as a separator of tables.
+        const opened = [];
         tokens.forEach((token, index) => {
           // In a PIVOT query the table block ends at VALUES: the identifiers
-          // that follow are dimensions and measures, not table aliases.
-          if (token.type === "identifier" && String(token.value).toUpperCase() === "VALUES") {
+          // that follow are dimensions and measures, not table aliases. A
+          // table that happens to be called «values» —or an alias declared
+          // with AS values— is a normal source.
+          if (token.type === "identifier" && String(token.value).toUpperCase() === "VALUES"
+            && !(enTables && esperandoTable)
+            && !(tokens[index - 1] && tokens[index - 1].type === "keyword" && tokens[index - 1].value === "AS")) {
             enTables = false;
             esperandoTable = false;
             esperandoAlias = false;
@@ -11071,14 +11080,35 @@
             return;
           }
           if (token.type !== "identifier") {
-            if (enTables && token.type === "punct" && token.value === "(") {
-              // A parenthesised source is a derived table: its own FROM will
-              // set the table position again; the name that follows now is not
-              // a table of this level.
+            if (token.type === "punct" && token.value === "(") {
+              // A parenthesis that starts a derived source is opened while a
+              // table is awaited; after it closes, its alias comes next. Any
+              // other parenthesis (a scalar/IN/EXISTS subquery, a function
+              // call…) only interrupts the source block for its own interior.
+              opened.push({
+                enTables,
+                esperandoTable,
+                esperandoAlias,
+                derived: enTables && esperandoTable,
+              });
+              enTables = false;
               esperandoTable = false;
               esperandoAlias = false;
-            }
-            if (enTables && token.type === "punct" && token.value === ",") {
+            } else if (token.type === "punct" && token.value === ")") {
+              const previous = opened.pop();
+              if (previous) {
+                if (previous.derived) {
+                  // The derived source closes: what follows is its alias.
+                  enTables = true;
+                  esperandoTable = false;
+                  esperandoAlias = true;
+                } else {
+                  enTables = previous.enTables;
+                  esperandoTable = previous.esperandoTable;
+                  esperandoAlias = previous.esperandoAlias;
+                }
+              }
+            } else if (enTables && token.type === "punct" && token.value === ",") {
               esperandoTable = true;
               esperandoAlias = false;
             }
@@ -28947,6 +28977,40 @@
         SqlRename.renameColumn("SELECT name AS name FROM alumnos", "name", "name_completo"),
         "SELECT name_completo AS name FROM alumnos",
         "the column is renamed even if the alias repeats the old name",
+      );
+    });
+
+    SelfTests.add("When_SubqueryBeforeComma_Expect_NoPhantomTables", () => {
+      const cases = [
+        "SELECT * FROM employees WHERE department IN (SELECT name FROM departments) AND COALESCE(name, surnames) = 'x'",
+        "SELECT * FROM employees ORDER BY (SELECT MAX(age) FROM departments), name",
+        "SELECT * FROM (SELECT (SELECT MAX(age) FROM employees) AS m, name, manager FROM departments) AS s",
+      ];
+      cases.forEach((sql) => {
+        const parsed = SqlRename.parse(sql);
+        const names = [...parsed.info.tables].map((index) => parsed.tokens[index].value);
+        assertEqual(names, ["employees", "departments"], "only the real sources: " + sql);
+      });
+      const phantom = "SELECT * FROM employees WHERE department IN (SELECT name FROM departments) AND COALESCE(name, surnames) = 'x'";
+      assertEqual(
+        SqlRename.renameTable(phantom, "surnames", "last_names"),
+        phantom,
+        "a column written after a subquery is not a table",
+      );
+    });
+
+    SelfTests.add("When_ValuesIsUsedAsTableNameOrAlias_Expect_NoConfusion", () => {
+      const parsed = SqlRename.parse("SELECT values.id FROM values");
+      assertEqual([...parsed.info.tables].map((index) => parsed.tokens[index].value), ["values"], "a table named values is a source");
+      assertEqual(
+        SqlRename.renameTable("SELECT values.id FROM values", "values", "v2"),
+        "SELECT v2.id FROM v2",
+        "the table named values is renamed in the FROM and in the qualified column",
+      );
+      assertEqual(
+        SqlRename.renameTable("SELECT values.id FROM values AS values", "values", "v2"),
+        "SELECT values.id FROM v2 AS values",
+        "an alias named values is left alone while the table changes",
       );
     });
 

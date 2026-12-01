@@ -8011,10 +8011,19 @@
         let esperandoTable = false;
         let esperandoAlias = false;
         let enOrderBy = false;
+        // Open parentheses, with the source state that each one interrupts.
+        // A subquery has its own FROM and, when it closes, the outer FROM/JOIN
+        // block has to come back exactly as it was: otherwise a comma of the
+        // surrounding expression would be read as a separator of tables.
+        const opened = [];
         tokens.forEach((token, index) => {
           // In a PIVOT query the table block ends at VALUES: the identifiers
-          // that follow are dimensions and measures, not table aliases.
-          if (token.type === "identifier" && String(token.value).toUpperCase() === "VALUES") {
+          // that follow are dimensions and measures, not table aliases. A
+          // table that happens to be called «values» —or an alias declared
+          // with AS values— is a normal source.
+          if (token.type === "identifier" && String(token.value).toUpperCase() === "VALUES"
+            && !(enTables && esperandoTable)
+            && !(tokens[index - 1] && tokens[index - 1].type === "keyword" && tokens[index - 1].value === "AS")) {
             enTables = false;
             esperandoTable = false;
             esperandoAlias = false;
@@ -8040,14 +8049,35 @@
             return;
           }
           if (token.type !== "identifier") {
-            if (enTables && token.type === "punct" && token.value === "(") {
-              // A parenthesised source is a derived table: its own FROM will
-              // set the table position again; the name that follows now is not
-              // a table of this level.
+            if (token.type === "punct" && token.value === "(") {
+              // A parenthesis that starts a derived source is opened while a
+              // table is awaited; after it closes, its alias comes next. Any
+              // other parenthesis (a scalar/IN/EXISTS subquery, a function
+              // call…) only interrupts the source block for its own interior.
+              opened.push({
+                enTables,
+                esperandoTable,
+                esperandoAlias,
+                derived: enTables && esperandoTable,
+              });
+              enTables = false;
               esperandoTable = false;
               esperandoAlias = false;
-            }
-            if (enTables && token.type === "punct" && token.value === ",") {
+            } else if (token.type === "punct" && token.value === ")") {
+              const previous = opened.pop();
+              if (previous) {
+                if (previous.derived) {
+                  // The derived source closes: what follows is its alias.
+                  enTables = true;
+                  esperandoTable = false;
+                  esperandoAlias = true;
+                } else {
+                  enTables = previous.enTables;
+                  esperandoTable = previous.esperandoTable;
+                  esperandoAlias = previous.esperandoAlias;
+                }
+              }
+            } else if (enTables && token.type === "punct" && token.value === ",") {
               esperandoTable = true;
               esperandoAlias = false;
             }

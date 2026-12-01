@@ -401,7 +401,7 @@ return summary.map((row, index) =&gt; {
 <ul>
 <li>La entrada <b>Dependencias</b> de la barra lateral abre un <b>árbol</b> con las relaciones de todo el proyecto, sean tablas, consultas o scripts.</li>
 <li>El selector <b>Objeto</b> elige la raíz. <b>Dependencias</b> muestra lo que ese objeto lee y <b>Dependientes</b> lo que lo lee; cada nodo se despliega con su flecha, se abre con su nombre o con el botón de abrir, y los ciclos se marcan como tales en vez de repetirse sin fin.</li>
-<li>El grafo se calcula <b>sin ejecutar nada</b>: en las consultas se leen las fuentes del <code>FROM</code>/<code>JOIN</code> (también en subconsultas y uniones) y en los scripts los accesos literales <code>tables["…"]</code>, <code>queries["…"]()</code> y <code>scripts["…"]()</code>. Un acceso dinámico como <code>tables[variable]</code> se ejecuta, pero no aparece en el árbol ni se renombra solo.</li>
+<li>El grafo se calcula <b>sin ejecutar nada</b>: en las consultas se leen las fuentes del <code>FROM</code>/<code>JOIN</code> (también en subconsultas y uniones, incluidas las anidadas) y en los scripts los accesos literales <code>tables["…"]</code>, <code>queries["…"]()</code> y <code>scripts["…"]()</code>. Un acceso dinámico como <code>tables[variable]</code> se ejecuta, pero no aparece en el árbol ni se renombra solo.</li>
 <li>Renombrar una tabla, una consulta o un script reescribe sus dependientes; al borrarlo se avisa de los que quedarán rotos. Los botones <b>Orígenes de datos</b> y <b>Es origen de...</b> de los editores muestran lo mismo agrupado, y la marca <b>vista</b> indica que otro objeto lo usa como fuente.</li>
 </ul>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Volver arriba</a></div></section>
@@ -1871,7 +1871,7 @@ return summary.map((row, index) =&gt; {
 <ul>
 <li>The <b>Dependencies</b> entry of the sidebar opens a <b>tree</b> with the relations of the whole project, whether tables, queries or scripts.</li>
 <li>The <b>Object</b> selector chooses the root. <b>Dependencies</b> shows what that object reads and <b>Dependents</b> what reads it; every node unfolds with its arrow, opens with its name or with the open button, and cycles are marked as such instead of repeating forever.</li>
-<li>The graph is worked out <b>without running anything</b>: for queries, the sources of the <code>FROM</code>/<code>JOIN</code> (also in subqueries and unions) are read; for scripts, the literal accesses <code>tables["…"]</code>, <code>queries["…"]()</code> and <code>scripts["…"]()</code>. A dynamic access such as <code>tables[variable]</code> runs, but it neither appears in the tree nor is renamed on its own.</li>
+<li>The graph is worked out <b>without running anything</b>: for queries, the sources of the <code>FROM</code>/<code>JOIN</code> (also in subqueries and unions, including nested ones) are read; for scripts, the literal accesses <code>tables["…"]</code>, <code>queries["…"]()</code> and <code>scripts["…"]()</code>. A dynamic access such as <code>tables[variable]</code> runs, but it neither appears in the tree nor is renamed on its own.</li>
 <li>Renaming a table, a query or a script rewrites its dependents; deleting it warns about the ones that will stop working. The <b>Data sources</b> and <b>Is source of...</b> buttons of the editors show the same thing grouped, and the <b>view</b> mark means another object uses it as a source.</li>
 </ul>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Back to top</a></div></section>

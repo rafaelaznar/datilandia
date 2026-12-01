@@ -11680,7 +11680,12 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
        *  ignore: the word VALUES, its rows and the optional column alias list.
        *  They are data, not tables or source aliases. A PIVOT also writes
        *  VALUES, but what follows is a measure, not a parenthesised row, so it
-       *  is left alone. */
+       *  is left alone.
+       *
+       *  A row may hold a subquery (`(VALUES ((SELECT … FROM t)))`). That
+       *  subquery is SQL, not data: its tokens are left visible so that
+       *  analyzeSql reads its FROM/JOIN and the dependencies of `t` do not
+       *  disappear. Only the row framing and the literal part are ignored. */
       valuesTokenIndexes(tokens) {
         const ignored = new Set();
         const columns = new Set();
@@ -11689,16 +11694,59 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
           if (token.type !== "identifier" || String(token.value).toUpperCase() !== "VALUES") {
             return;
           }
+          // A source alias named values is not a VALUES source. Without this
+          // check, `(VALUES …) AS values (a)` made the alias look like a
+          // second source and its qualified columns were renamed as tables.
+          const previous = tokens[index - 1];
+          if (previous && previous.type === "keyword" && previous.value === "AS") {
+            return;
+          }
           let cursor = index + 1;
+          /** Does the parenthesis at `position` open a subquery? */
+          const startsSubquery = (position) => {
+            const open = tokens[position];
+            const next = tokens[position + 1];
+            return Boolean(open && next
+              && open.type === "punct" && open.value === "("
+              && ((next.type === "keyword" && next.value === "SELECT")
+                || (next.type === "identifier" && String(next.value).toUpperCase() === "VALUES")));
+          };
           const skipParentheses = () => {
             if (!(tokens[cursor] && tokens[cursor].type === "punct" && tokens[cursor].value === "(")) {
               return false;
             }
-            let depth = 0;
-            for (; cursor < tokens.length; cursor += 1) {
+            // The parenthesis that frames the row is always data. Subqueries
+            // found inside it are skipped without being added to `ignored`.
+            ignored.add(cursor);
+            let depth = 1;
+            cursor += 1;
+            while (cursor < tokens.length) {
               const current = tokens[cursor];
               if (current.type === "eof") {
                 return false;
+              }
+              if (startsSubquery(cursor)) {
+                let subDepth = 0;
+                while (cursor < tokens.length) {
+                  const inner = tokens[cursor];
+                  if (inner.type === "eof") {
+                    return false;
+                  }
+                  if (inner.type === "punct" && inner.value === "(") {
+                    subDepth += 1;
+                  } else if (inner.type === "punct" && inner.value === ")") {
+                    subDepth -= 1;
+                    if (subDepth === 0) {
+                      cursor += 1;
+                      break;
+                    }
+                  }
+                  cursor += 1;
+                }
+                if (subDepth !== 0) {
+                  return false;
+                }
+                continue;
               }
               ignored.add(cursor);
               if (current.type === "punct" && current.value === "(") {
@@ -11710,6 +11758,7 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
                   return true;
                 }
               }
+              cursor += 1;
             }
             return false;
           };
@@ -11801,11 +11850,11 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         let esperandoTable = false;
         let esperandoAlias = false;
         let enOrderBy = false;
-        // Parentheses are counted so a derived table of the FROM/JOIN can put
-        // the source block back when it closes: its own FROM sets it again and
-        // the SELECT list inside it holds columns, not sources.
-        let depth = 0;
-        const derived = [];
+        // Open parentheses, with the source state that each one interrupts.
+        // A subquery has its own FROM and, when it closes, the outer FROM/JOIN
+        // block has to come back exactly as it was: otherwise a comma of the
+        // surrounding expression would be read as a separator of tables.
+        const opened = [];
         tokens.forEach((token, index) => {
           if (ignored.has(index)) {
             return;
@@ -11843,25 +11892,33 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
           }
           if (token.type !== "identifier") {
             if (token.type === "punct" && token.value === "(") {
-              depth += 1;
-              if (enTables && esperandoTable) {
-                // A parenthesised source is a derived table: its own FROM
-                // sets the table position again; the name that follows now is
-                // not a table of this level.
-                derived.push(depth);
-                enTables = false;
-                esperandoTable = false;
-                esperandoAlias = false;
-              }
+              // A parenthesis that starts a derived source is opened while a
+              // table is awaited; after it closes, its alias comes next. Any
+              // other parenthesis (a scalar/IN/EXISTS subquery, a function
+              // call…) only interrupts the source block for its own interior.
+              opened.push({
+                enTables,
+                esperandoTable,
+                esperandoAlias,
+                derived: enTables && esperandoTable,
+              });
+              enTables = false;
+              esperandoTable = false;
+              esperandoAlias = false;
             } else if (token.type === "punct" && token.value === ")") {
-              if (derived.length > 0 && derived[derived.length - 1] === depth) {
-                // The derived table closes: what follows is its alias.
-                derived.pop();
-                enTables = true;
-                esperandoTable = false;
-                esperandoAlias = true;
+              const previous = opened.pop();
+              if (previous) {
+                if (previous.derived) {
+                  // The derived source closes: what follows is its alias.
+                  enTables = true;
+                  esperandoTable = false;
+                  esperandoAlias = true;
+                } else {
+                  enTables = previous.enTables;
+                  esperandoTable = previous.esperandoTable;
+                  esperandoAlias = previous.esperandoAlias;
+                }
               }
-              depth = Math.max(depth - 1, 0);
             } else if (enTables && token.type === "punct" && token.value === ",") {
               esperandoTable = true;
               esperandoAlias = false;
@@ -43002,6 +43059,79 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
       assertEqual(SqlRename.renameTable(sql, "b", "z"), sql, "a table rename does not touch the values or their aliases");
       const info = SqlRename.parse(sql).info;
       assertEqual(info.tables.size, 0, "the VALUES does not declare tables");
+    });
+
+    SelfTests.add("When_ValuesWithSubquery_Expect_SourcesAndRenames", () => {
+      const sql = "SELECT * FROM (VALUES ((SELECT MAX(age) FROM employees))) AS t (n)";
+      const project = buildSqlTestProject();
+      project.queries.push({ name: "edades", description: "", sql, assert: null });
+      const outcome = SqlEngine.runSafe(sql, project);
+      assert(outcome.ok, "the query with a subquery inside VALUES runs: " + (outcome.error && outcome.error.message));
+      assertEqual(outcome.result.rows, [[50]], "the subquery is evaluated");
+      const sources = ProjectGraph.sourcesOf(project, "query", "edades").map((ref) => `${ref.kind}:${ref.name}`);
+      assert(sources.includes("table:employees"), "the subquery inside VALUES reads the table: " + sources.join(", "));
+      const nested = "SELECT * FROM (VALUES (COALESCE((SELECT MAX(age) FROM employees), 0))) AS t (n)";
+      const nestedParsed = SqlRename.parse(nested);
+      assertEqual(
+        [...nestedParsed.info.tables].map((index) => nestedParsed.tokens[index].value),
+        ["employees"],
+        "a subquery nested in a function inside VALUES is read too",
+      );
+      assertEqual(SqlRename.queriesUsingTable(project, "employees"), ["edades"], "the table usage is seen");
+      assertEqual(SqlRename.queriesUsingField(project, "age"), ["edades"], "the column usage is seen");
+      assertEqual(
+        SqlRename.renameColumn(sql, "age", "years"),
+        "SELECT * FROM (VALUES ((SELECT MAX(years) FROM employees))) AS t (n)",
+        "the column inside VALUES follows the rename",
+      );
+      assertEqual(SqlRename.renameTableInProject(project, "employees", "staff"), 1, "the table is renamed");
+      assertEqual(
+        project.queries[0].sql,
+        "SELECT * FROM (VALUES ((SELECT MAX(age) FROM staff))) AS t (n)",
+        "the FROM inside VALUES follows the rename",
+      );
+    });
+
+    SelfTests.add("When_ValuesWithSubqueryReadsQuery_Expect_ViewDependency", () => {
+      const project = {
+        name: "p",
+        tables: [],
+        queries: [
+          { name: "lookup", description: "", sql: "SELECT 1 AS n", assert: null },
+          { name: "reader", description: "", sql: "SELECT * FROM (VALUES ((SELECT n FROM lookup))) AS t (x)", assert: null },
+        ],
+        scripts: [],
+      };
+      const usage = SqlViews.usage(project);
+      assertEqual(usage.lee.get("reader"), ["lookup"], "the query read inside VALUES is a view");
+      assertEqual(usage.leen.get("lookup"), ["reader"], "and the reader is listed");
+    });
+
+    SelfTests.add("When_SubqueryBeforeComma_Expect_NoPhantomTables", () => {
+      const cases = [
+        "SELECT * FROM employees WHERE department IN (SELECT name FROM departments) AND COALESCE(name, surnames) = 'x'",
+        "SELECT * FROM employees ORDER BY (SELECT MAX(age) FROM departments), name",
+        "SELECT * FROM (SELECT (SELECT MAX(age) FROM employees) AS m, name, manager FROM departments) AS s",
+      ];
+      cases.forEach((sql) => {
+        const parsed = SqlRename.parse(sql);
+        const names = [...parsed.info.tables].map((index) => parsed.tokens[index].value);
+        assertEqual(names, ["employees", "departments"], "only the real sources: " + sql);
+      });
+      const phantom = "SELECT * FROM employees WHERE department IN (SELECT name FROM departments) AND COALESCE(name, surnames) = 'x'";
+      assertEqual(
+        SqlRename.renameTable(phantom, "surnames", "last_names"),
+        phantom,
+        "a column written after a subquery is not a table",
+      );
+    });
+
+    SelfTests.add("When_ValuesAliasCalledValues_Expect_AliasKept", () => {
+      const sql = "SELECT values.a FROM (VALUES (1)) AS values (a)";
+      assertEqual(SqlRename.renameTable(sql, "values", "v2"), sql, "the source alias named values is not a table reference");
+      const parsed = SqlRename.parse(sql);
+      assert(parsed.info.aliasFuente.has("values"), "the alias is registered as a source alias");
+      assertEqual(parsed.info.tables.size, 0, "the VALUES source declares no tables");
     });
 
     SelfTests.add("When_SelectWithoutFromExactExamples_Expect_ExpressionsAndSlices", () => {
