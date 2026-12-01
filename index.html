@@ -30866,11 +30866,13 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         // Some cases measure widths and positions: the size of the window of
         // whoever runs the battery would change the result, so the whole run is
         // measured over a stable, wide page and the real width is put back. The
-        // width is the one the top bar needs with its icons and the longest
-        // labels (Spanish) in one line, including the four partial-file
-        // buttons (load/save tables and load/save queries and scripts).
+        // width leaves room for the top bar with its icons and the longest
+        // labels (Spanish) in one line, including the four partial-file buttons
+        // and the «Tests» button, which is visible when a project with asserts
+        // is open: the battery gives the same layout even if it is run with one
+        // and browser font metrics differ a little.
         const ancho = document.body.style.minWidth;
-        document.body.style.minWidth = "1680px";
+        document.body.style.minWidth = "1920px";
         const language = I18n.current;
         // The language also travels in the settings: a case that fails halfway
         // (before restoring what it changed) must not leave the following run
@@ -30888,6 +30890,14 @@ Y88b 888 888  888 Y88b.  888 888 888  888 888  888 Y88b 888 888 888  888
         try {
           const results = [];
           for (const { name, fn } of this.cases) {
+            // A case that fails after switching language must not leave the
+            // following cases in the other language: the battery is always
+            // English, and each case starts from that known state.
+            if (I18n.current !== I18n.DEFAULT_LANGUAGE || Settings.current.language !== I18n.DEFAULT_LANGUAGE) {
+              Settings.current.language = I18n.DEFAULT_LANGUAGE;
+              I18n.setLanguage(I18n.DEFAULT_LANGUAGE);
+              UiLanguage.sync();
+            }
             try {
               await fn();
               results.push({ name, ok: true, detail: "" });
