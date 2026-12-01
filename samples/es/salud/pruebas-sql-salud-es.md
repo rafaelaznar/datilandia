@@ -1,8 +1,8 @@
-# Pruebas SQL · Salud y hospitales (20 tablas, 255 consultas, 35 scripts)
+# Pruebas SQL · Salud y hospitales (20 tablas, 259 consultas, 35 scripts)
 
 Documento generado a partir de `pruebas-sql-salud.json`.
 
-**Contenido:** 20 tablas · 255 consultas · 35 scripts.
+**Contenido:** 20 tablas · 259 consultas · 35 scripts.
 
 > Carga `pruebas-sql-salud.json` con el botón **Datos** de markilandia para que las inserciones de este documento ejecuten cada consulta y cada script y muestren su resultado.
 
@@ -1299,6 +1299,54 @@ SELECT d.nombre AS diagnostico, d.gravedad, COUNT(t.id_tratamiento) AS tratamien
 ```
 
 {{query:B45 · Diagnósticos graves con tratamientos}}
+
+#### B46 · Todos los hospitales y su número de servicios (RIGHT JOIN)
+
+El RIGHT JOIN conserva todos los hospitales: los 12 servicios se emparejan con su hospital y San José, que no tiene ninguno, obtiene 0 servicios y un total de camas nulo.
+
+Keywords: `salud`, `uniones`, `hospitales`, `servicios`, `join`, `agrupacion`, `agregado`
+
+```sql
+SELECT h.nombre AS hospital, COUNT(s.id_servicio) AS servicios, SUM(s.capacidad_camas) AS camas FROM servicios AS s RIGHT JOIN hospitales AS h ON s.id_hospital = h.id_hospital GROUP BY h.nombre ORDER BY servicios DESC, hospital
+```
+
+{{query:B46 · Todos los hospitales y su número de servicios (RIGHT JOIN)}}
+
+#### B47 · Hospitales sin servicios (RIGHT JOIN + IS NULL)
+
+El RIGHT JOIN conserva todos los hospitales y el filtro IS NULL deja el que no tiene servicios, con su ciudad.
+
+Keywords: `salud`, `uniones`, `hospitales`, `servicios`, `join`, `null`
+
+```sql
+SELECT h.nombre AS hospital, h.ciudad FROM servicios AS s RIGHT JOIN hospitales AS h ON s.id_hospital = h.id_hospital WHERE s.id_servicio IS NULL ORDER BY hospital
+```
+
+{{query:B47 · Hospitales sin servicios (RIGHT JOIN + IS NULL)}}
+
+#### B48 · Dos pasadas por hospitales y servicios (coma + LEFT JOIN)
+
+La fuente de coma se cruza después del LEFT JOIN: el hospital sin servicios aparece una vez por pasada (2 filas).
+
+Keywords: `salud`, `uniones`, `hospitales`, `servicios`, `coma`, `join`, `null`
+
+```sql
+SELECT p.label AS fase, h.nombre AS hospital FROM (VALUES ('primera'), ('segunda')) AS p(label), hospitales AS h LEFT JOIN servicios AS s ON s.id_hospital = h.id_hospital WHERE s.id_servicio IS NULL ORDER BY fase, hospital
+```
+
+{{query:B48 · Dos pasadas por hospitales y servicios (coma + LEFT JOIN)}}
+
+#### B49 · Dos pasadas por hospitales y servicios (coma + RIGHT JOIN)
+
+La fuente de coma se cruza después del RIGHT JOIN: el hospital sin servicios conserva las dos pasadas (2 filas) en vez de perder la fila de coma.
+
+Keywords: `salud`, `uniones`, `hospitales`, `servicios`, `coma`, `join`, `null`
+
+```sql
+SELECT p.label AS fase, h.nombre AS hospital FROM (VALUES ('primera'), ('segunda')) AS p(label), servicios AS s RIGHT JOIN hospitales AS h ON s.id_hospital = h.id_hospital WHERE s.id_servicio IS NULL ORDER BY fase, hospital
+```
+
+{{query:B49 · Dos pasadas por hospitales y servicios (coma + RIGHT JOIN)}}
 
 ### Consultas y análisis
 

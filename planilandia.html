@@ -13748,6 +13748,39 @@
       return aliases;
     }
 
+    /** True when the expression, or a subquery inside it, reads one of the
+     *  given source aliases (written in lower case). It is used to keep the
+     *  previous plan for the ON clauses that name a table of a comma join,
+     *  which standard SQL does not allow but this dialect accepts. */
+    function expressionReadsAnySource(expr, aliases) {
+      let found = false;
+      const visit = (node) => {
+        if (!node || found) {
+          return;
+        }
+        if (isSubqueryNode(node)) {
+          const refs = node.resolved ? node.resolved.outerRefs : null;
+          if (!refs) {
+            found = true;
+            return;
+          }
+          refs.forEach((alias) => {
+            if (aliases.has(String(alias).toLowerCase())) {
+              found = true;
+            }
+          });
+          return;
+        }
+        if (node.type === "column" && node.source && aliases.has(String(node.source).toLowerCase())) {
+          found = true;
+          return;
+        }
+        SqlValidator.childExpressions(node).forEach(visit);
+      };
+      visit(expr);
+      return found;
+    }
+
     /** Nodes that carry a whole query: their AST is not walked as an
      *  expression, but their `resolved` notes say which outer aliases they
      *  read. */
@@ -13831,6 +13864,56 @@
         return null;
       },
 
+      /** Index of the first JOIN that has an ON. The joins written before it
+       *  are the comma joins of the FROM; -1 when all of them are commas. */
+      firstExplicitJoin(ast) {
+        return ast.joins.findIndex((join) => Boolean(join.on));
+      },
+
+      /** True when an ON of the explicit JOIN chain names a table of a comma
+       *  join. Standard SQL does not allow it, so those queries keep the
+       *  previous left-to-right plan (and the WHERE waits for the end): they
+       *  still run exactly as before instead of failing. */
+      joinChainReadsCommaSource(ast, resolved, firstExplicit) {
+        const commaAliases = new Set(resolved.sources
+          .slice(0, firstExplicit)
+          .map((source) => String(source.alias).toLowerCase()));
+        return ast.joins.slice(firstExplicit)
+          .some((join) => expressionReadsAnySource(join.on, commaAliases));
+      },
+
+      /** Plan of a FROM with comma joins followed by a RIGHT JOIN. JOIN binds
+       *  more tightly than the comma, so the explicit JOIN chain starts at the
+       *  last comma source and the earlier comma sources are crossed after it:
+       *  the RIGHT JOIN null-extends only its own left side, never the tables
+       *  of the FROM list. Crossing them afterwards also makes a WHERE
+       *  equality between comma tables run after the null-extension, as SQL
+       *  requires. */
+      buildCommaGroupWithRightJoin(ast, resolved, firstExplicit, remaining) {
+        const base = resolved.sources[firstExplicit];
+        let op = { op: "scan", source: base, label: SqlPlanner.sourceLabel(base) };
+        const leftAliases = new Set([base.alias]);
+        for (let index = firstExplicit; index < ast.joins.length; index += 1) {
+          const rightSource = resolved.sources[index + 1];
+          op = SqlPlanner.buildJoin(op, ast.joins[index], rightSource, leftAliases, remaining, true);
+          leftAliases.add(rightSource.alias);
+        }
+        for (let index = firstExplicit - 2; index >= 0; index -= 1) {
+          const commaSource = resolved.sources[index + 1];
+          op = SqlPlanner.buildCommaJoin(op, commaSource, leftAliases, remaining);
+          leftAliases.add(commaSource.alias);
+        }
+        return SqlPlanner.buildCommaJoin(op, resolved.sources[0], leftAliases, remaining);
+      },
+
+      /** Crosses one source that is outside the explicit JOIN chain: the
+       *  FROM source or a table written after a comma. The equalities of the
+       *  WHERE become hash pairs here because every source they name is
+       *  already at hand (the chain, including its null-extended rows). */
+      buildCommaJoin(input, source, leftAliases, remaining) {
+        return SqlPlanner.buildJoin(input, { kind: "inner", on: null }, source, leftAliases, remaining, true);
+      },
+
       /** Returns { root, columns } from the validated AST. */
       build(ast, resolved) {
         if (ast.type === "setop") {
@@ -13863,15 +13946,30 @@
           op = { op: "filter", input: op, condition: combineAnd(pushed), label: I18n.t("sqlPlanner.filterWhere") };
         }
 
-        // 2. JOINs in the written order; equalities between sides use hashing.
+        // 2. JOINs. JOIN binds more tightly than the comma, so a RIGHT JOIN
+        //    that follows comma joins only null-extends its own left side; the
+        //    comma sources are crossed after it (see buildCommaGroupWithRightJoin).
+        //    With inner and left joins both groupings give the same rows, so
+        //    the written order is kept. An ON that names a comma source is an
+        //    extension of this dialect: it keeps the previous left-to-right
+        //    plan, and the WHERE waits for the end so the null-extension is
+        //    applied first. Equalities between the two sides use hashing.
         //    sources[0] is the FROM: JOIN number i is sources[i + 1] (the name
         //    written can differ in case from the table's, which is the alias).
-        const leftAliases = new Set([fromSource.alias]);
-        ast.joins.forEach((join, joinIndex) => {
-          const rightSource = resolved.sources[joinIndex + 1];
-          op = SqlPlanner.buildJoin(op, join, rightSource, leftAliases, remaining);
-          leftAliases.add(rightSource.alias);
-        });
+        const firstExplicit = SqlPlanner.firstExplicitJoin(ast);
+        const groupedByRightJoin = hasRightJoin
+          && firstExplicit > 0
+          && !SqlPlanner.joinChainReadsCommaSource(ast, resolved, firstExplicit);
+        if (groupedByRightJoin) {
+          op = SqlPlanner.buildCommaGroupWithRightJoin(ast, resolved, firstExplicit, remaining);
+        } else {
+          const leftAliases = new Set([fromSource.alias]);
+          ast.joins.forEach((join, joinIndex) => {
+            const rightSource = resolved.sources[joinIndex + 1];
+            op = SqlPlanner.buildJoin(op, join, rightSource, leftAliases, remaining, !hasRightJoin);
+            leftAliases.add(rightSource.alias);
+          });
+        }
 
         if (remaining.length > 0) {
           op = { op: "filter", input: op, condition: combineAnd(remaining), label: I18n.t("sqlPlanner.filterWhereAfterJoin") };
@@ -13983,8 +14081,13 @@
        *  between the two sides (`pairs`) go by hash and the rest (`residuals`)
        *  is checked row by row. Without ON (comma join) the equalities come
        *  from the WHERE: they are removed from `remaining`, which this method
-       *  changes. */
-      buildJoin(input, join, rightSource, leftAliases, remaining) {
+       *  changes.
+       *
+       *  `extractWherePairs` can be false to keep those equalities out of the
+       *  join: the left-to-right plan uses it when a later RIGHT JOIN is going
+       *  to null-extend this side, because then the WHERE must be checked
+       *  after the join, not before. */
+      buildJoin(input, join, rightSource, leftAliases, remaining, extractWherePairs) {
         const pairs = [];
         const residuals = [];
         if (join.on) {
@@ -13996,7 +14099,7 @@
               residuals.push(conjunct);
             }
           });
-        } else {
+        } else if (extractWherePairs !== false) {
           remaining.slice().forEach((conjunct) => {
             const pair = SqlPlanner.matchEquiCondition(conjunct, leftAliases, rightSource.alias);
             if (pair) {
@@ -30826,6 +30929,26 @@
       return project;
     }
 
+    /** Small project for the comma + RIGHT JOIN tests: `a` and `b` are crossed
+     *  with commas and `c`/`d` have rows that find no pair in the JOIN. */
+    function buildCommaRightJoinTestProject() {
+      const make = (name, rows) => {
+        const table = Model.createTable(name, [{ name: "k", type: "number" }, { name: "val", type: "string" }]);
+        table.rows = rows.map(([k, val]) => ({ k, val }));
+        return table;
+      };
+      return {
+        name: "comma-right",
+        tables: [
+          make("a", [[1, "a1"], [2, "a2"]]),
+          make("b", [[1, "b1"]]),
+          make("c", [[1, "c1"], [9, "c9"]]),
+          make("d", [[1, "d1"], [7, "d7"]]),
+        ],
+        queries: [],
+      };
+    }
+
     SelfTests.add("When_RightJoinParsed_Expect_RightKindInBothForms", () => {
       const plain = new SqlParser("SELECT * FROM a RIGHT JOIN b ON a.id = b.id").parse();
       assertEqual(plain.joins[0].kind, "right", "RIGHT JOIN");
@@ -30861,6 +30984,111 @@
       const result = SqlEngine.runSafe(sql, buildRightJoinTestProject());
       assert(result.ok, "valid query: " + (result.error && result.error.message));
       assertEqual(result.result.rows, [["HR"]], "the department with no employees");
+    });
+
+    SelfTests.add("When_CommaJoinBeforeRightJoin_Expect_CommaTablesKeepTheirRows", () => {
+      const sql = "SELECT a.val AS av, b.val AS bv, c.val AS cv "
+        + "FROM a, b RIGHT JOIN c ON b.k = c.k ORDER BY cv, av";
+      const result = SqlEngine.runSafe(sql, buildCommaRightJoinTestProject());
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(
+        result.result.rows,
+        [["a1", "b1", "c1"], ["a2", "b1", "c1"], ["a1", null, "c9"], ["a2", null, "c9"]],
+        "JOIN binds more tightly than the comma: c9 keeps every row of a and only b is null",
+      );
+      assert(
+        result.result.steps.some((step) => step.label.includes("RIGHT JOIN")),
+        "the plan still names the RIGHT JOIN: " + JSON.stringify(result.result.steps.map((step) => step.label)),
+      );
+    });
+
+    SelfTests.add("When_TwoCommaJoinsBeforeRightJoin_Expect_AllCommaRowsKept", () => {
+      const sql = "SELECT a.val AS av, b.val AS bv, c.val AS cv, d.val AS dv "
+        + "FROM a, b, c RIGHT JOIN d ON c.k = d.k ORDER BY dv, av";
+      const result = SqlEngine.runSafe(sql, buildCommaRightJoinTestProject());
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(
+        result.result.rows,
+        [["a1", "b1", "c1", "d1"], ["a2", "b1", "c1", "d1"],
+          ["a1", "b1", null, "d7"], ["a2", "b1", null, "d7"]],
+        "both comma tables are crossed after the RIGHT JOIN; only c is null for d7",
+      );
+    });
+
+    SelfTests.add("When_CommaThenJoinChainRightJoin_Expect_CommaRowsKept", () => {
+      const sql = "SELECT a.val AS av, b.val AS bv, c.val AS cv, d.val AS dv "
+        + "FROM a, b INNER JOIN c ON b.k = c.k RIGHT JOIN d ON c.k = d.k ORDER BY dv, av";
+      const result = SqlEngine.runSafe(sql, buildCommaRightJoinTestProject());
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(
+        result.result.rows,
+        [["a1", "b1", "c1", "d1"], ["a2", "b1", "c1", "d1"],
+          ["a1", null, null, "d7"], ["a2", null, null, "d7"]],
+        "the whole JOIN chain runs before the comma source; d7 nulls b and c but not a",
+      );
+    });
+
+    SelfTests.add("When_CommaJoinBeforeRightJoinAntiJoin_Expect_CommaRowsKept", () => {
+      const sql = "SELECT a.val AS av, b.val AS bv, c.val AS cv "
+        + "FROM a, b RIGHT JOIN c ON b.k = c.k WHERE b.k IS NULL ORDER BY cv, av";
+      const result = SqlEngine.runSafe(sql, buildCommaRightJoinTestProject());
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(
+        result.result.rows,
+        [["a1", null, "c9"], ["a2", null, "c9"]],
+        "the anti-join keeps one row per comma table row, not a single all-null row",
+      );
+    });
+
+    SelfTests.add("When_CommaJoinBeforeRightJoinWhereEquality_Expect_FilterAfterJoin", () => {
+      const sql = "SELECT a.val AS av, b.val AS bv, c.val AS cv "
+        + "FROM a, b RIGHT JOIN c ON b.k = c.k WHERE a.k = b.k ORDER BY cv, av";
+      const result = SqlEngine.runSafe(sql, buildCommaRightJoinTestProject());
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(
+        result.result.rows,
+        [["a1", "b1", "c1"]],
+        "the WHERE equality runs after the RIGHT JOIN, so the null-extended c9 row is discarded",
+      );
+    });
+
+    SelfTests.add("When_CommaJoinBeforeRightJoinAggregated_Expect_CountsIncludeCommaRows", () => {
+      const sql = "SELECT c.val AS cv, COUNT(*) AS n "
+        + "FROM a, b RIGHT JOIN c ON b.k = c.k GROUP BY c.val HAVING COUNT(*) >= 2 ORDER BY cv";
+      const result = SqlEngine.runSafe(sql, buildCommaRightJoinTestProject());
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(
+        result.result.rows,
+        [["c1", 2], ["c9", 2]],
+        "the aggregate counts the preserved rows of a; HAVING only filters the finished groups",
+      );
+    });
+
+    SelfTests.add("When_RightJoinOnCommaSource_Expect_PreviousPlanStillRuns", () => {
+      // An ON that names a table of a comma join is an extension of this
+      // dialect (standard SQL does not allow it): it keeps the previous
+      // left-to-right plan so existing queries do not stop working.
+      const sql = "SELECT a.val AS av, b.val AS bv, c.val AS cv "
+        + "FROM a, b RIGHT JOIN c ON a.k = c.k ORDER BY cv, av";
+      const result = SqlEngine.runSafe(sql, buildCommaRightJoinTestProject());
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(
+        result.result.rows,
+        [["a1", "b1", "c1"], [null, null, "c9"]],
+        "the extension keeps the old left-to-right plan",
+      );
+    });
+
+    SelfTests.add("When_RightJoinOnCommaSourceWithWhere_Expect_FilterAfterJoin", () => {
+      const sql = "SELECT a.val AS av, b.val AS bv, c.val AS cv "
+        + "FROM a, b RIGHT JOIN c ON a.k = c.k WHERE a.k = b.k ORDER BY cv, av";
+      const result = SqlEngine.runSafe(sql, buildCommaRightJoinTestProject());
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(
+        result.result.rows,
+        [["a1", "b1", "c1"]],
+        "even in the extension the WHERE is checked after the null-extension",
+      );
     });
 
     SelfTests.add("When_GroupByAggregates_Expect_CorrectCounts", () => {

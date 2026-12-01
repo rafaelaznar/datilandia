@@ -1,7 +1,7 @@
 {
   "format": "datilandia",
   "version": 2,
-  "name": "Pruebas SQL · Salud y hospitales (20 tablas, 255 consultas, 35 scripts)",
+  "name": "Pruebas SQL · Salud y hospitales (20 tablas, 259 consultas, 35 scripts)",
   "folders": [
     "A · Básicas y agregados",
     "B · Uniones (join)",
@@ -18125,6 +18125,157 @@
             "Insuficiencia cardíaca",
             "Grave",
             2
+          ]
+        ]
+      },
+      "folder": "B · Uniones (join)",
+      "color": "#fde8cd"
+    },
+    {
+      "name": "B46 · Todos los hospitales y su número de servicios (RIGHT JOIN)",
+      "description": "El RIGHT JOIN conserva todos los hospitales: los 12 servicios se emparejan con su hospital y San José, que no tiene ninguno, obtiene 0 servicios y un total de camas nulo.",
+      "keywords": [
+        "salud",
+        "uniones",
+        "hospitales",
+        "servicios",
+        "join",
+        "agrupacion",
+        "agregado"
+      ],
+      "sql": "SELECT h.nombre AS hospital, COUNT(s.id_servicio) AS servicios, SUM(s.capacidad_camas) AS camas FROM servicios AS s RIGHT JOIN hospitales AS h ON s.id_hospital = h.id_hospital GROUP BY h.nombre ORDER BY servicios DESC, hospital",
+      "assert": {
+        "columns": [
+          "hospital",
+          "servicios",
+          "camas"
+        ],
+        "rows": [
+          [
+            "Hospital Universitario La Paz",
+            3,
+            81
+          ],
+          [
+            "Clínica Santa Elena",
+            2,
+            30
+          ],
+          [
+            "Hospital Clínic de Barcelona",
+            2,
+            65
+          ],
+          [
+            "Hospital General de Valencia",
+            2,
+            54
+          ],
+          [
+            "Hospital Virgen del Rocío",
+            2,
+            60
+          ],
+          [
+            "Hospital Metropolitano de Quito",
+            1,
+            20
+          ],
+          [
+            "Hospital San José",
+            0,
+            null
+          ]
+        ]
+      },
+      "folder": "B · Uniones (join)",
+      "color": "#fde8cd"
+    },
+    {
+      "name": "B47 · Hospitales sin servicios (RIGHT JOIN + IS NULL)",
+      "description": "El RIGHT JOIN conserva todos los hospitales y el filtro IS NULL deja el que no tiene servicios, con su ciudad.",
+      "keywords": [
+        "salud",
+        "uniones",
+        "hospitales",
+        "servicios",
+        "join",
+        "null"
+      ],
+      "sql": "SELECT h.nombre AS hospital, h.ciudad FROM servicios AS s RIGHT JOIN hospitales AS h ON s.id_hospital = h.id_hospital WHERE s.id_servicio IS NULL ORDER BY hospital",
+      "assert": {
+        "columns": [
+          "hospital",
+          "ciudad"
+        ],
+        "rows": [
+          [
+            "Hospital San José",
+            "Bilbao"
+          ]
+        ]
+      },
+      "folder": "B · Uniones (join)",
+      "color": "#fde8cd"
+    },
+    {
+      "name": "B48 · Dos pasadas por hospitales y servicios (coma + LEFT JOIN)",
+      "description": "La fuente de coma se cruza después del LEFT JOIN: el hospital sin servicios aparece una vez por pasada (2 filas).",
+      "keywords": [
+        "salud",
+        "uniones",
+        "hospitales",
+        "servicios",
+        "coma",
+        "join",
+        "null"
+      ],
+      "sql": "SELECT p.label AS fase, h.nombre AS hospital FROM (VALUES ('primera'), ('segunda')) AS p(label), hospitales AS h LEFT JOIN servicios AS s ON s.id_hospital = h.id_hospital WHERE s.id_servicio IS NULL ORDER BY fase, hospital",
+      "assert": {
+        "columns": [
+          "fase",
+          "hospital"
+        ],
+        "rows": [
+          [
+            "primera",
+            "Hospital San José"
+          ],
+          [
+            "segunda",
+            "Hospital San José"
+          ]
+        ]
+      },
+      "folder": "B · Uniones (join)",
+      "color": "#fde8cd"
+    },
+    {
+      "name": "B49 · Dos pasadas por hospitales y servicios (coma + RIGHT JOIN)",
+      "description": "La fuente de coma se cruza después del RIGHT JOIN: el hospital sin servicios conserva las dos pasadas (2 filas) en vez de perder la fila de coma.",
+      "keywords": [
+        "salud",
+        "uniones",
+        "hospitales",
+        "servicios",
+        "coma",
+        "join",
+        "null"
+      ],
+      "sql": "SELECT p.label AS fase, h.nombre AS hospital FROM (VALUES ('primera'), ('segunda')) AS p(label), servicios AS s RIGHT JOIN hospitales AS h ON s.id_hospital = h.id_hospital WHERE s.id_servicio IS NULL ORDER BY fase, hospital",
+      "assert": {
+        "columns": [
+          "fase",
+          "hospital"
+        ],
+        "rows": [
+          [
+            "primera",
+            "Hospital San José"
+          ],
+          [
+            "segunda",
+            "Hospital San José"
           ]
         ]
       },

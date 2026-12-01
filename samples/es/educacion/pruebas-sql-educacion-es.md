@@ -1,8 +1,8 @@
-# Pruebas SQL · Educación (8 tablas, 199 consultas, 32 scripts)
+# Pruebas SQL · Educación (8 tablas, 203 consultas, 32 scripts)
 
 Documento generado a partir de `pruebas-sql-educacion.json`.
 
-**Contenido:** 8 tablas · 199 consultas · 32 scripts.
+**Contenido:** 8 tablas · 203 consultas · 32 scripts.
 
 > Carga `pruebas-sql-educacion.json` con el botón **Datos** de markilandia para que las inserciones de este documento ejecuten cada consulta y cada script y muestren su resultado.
 
@@ -880,6 +880,54 @@ SELECT d.nombre, d.horas_semanales, ROUND(d.horas_semanales / 5, 1) AS horas_dia
 ```
 
 {{query:B22 · Jornada diaria del profesorado investigador}}
+
+#### B23 · Todos los docentes y su número de asignaturas (RIGHT JOIN)
+
+El RIGHT JOIN conserva a todos los docentes: las 16 asignaturas se emparejan con su docente y los 3 docentes sin asignatura obtienen un 0.
+
+Keywords: `educacion`, `uniones`, `docentes`, `asignaturas`, `join`, `agrupacion`, `agregado`
+
+```sql
+SELECT d.apellidos AS docente, COUNT(a.id_asignatura) AS asignaturas FROM asignaturas AS a RIGHT JOIN docentes AS d ON a.id_docente = d.id_docente GROUP BY d.apellidos ORDER BY asignaturas DESC, docente
+```
+
+{{query:B23 · Todos los docentes y su número de asignaturas (RIGHT JOIN)}}
+
+#### B24 · Docentes sin asignaturas (RIGHT JOIN + IS NULL)
+
+El RIGHT JOIN conserva a todos los docentes y el filtro IS NULL deja los 3 que no tienen asignatura, con su categoría.
+
+Keywords: `educacion`, `uniones`, `docentes`, `asignaturas`, `join`, `null`
+
+```sql
+SELECT d.apellidos AS docente, d.categoria FROM asignaturas AS a RIGHT JOIN docentes AS d ON a.id_docente = d.id_docente WHERE a.id_asignatura IS NULL ORDER BY docente
+```
+
+{{query:B24 · Docentes sin asignaturas (RIGHT JOIN + IS NULL)}}
+
+#### B25 · Dos pasadas por docentes y asignaturas (coma + LEFT JOIN)
+
+La fuente de coma se cruza después del LEFT JOIN: los 3 docentes sin asignatura aparecen una vez por pasada (6 filas).
+
+Keywords: `educacion`, `uniones`, `docentes`, `asignaturas`, `coma`, `join`, `null`
+
+```sql
+SELECT p.label AS fase, d.apellidos AS docente, a.nombre AS asignatura FROM (VALUES ('primera'), ('segunda')) AS p(label), docentes AS d LEFT JOIN asignaturas AS a ON a.id_docente = d.id_docente WHERE a.id_asignatura IS NULL ORDER BY fase, docente
+```
+
+{{query:B25 · Dos pasadas por docentes y asignaturas (coma + LEFT JOIN)}}
+
+#### B26 · Dos pasadas por docentes y asignaturas (coma + RIGHT JOIN)
+
+La fuente de coma se cruza después del RIGHT JOIN: los 3 docentes sin asignatura conservan las dos pasadas (6 filas) en vez de perder la fila de coma.
+
+Keywords: `educacion`, `uniones`, `docentes`, `asignaturas`, `coma`, `join`, `null`
+
+```sql
+SELECT p.label AS fase, d.apellidos AS docente, a.nombre AS asignatura FROM (VALUES ('primera'), ('segunda')) AS p(label), asignaturas AS a RIGHT JOIN docentes AS d ON a.id_docente = d.id_docente WHERE a.id_asignatura IS NULL ORDER BY fase, docente
+```
+
+{{query:B26 · Dos pasadas por docentes y asignaturas (coma + RIGHT JOIN)}}
 
 ### Consultas y análisis
 

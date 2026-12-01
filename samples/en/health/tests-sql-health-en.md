@@ -1,8 +1,8 @@
-# SQL tests · Health and hospitals (20 tables, 255 queries, 35 scripts)
+# SQL tests · Health and hospitals (20 tables, 259 queries, 35 scripts)
 
 Document generated from `tests-sql-health.json`.
 
-**Contents:** 20 tables · 255 queries · 35 scripts.
+**Contents:** 20 tables · 259 queries · 35 scripts.
 
 > Load `tests-sql-health.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -1299,6 +1299,54 @@ SELECT d.name AS diagnosis, d.severity, COUNT(t.id_treatment) AS treatments FROM
 ```
 
 {{query:B45 · Severe diagnoses with treatments}}
+
+#### B46 · All hospitals and their service count (RIGHT JOIN)
+
+RIGHT JOIN keeps every hospital: the 12 services are paired with their hospital and San José, which has none, gets 0 services and a null bed total.
+
+Keywords: `health`, `joins`, `hospitals`, `services`, `join`, `group-by`, `aggregate`
+
+```sql
+SELECT h.name AS hospital, COUNT(s.id_service) AS services, SUM(s.bed_capacity) AS beds FROM services AS s RIGHT JOIN hospitals AS h ON s.id_hospital = h.id_hospital GROUP BY h.name ORDER BY services DESC, hospital
+```
+
+{{query:B46 · All hospitals and their service count (RIGHT JOIN)}}
+
+#### B47 · Hospitals without services (RIGHT JOIN + IS NULL)
+
+The RIGHT JOIN keeps every hospital and the IS NULL filter leaves the one without services, with its city.
+
+Keywords: `health`, `joins`, `hospitals`, `services`, `join`, `null`
+
+```sql
+SELECT h.name AS hospital, h.city FROM services AS s RIGHT JOIN hospitals AS h ON s.id_hospital = h.id_hospital WHERE s.id_service IS NULL ORDER BY h.name
+```
+
+{{query:B47 · Hospitals without services (RIGHT JOIN + IS NULL)}}
+
+#### B48 · Two passes over hospitals and their services (comma + LEFT JOIN)
+
+The comma source is crossed after the LEFT JOIN: the hospital without services appears once per pass (2 rows).
+
+Keywords: `health`, `joins`, `hospitals`, `services`, `comma`, `join`, `null`
+
+```sql
+SELECT p.label AS phase, h.name AS hospital FROM (VALUES ('first'), ('second')) AS p(label), hospitals AS h LEFT JOIN services AS s ON s.id_hospital = h.id_hospital WHERE s.id_service IS NULL ORDER BY phase, hospital
+```
+
+{{query:B48 · Two passes over hospitals and their services (comma + LEFT JOIN)}}
+
+#### B49 · Two passes over hospitals and their services (comma + RIGHT JOIN)
+
+The comma source is crossed after the RIGHT JOIN: the hospital without services keeps both passes (2 rows) instead of losing the comma row.
+
+Keywords: `health`, `joins`, `hospitals`, `services`, `comma`, `join`, `null`
+
+```sql
+SELECT p.label AS phase, h.name AS hospital FROM (VALUES ('first'), ('second')) AS p(label), services AS s RIGHT JOIN hospitals AS h ON s.id_hospital = h.id_hospital WHERE s.id_service IS NULL ORDER BY phase, hospital
+```
+
+{{query:B49 · Two passes over hospitals and their services (comma + RIGHT JOIN)}}
 
 ### Queries and analysis
 

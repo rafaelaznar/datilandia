@@ -1,7 +1,7 @@
 {
   "format": "datilandia",
   "version": 2,
-  "name": "SQL tests · Education (8 tables, 199 queries, 32 scripts)",
+  "name": "SQL tests · Education (8 tables, 203 queries, 32 scripts)",
   "folders": [
     "A · Basics and aggregation",
     "B · Joins",
@@ -5216,6 +5216,223 @@
             "Youssef",
             12,
             2.4
+          ]
+        ]
+      },
+      "folder": "B · Joins",
+      "color": "#fde8cd"
+    },
+    {
+      "name": "B23 · All teachers and their subject count (RIGHT JOIN)",
+      "description": "RIGHT JOIN keeps every teacher: the 16 subjects are paired with their teacher and the 3 teachers without a subject get a count of 0.",
+      "keywords": [
+        "education",
+        "joins",
+        "teachers",
+        "subjects",
+        "join",
+        "group-by",
+        "aggregate"
+      ],
+      "sql": "SELECT d.last_name AS teacher, COUNT(a.id_subject) AS subjects FROM subjects AS a RIGHT JOIN teachers AS d ON a.id_teacher = d.id_teacher GROUP BY d.last_name ORDER BY subjects DESC, teacher",
+      "assert": {
+        "columns": [
+          "teacher",
+          "subjects"
+        ],
+        "rows": [
+          [
+            "Ibáñez Luna",
+            3
+          ],
+          [
+            "Ferrer Gil",
+            2
+          ],
+          [
+            "Kovalchuk Marín",
+            2
+          ],
+          [
+            "Oliver Pons",
+            2
+          ],
+          [
+            "Sáenz Molina",
+            2
+          ],
+          [
+            "Vargas Ruiz",
+            2
+          ],
+          [
+            "Arroyo Vidal",
+            1
+          ],
+          [
+            "Cano Duarte",
+            1
+          ],
+          [
+            "Salgado Ortiz",
+            1
+          ],
+          [
+            "Amrani Belkacem",
+            0
+          ],
+          [
+            "Naranjo Peña",
+            0
+          ],
+          [
+            "Requena Soto",
+            0
+          ]
+        ]
+      },
+      "folder": "B · Joins",
+      "color": "#fde8cd"
+    },
+    {
+      "name": "B24 · Teachers without subjects (RIGHT JOIN + IS NULL)",
+      "description": "The RIGHT JOIN keeps every teacher and the IS NULL filter leaves the 3 without a subject, with their category.",
+      "keywords": [
+        "education",
+        "joins",
+        "teachers",
+        "subjects",
+        "join",
+        "null"
+      ],
+      "sql": "SELECT d.last_name AS teacher, d.category FROM subjects AS a RIGHT JOIN teachers AS d ON a.id_teacher = d.id_teacher WHERE a.id_subject IS NULL ORDER BY d.last_name",
+      "assert": {
+        "columns": [
+          "teacher",
+          "category"
+        ],
+        "rows": [
+          [
+            "Amrani Belkacem",
+            "Assistant"
+          ],
+          [
+            "Naranjo Peña",
+            "Associate"
+          ],
+          [
+            "Requena Soto",
+            "Associate"
+          ]
+        ]
+      },
+      "folder": "B · Joins",
+      "color": "#fde8cd"
+    },
+    {
+      "name": "B25 · Two passes over teachers and their subjects (comma + LEFT JOIN)",
+      "description": "The comma source is crossed after the LEFT JOIN: the 3 teachers without a subject appear once per pass (6 rows).",
+      "keywords": [
+        "education",
+        "joins",
+        "teachers",
+        "subjects",
+        "comma",
+        "join",
+        "null"
+      ],
+      "sql": "SELECT p.label AS phase, d.last_name AS teacher, a.name AS subject FROM (VALUES ('first'), ('second')) AS p(label), teachers AS d LEFT JOIN subjects AS a ON a.id_teacher = d.id_teacher WHERE a.id_subject IS NULL ORDER BY phase, teacher",
+      "assert": {
+        "columns": [
+          "phase",
+          "teacher",
+          "subject"
+        ],
+        "rows": [
+          [
+            "first",
+            "Amrani Belkacem",
+            null
+          ],
+          [
+            "first",
+            "Naranjo Peña",
+            null
+          ],
+          [
+            "first",
+            "Requena Soto",
+            null
+          ],
+          [
+            "second",
+            "Amrani Belkacem",
+            null
+          ],
+          [
+            "second",
+            "Naranjo Peña",
+            null
+          ],
+          [
+            "second",
+            "Requena Soto",
+            null
+          ]
+        ]
+      },
+      "folder": "B · Joins",
+      "color": "#fde8cd"
+    },
+    {
+      "name": "B26 · Two passes over teachers and their subjects (comma + RIGHT JOIN)",
+      "description": "The comma source is crossed after the RIGHT JOIN: the 3 teachers without a subject keep both passes (6 rows) instead of losing the comma row.",
+      "keywords": [
+        "education",
+        "joins",
+        "teachers",
+        "subjects",
+        "comma",
+        "join",
+        "null"
+      ],
+      "sql": "SELECT p.label AS phase, d.last_name AS teacher, a.name AS subject FROM (VALUES ('first'), ('second')) AS p(label), subjects AS a RIGHT JOIN teachers AS d ON a.id_teacher = d.id_teacher WHERE a.id_subject IS NULL ORDER BY phase, teacher",
+      "assert": {
+        "columns": [
+          "phase",
+          "teacher",
+          "subject"
+        ],
+        "rows": [
+          [
+            "first",
+            "Amrani Belkacem",
+            null
+          ],
+          [
+            "first",
+            "Naranjo Peña",
+            null
+          ],
+          [
+            "first",
+            "Requena Soto",
+            null
+          ],
+          [
+            "second",
+            "Amrani Belkacem",
+            null
+          ],
+          [
+            "second",
+            "Naranjo Peña",
+            null
+          ],
+          [
+            "second",
+            "Requena Soto",
+            null
           ]
         ]
       },

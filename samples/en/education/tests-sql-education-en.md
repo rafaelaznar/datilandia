@@ -1,8 +1,8 @@
-# SQL tests · Education (8 tables, 199 queries, 32 scripts)
+# SQL tests · Education (8 tables, 203 queries, 32 scripts)
 
 Document generated from `tests-sql-education.json`.
 
-**Contents:** 8 tables · 199 queries · 32 scripts.
+**Contents:** 8 tables · 203 queries · 32 scripts.
 
 > Load `tests-sql-education.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -880,6 +880,54 @@ SELECT d.name, d.weekly_hours, ROUND(d.weekly_hours / 5, 1) AS hours_per_day FRO
 ```
 
 {{query:B22 · Daily schedule of the research staff}}
+
+#### B23 · All teachers and their subject count (RIGHT JOIN)
+
+RIGHT JOIN keeps every teacher: the 16 subjects are paired with their teacher and the 3 teachers without a subject get a count of 0.
+
+Keywords: `education`, `joins`, `teachers`, `subjects`, `join`, `group-by`, `aggregate`
+
+```sql
+SELECT d.last_name AS teacher, COUNT(a.id_subject) AS subjects FROM subjects AS a RIGHT JOIN teachers AS d ON a.id_teacher = d.id_teacher GROUP BY d.last_name ORDER BY subjects DESC, teacher
+```
+
+{{query:B23 · All teachers and their subject count (RIGHT JOIN)}}
+
+#### B24 · Teachers without subjects (RIGHT JOIN + IS NULL)
+
+The RIGHT JOIN keeps every teacher and the IS NULL filter leaves the 3 without a subject, with their category.
+
+Keywords: `education`, `joins`, `teachers`, `subjects`, `join`, `null`
+
+```sql
+SELECT d.last_name AS teacher, d.category FROM subjects AS a RIGHT JOIN teachers AS d ON a.id_teacher = d.id_teacher WHERE a.id_subject IS NULL ORDER BY d.last_name
+```
+
+{{query:B24 · Teachers without subjects (RIGHT JOIN + IS NULL)}}
+
+#### B25 · Two passes over teachers and their subjects (comma + LEFT JOIN)
+
+The comma source is crossed after the LEFT JOIN: the 3 teachers without a subject appear once per pass (6 rows).
+
+Keywords: `education`, `joins`, `teachers`, `subjects`, `comma`, `join`, `null`
+
+```sql
+SELECT p.label AS phase, d.last_name AS teacher, a.name AS subject FROM (VALUES ('first'), ('second')) AS p(label), teachers AS d LEFT JOIN subjects AS a ON a.id_teacher = d.id_teacher WHERE a.id_subject IS NULL ORDER BY phase, teacher
+```
+
+{{query:B25 · Two passes over teachers and their subjects (comma + LEFT JOIN)}}
+
+#### B26 · Two passes over teachers and their subjects (comma + RIGHT JOIN)
+
+The comma source is crossed after the RIGHT JOIN: the 3 teachers without a subject keep both passes (6 rows) instead of losing the comma row.
+
+Keywords: `education`, `joins`, `teachers`, `subjects`, `comma`, `join`, `null`
+
+```sql
+SELECT p.label AS phase, d.last_name AS teacher, a.name AS subject FROM (VALUES ('first'), ('second')) AS p(label), subjects AS a RIGHT JOIN teachers AS d ON a.id_teacher = d.id_teacher WHERE a.id_subject IS NULL ORDER BY phase, teacher
+```
+
+{{query:B26 · Two passes over teachers and their subjects (comma + RIGHT JOIN)}}
 
 ### Queries and analysis
 

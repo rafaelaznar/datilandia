@@ -1,7 +1,7 @@
 {
   "format": "datilandia",
   "version": 2,
-  "name": "SQL tests · Health and hospitals (20 tables, 255 queries, 35 scripts)",
+  "name": "SQL tests · Health and hospitals (20 tables, 259 queries, 35 scripts)",
   "folders": [
     "A · Basics and aggregation",
     "B · Joins",
@@ -18125,6 +18125,157 @@
             "Heart failure",
             "severe",
             2
+          ]
+        ]
+      },
+      "folder": "B · Joins",
+      "color": "#fde8cd"
+    },
+    {
+      "name": "B46 · All hospitals and their service count (RIGHT JOIN)",
+      "description": "RIGHT JOIN keeps every hospital: the 12 services are paired with their hospital and San José, which has none, gets 0 services and a null bed total.",
+      "keywords": [
+        "health",
+        "joins",
+        "hospitals",
+        "services",
+        "join",
+        "group-by",
+        "aggregate"
+      ],
+      "sql": "SELECT h.name AS hospital, COUNT(s.id_service) AS services, SUM(s.bed_capacity) AS beds FROM services AS s RIGHT JOIN hospitals AS h ON s.id_hospital = h.id_hospital GROUP BY h.name ORDER BY services DESC, hospital",
+      "assert": {
+        "columns": [
+          "hospital",
+          "services",
+          "beds"
+        ],
+        "rows": [
+          [
+            "La Paz University Hospital",
+            3,
+            81
+          ],
+          [
+            "Barcelona Clínic Hospital",
+            2,
+            65
+          ],
+          [
+            "Santa Elena Clinic",
+            2,
+            30
+          ],
+          [
+            "Valencia General Hospital",
+            2,
+            54
+          ],
+          [
+            "Virgen del Rocío Hospital",
+            2,
+            60
+          ],
+          [
+            "Quito Metropolitan Hospital",
+            1,
+            20
+          ],
+          [
+            "San José Hospital",
+            0,
+            null
+          ]
+        ]
+      },
+      "folder": "B · Joins",
+      "color": "#fde8cd"
+    },
+    {
+      "name": "B47 · Hospitals without services (RIGHT JOIN + IS NULL)",
+      "description": "The RIGHT JOIN keeps every hospital and the IS NULL filter leaves the one without services, with its city.",
+      "keywords": [
+        "health",
+        "joins",
+        "hospitals",
+        "services",
+        "join",
+        "null"
+      ],
+      "sql": "SELECT h.name AS hospital, h.city FROM services AS s RIGHT JOIN hospitals AS h ON s.id_hospital = h.id_hospital WHERE s.id_service IS NULL ORDER BY h.name",
+      "assert": {
+        "columns": [
+          "hospital",
+          "city"
+        ],
+        "rows": [
+          [
+            "San José Hospital",
+            "Bilbao"
+          ]
+        ]
+      },
+      "folder": "B · Joins",
+      "color": "#fde8cd"
+    },
+    {
+      "name": "B48 · Two passes over hospitals and their services (comma + LEFT JOIN)",
+      "description": "The comma source is crossed after the LEFT JOIN: the hospital without services appears once per pass (2 rows).",
+      "keywords": [
+        "health",
+        "joins",
+        "hospitals",
+        "services",
+        "comma",
+        "join",
+        "null"
+      ],
+      "sql": "SELECT p.label AS phase, h.name AS hospital FROM (VALUES ('first'), ('second')) AS p(label), hospitals AS h LEFT JOIN services AS s ON s.id_hospital = h.id_hospital WHERE s.id_service IS NULL ORDER BY phase, hospital",
+      "assert": {
+        "columns": [
+          "phase",
+          "hospital"
+        ],
+        "rows": [
+          [
+            "first",
+            "San José Hospital"
+          ],
+          [
+            "second",
+            "San José Hospital"
+          ]
+        ]
+      },
+      "folder": "B · Joins",
+      "color": "#fde8cd"
+    },
+    {
+      "name": "B49 · Two passes over hospitals and their services (comma + RIGHT JOIN)",
+      "description": "The comma source is crossed after the RIGHT JOIN: the hospital without services keeps both passes (2 rows) instead of losing the comma row.",
+      "keywords": [
+        "health",
+        "joins",
+        "hospitals",
+        "services",
+        "comma",
+        "join",
+        "null"
+      ],
+      "sql": "SELECT p.label AS phase, h.name AS hospital FROM (VALUES ('first'), ('second')) AS p(label), services AS s RIGHT JOIN hospitals AS h ON s.id_hospital = h.id_hospital WHERE s.id_service IS NULL ORDER BY phase, hospital",
+      "assert": {
+        "columns": [
+          "phase",
+          "hospital"
+        ],
+        "rows": [
+          [
+            "first",
+            "San José Hospital"
+          ],
+          [
+            "second",
+            "San José Hospital"
           ]
         ]
       },

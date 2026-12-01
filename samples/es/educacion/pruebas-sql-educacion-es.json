@@ -1,7 +1,7 @@
 {
   "format": "datilandia",
   "version": 2,
-  "name": "Pruebas SQL · Educación (8 tablas, 199 consultas, 32 scripts)",
+  "name": "Pruebas SQL · Educación (8 tablas, 203 consultas, 32 scripts)",
   "folders": [
     "A · Básicas y agregados",
     "B · Uniones (join)",
@@ -5216,6 +5216,223 @@
             "Youssef",
             12,
             2.4
+          ]
+        ]
+      },
+      "folder": "B · Uniones (join)",
+      "color": "#fde8cd"
+    },
+    {
+      "name": "B23 · Todos los docentes y su número de asignaturas (RIGHT JOIN)",
+      "description": "El RIGHT JOIN conserva a todos los docentes: las 16 asignaturas se emparejan con su docente y los 3 docentes sin asignatura obtienen un 0.",
+      "keywords": [
+        "educacion",
+        "uniones",
+        "docentes",
+        "asignaturas",
+        "join",
+        "agrupacion",
+        "agregado"
+      ],
+      "sql": "SELECT d.apellidos AS docente, COUNT(a.id_asignatura) AS asignaturas FROM asignaturas AS a RIGHT JOIN docentes AS d ON a.id_docente = d.id_docente GROUP BY d.apellidos ORDER BY asignaturas DESC, docente",
+      "assert": {
+        "columns": [
+          "docente",
+          "asignaturas"
+        ],
+        "rows": [
+          [
+            "Ibáñez Luna",
+            3
+          ],
+          [
+            "Ferrer Gil",
+            2
+          ],
+          [
+            "Kovalchuk Marín",
+            2
+          ],
+          [
+            "Oliver Pons",
+            2
+          ],
+          [
+            "Sáenz Molina",
+            2
+          ],
+          [
+            "Vargas Ruiz",
+            2
+          ],
+          [
+            "Arroyo Vidal",
+            1
+          ],
+          [
+            "Cano Duarte",
+            1
+          ],
+          [
+            "Salgado Ortiz",
+            1
+          ],
+          [
+            "Amrani Belkacem",
+            0
+          ],
+          [
+            "Naranjo Peña",
+            0
+          ],
+          [
+            "Requena Soto",
+            0
+          ]
+        ]
+      },
+      "folder": "B · Uniones (join)",
+      "color": "#fde8cd"
+    },
+    {
+      "name": "B24 · Docentes sin asignaturas (RIGHT JOIN + IS NULL)",
+      "description": "El RIGHT JOIN conserva a todos los docentes y el filtro IS NULL deja los 3 que no tienen asignatura, con su categoría.",
+      "keywords": [
+        "educacion",
+        "uniones",
+        "docentes",
+        "asignaturas",
+        "join",
+        "null"
+      ],
+      "sql": "SELECT d.apellidos AS docente, d.categoria FROM asignaturas AS a RIGHT JOIN docentes AS d ON a.id_docente = d.id_docente WHERE a.id_asignatura IS NULL ORDER BY docente",
+      "assert": {
+        "columns": [
+          "docente",
+          "categoria"
+        ],
+        "rows": [
+          [
+            "Amrani Belkacem",
+            "Ayudante"
+          ],
+          [
+            "Naranjo Peña",
+            "Asociado"
+          ],
+          [
+            "Requena Soto",
+            "Asociado"
+          ]
+        ]
+      },
+      "folder": "B · Uniones (join)",
+      "color": "#fde8cd"
+    },
+    {
+      "name": "B25 · Dos pasadas por docentes y asignaturas (coma + LEFT JOIN)",
+      "description": "La fuente de coma se cruza después del LEFT JOIN: los 3 docentes sin asignatura aparecen una vez por pasada (6 filas).",
+      "keywords": [
+        "educacion",
+        "uniones",
+        "docentes",
+        "asignaturas",
+        "coma",
+        "join",
+        "null"
+      ],
+      "sql": "SELECT p.label AS fase, d.apellidos AS docente, a.nombre AS asignatura FROM (VALUES ('primera'), ('segunda')) AS p(label), docentes AS d LEFT JOIN asignaturas AS a ON a.id_docente = d.id_docente WHERE a.id_asignatura IS NULL ORDER BY fase, docente",
+      "assert": {
+        "columns": [
+          "fase",
+          "docente",
+          "asignatura"
+        ],
+        "rows": [
+          [
+            "primera",
+            "Amrani Belkacem",
+            null
+          ],
+          [
+            "primera",
+            "Naranjo Peña",
+            null
+          ],
+          [
+            "primera",
+            "Requena Soto",
+            null
+          ],
+          [
+            "segunda",
+            "Amrani Belkacem",
+            null
+          ],
+          [
+            "segunda",
+            "Naranjo Peña",
+            null
+          ],
+          [
+            "segunda",
+            "Requena Soto",
+            null
+          ]
+        ]
+      },
+      "folder": "B · Uniones (join)",
+      "color": "#fde8cd"
+    },
+    {
+      "name": "B26 · Dos pasadas por docentes y asignaturas (coma + RIGHT JOIN)",
+      "description": "La fuente de coma se cruza después del RIGHT JOIN: los 3 docentes sin asignatura conservan las dos pasadas (6 filas) en vez de perder la fila de coma.",
+      "keywords": [
+        "educacion",
+        "uniones",
+        "docentes",
+        "asignaturas",
+        "coma",
+        "join",
+        "null"
+      ],
+      "sql": "SELECT p.label AS fase, d.apellidos AS docente, a.nombre AS asignatura FROM (VALUES ('primera'), ('segunda')) AS p(label), asignaturas AS a RIGHT JOIN docentes AS d ON a.id_docente = d.id_docente WHERE a.id_asignatura IS NULL ORDER BY fase, docente",
+      "assert": {
+        "columns": [
+          "fase",
+          "docente",
+          "asignatura"
+        ],
+        "rows": [
+          [
+            "primera",
+            "Amrani Belkacem",
+            null
+          ],
+          [
+            "primera",
+            "Naranjo Peña",
+            null
+          ],
+          [
+            "primera",
+            "Requena Soto",
+            null
+          ],
+          [
+            "segunda",
+            "Amrani Belkacem",
+            null
+          ],
+          [
+            "segunda",
+            "Naranjo Peña",
+            null
+          ],
+          [
+            "segunda",
+            "Requena Soto",
+            null
           ]
         ]
       },
