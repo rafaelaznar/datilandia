@@ -10,7 +10,7 @@ https://rafaelaznar.github.io/datilandia/
 
 ## Philosophy
 
-* Concerning the architecture, the project is designed modularly, sharing the same code between daatilandia, markilandia and planilandia. The project is designed to be **easily maintainable** and **easily extendable**. But there are bash scripts that bundle the three projects into a three single distributable files, so that they can be used in any browser without Internet, from a directory, or even from a virtual environment where linked files cannot be loaded through URLs. So, this aproach keeps the files as monolithic blocks, without splitting them, in such way that they can be executed from the browser without Internet, from a directory, or even from a virtual environment where linked files cannot be loaded through URLs.
+* Concerning the architecture, the project is designed modularly, sharing the same code between datilandia, markilandia and planilandia. The project is designed to be **easily maintainable** and **easily extendable**. The sources live in `src/` as independent modules, and bash scripts bundle the three projects into three single distributable files. The **released files** therefore remain monolithic blocks, so they can be used in any browser without Internet, from a directory, or even from a virtual environment where linked files cannot be loaded through URLs.
 * Never access the Internet under any circumstances.
 * Do not use local storage: operate everything in the browser's memory.
 * Simplify processes and the interface.
@@ -18,6 +18,42 @@ https://rafaelaznar.github.io/datilandia/
 * Simplify type management to three types: string, number and boolean. Dates and other complex types are for the user to handle.
 * For any change, always include tests, both internal and external, in the test files.
 * Continue with the MIT license forever.
+
+## Building
+
+The sources live in `src/`:
+
+* `src/datilandia/engine/` is the canonical engine shared by the three applications.
+* `src/datilandia/ui/` is datilandia's interface.
+* `src/planilandia/ui/` is planilandia's viewer-specific interface; the rest of its UI is shared with datilandia.
+* `src/markilandia/` is markilandia's Markdown application.
+
+Each build script generates a self-contained monolith in `build/`, a modular entry next to it, a modular entry under `src/`, and a small redirect at the repository root:
+
+```bash
+./build-datilandia.sh
+./build-planilandia.sh
+./build-markilandia.sh
+```
+
+Outputs:
+
+* `build/datilandia.html` — monolith, no external references.
+* `build/planilandia.html` — monolith, no external references.
+* `build/markilandia.html` — monolith, no external references.
+* `build/<app>.modular.html` — modular entry that loads `../src/` from `build/`.
+* `src/datilandia.modular.html` — real modular entry for datilandia (loads `datilandia/...`).
+* `src/planilandia.modular.html` — real modular entry for planilandia.
+* `src/markilandia.modular.html` — real modular entry for markilandia.
+* `index.html` — small redirect to `src/datilandia.modular.html`.
+* `planilandia.html` — small redirect to `src/planilandia.modular.html`.
+* `markilandia.html` — small redirect to `src/markilandia.modular.html`.
+
+### Publishing on an HTTP server
+
+Publish the repository root, including `src/`. The server serves `index.html` by default; that file redirects to `src/datilandia.modular.html`, which loads datilandia's modules. `planilandia.html` and `markilandia.html` redirect to their respective modular entries. No build step is needed for this modular mode, but the three build scripts keep the redirects, the modular entries and the monoliths in sync.
+
+For a single-file distribution, use `build/datilandia.html`, `build/planilandia.html` or `build/markilandia.html`. They contain everything inline, have no external references and work from `file://`. Planilandia and markilandia always use datilandia's engine, never a copy.
 
 ## License
 

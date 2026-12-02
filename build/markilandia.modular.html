@@ -1,0 +1,1890 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="markilandia, informes en Markdown con datos de datilandia.">
+  <title>markilandia · informes con datos de datilandia</title>
+  <style>
+    /* =====================================================================
+       markilandia · stylesheet
+       Reports in Markdown with data from datilandia.
+       Theme: white, dense, native controls, following datilandia.
+       ===================================================================== */
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      font: 11px/1.35 system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      margin: 0;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--fg);
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .mono {
+      font-family: ui-monospace, Consolas, "Courier New", monospace;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    /* --- 0. Colour themes ------------------------------------------------ */
+    /*  Every colour of the interface is a token, so a theme only changes the
+       tokens. The document preview is left out on purpose: it is the paper
+       that will be exported, not part of the interface.  */
+    :root {
+      color-scheme: light;
+      --bg: #fff;
+      --fg: #000;
+      --text-strong: #111;
+      --text-2: #333;
+      --text-aux: #444;
+      --text-muted: #555;
+      --text-soft: #666;
+      --text-faint: #777;
+      --text-dim: #888;
+      --text-disabled: #999;
+      --on-dark: #fff;
+      --border-strong: #999;
+      --border: #bbb;
+      --border-soft: #ccc;
+      --border-faint: #ddd;
+      --hairline: #e2e2e2;
+      --hairline-2: #e4e4e4;
+      --hairline-3: #eee;
+      --surface: #fafafa;
+      --surface-2: #f0f0f0;
+      --surface-3: #f6f6f6;
+      --surface-4: #f3f3f3;
+      --surface-5: #fcfcfc;
+      --surface-6: #eee;
+      --accent: #1a4f8a;
+      --accent-solid: #1a4f8a;
+      --accent-bg: #dce9f9;
+      --accent-bg-2: #eef4fb;
+      --ok: #2f6b2f;
+      --ok-solid: #2f6b2f;
+      --warn: #7a5a00;
+      --warn-2: #7a3e00;
+      --warn-solid: #7a3e00;
+      --warn-bg: #fff3cd;
+      --warn-bg-2: #fffbea;
+      --warn-border: #e6d3a3;
+      --err: #a00;
+      --err-2: #b00;
+      --err-bg: #fff6f6;
+      --err-border: #e0c0c0;
+      --highlight: #ffe08a;
+      --selected-bg: #333;
+      --selected-fg: #f2f2f2;
+      --shadow: rgb(0 0 0 / 0.12);
+      --shadow-strong: rgb(0 0 0 / 0.2);
+      --backdrop: rgba(0, 0, 0, 0.22);
+    }
+
+    [data-theme="oscuro"] {
+      color-scheme: dark;
+      --bg: #1c1d1f;
+      --fg: #e8e9eb;
+      --text-strong: #e8e9eb;
+      --text-2: #d2d5d9;
+      --text-aux: #c2c6cb;
+      --text-muted: #b0b5bc;
+      --text-soft: #a2a8b0;
+      --text-faint: #9299a2;
+      --text-dim: #848b94;
+      --text-disabled: #6b7078;
+      --border-strong: #5a6068;
+      --border: #444a52;
+      --border-soft: #3a4047;
+      --border-faint: #33383e;
+      --hairline: #343940;
+      --hairline-2: #3a3f45;
+      --hairline-3: #303439;
+      --surface: #232528;
+      --surface-2: #26292d;
+      --surface-3: #292c30;
+      --surface-4: #2b2e33;
+      --surface-5: #212326;
+      --surface-6: #2e3136;
+      --accent: #8db9f0;
+      --accent-solid: #2f5f96;
+      --accent-bg: #24384f;
+      --accent-bg-2: #202c3a;
+      --ok: #7fda9f;
+      --ok-solid: #356b45;
+      --warn: #e9c27a;
+      --warn-2: #d9b062;
+      --warn-solid: #7a4e18;
+      --warn-bg: #3a3320;
+      --warn-bg-2: #3d3520;
+      --warn-border: #5c4a28;
+      --err: #ff8f8f;
+      --err-2: #f27575;
+      --err-bg: #3a2326;
+      --err-border: #6b3a3e;
+      --highlight: #6b5a1e;
+      --selected-bg: #3a3f47;
+      --selected-fg: #f2f2f2;
+      --shadow: rgba(0, 0, 0, 0.5);
+      --shadow-strong: rgba(0, 0, 0, 0.6);
+      --backdrop: rgba(0, 0, 0, 0.6);
+    }
+
+    /*  The preview is a sheet of paper on the desk of the editor.  */
+    [data-theme="oscuro"] .pane-preview {
+      background: #111;
+    }
+
+    [data-theme="sepia"] {
+      --bg: #f7f1e5;
+      --fg: #2a2319;
+      --text-strong: #2a2319;
+      --text-2: #3e3528;
+      --text-aux: #4b4032;
+      --text-muted: #5d5142;
+      --text-soft: #6c5f4d;
+      --text-faint: #7d705c;
+      --text-dim: #8b7d68;
+      --text-disabled: #9c8d76;
+      --border-strong: #a99a82;
+      --border: #c4b59b;
+      --border-soft: #d3c4aa;
+      --border-faint: #ded1bb;
+      --hairline: #d8cbb5;
+      --hairline-2: #d3c5ae;
+      --hairline-3: #e0d3bf;
+      --surface: #f2ebdd;
+      --surface-2: #eee5d4;
+      --surface-3: #e9dfcc;
+      --surface-4: #e4d8c3;
+      --surface-5: #f4eee2;
+      --surface-6: #e7dcc9;
+      --accent: #7a4e1e;
+      --accent-solid: #7a4e1e;
+      --accent-bg: #ead9bd;
+      --accent-bg-2: #f0e6d3;
+      --ok: #3f5a2a;
+      --ok-solid: #3f5a2a;
+      --warn: #7a5a00;
+      --warn-2: #7a3e00;
+      --warn-solid: #7a3e00;
+      --selected-bg: #4a3f30;
+      --selected-fg: #f7f1e5;
+      --shadow: rgba(60, 40, 10, 0.18);
+      --backdrop: rgba(60, 40, 10, 0.3);
+    }
+
+    [data-theme="oceano"] {
+      --bg: #f7fbff;
+      --fg: #0b1a2b;
+      --text-strong: #0b1a2b;
+      --text-2: #1d3348;
+      --text-aux: #2b4358;
+      --text-muted: #405a73;
+      --text-soft: #4c6780;
+      --text-faint: #5d7893;
+      --text-dim: #6c86a0;
+      --text-disabled: #8aa7c2;
+      --border-strong: #86a4c0;
+      --border: #a9c2da;
+      --border-soft: #bfd3e6;
+      --border-faint: #cfe0ef;
+      --hairline: #cfe0f0;
+      --hairline-2: #c7d9ea;
+      --hairline-3: #dbe8f4;
+      --surface: #eef5fc;
+      --surface-2: #e6eff9;
+      --surface-3: #dfeaf6;
+      --surface-4: #d7e3f1;
+      --surface-5: #f2f8fd;
+      --surface-6: #e2edf8;
+      --accent: #14527f;
+      --accent-solid: #14527f;
+      --accent-bg: #d3e6f8;
+      --accent-bg-2: #e7f1fb;
+      --ok: #2d5f3a;
+      --ok-solid: #2d5f3a;
+      --selected-bg: #23405c;
+      --selected-fg: #eef7ff;
+      --shadow: rgba(10, 35, 60, 0.18);
+      --backdrop: rgba(10, 35, 60, 0.3);
+    }
+
+    [data-theme="bosque"] {
+      --bg: #f6faf3;
+      --fg: #14200f;
+      --text-strong: #14200f;
+      --text-2: #263a1e;
+      --text-aux: #34492a;
+      --text-muted: #455f38;
+      --text-soft: #4f6b41;
+      --text-faint: #5f7c50;
+      --text-dim: #6d8a5d;
+      --text-disabled: #94b083;
+      --border-strong: #8ba579;
+      --border: #adc49b;
+      --border-soft: #c3d6b4;
+      --border-faint: #d2e1c6;
+      --hairline: #cde0c4;
+      --hairline-2: #c6dbbb;
+      --hairline-3: #dbe9d3;
+      --surface: #edf4e8;
+      --surface-2: #e5efdf;
+      --surface-3: #dde9d6;
+      --surface-4: #d4e2cc;
+      --surface-5: #f1f7ee;
+      --surface-6: #e0ecda;
+      --accent: #2f6b2f;
+      --accent-solid: #2f6b2f;
+      --accent-bg: #dcecd2;
+      --accent-bg-2: #e9f3e3;
+      --ok: #2f6b2f;
+      --ok-solid: #2f6b2f;
+      --selected-bg: #2c3f26;
+      --selected-fg: #f2f8ee;
+      --shadow: rgba(20, 40, 12, 0.18);
+      --backdrop: rgba(20, 40, 12, 0.3);
+    }
+
+    /* --- 0b. Datilandia's own question window ---------------------------- */
+    #dlg-ask {
+      width: min(460px, 92vw);
+      padding: 12px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--fg);
+      box-shadow: 0 10px 30px var(--shadow-strong);
+    }
+
+    #dlg-ask::backdrop {
+      background: var(--backdrop);
+    }
+
+    #dlg-ask .ask-head {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    #dlg-ask .ask-message {
+      margin: 0 0 12px;
+      max-height: 50vh;
+      overflow: auto;
+      white-space: pre-line;
+    }
+
+    #dlg-ask .ask-actions {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    /* --- 1. Shell ------------------------------------------------------ */
+
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .app-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      align-items: center;
+      padding: 3px 6px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      margin-right: 4px;
+      font-weight: bold;
+    }
+
+    .brand-mark {
+      color: var(--accent);
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .brand-name {
+      letter-spacing: 0.01em;
+    }
+
+    .app-bar-spacer {
+      flex: 1 1 auto;
+    }
+
+    .bar-sep {
+      width: 1px;
+      height: 16px;
+      margin: 0 2px;
+      background: var(--border-faint);
+    }
+
+    /* --- 2. Controls --------------------------------------------------- */
+
+    .tool-btn,
+    .seg-btn,
+    .icon-btn,
+    .ghost-btn,
+    .primary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      border-radius: 3px;
+    }
+
+    .tool-btn {
+      padding: 1px 4px;
+      border: 1px solid transparent;
+      background: none;
+      color: var(--text-2);
+      font-size: 10px;
+    }
+
+    .tool-btn:hover {
+      border-color: var(--border-soft);
+      background: var(--surface-2);
+      color: var(--fg);
+    }
+
+    .tool-btn[aria-expanded="true"] {
+      border-color: var(--accent);
+      background: var(--accent-bg);
+      color: var(--accent);
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .tool-btn svg,
+    .icon-btn svg {
+      width: 13px;
+      height: 13px;
+      flex: 0 0 auto;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+
+    .segmented {
+      display: inline-flex;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+
+    .seg-btn {
+      padding: 1px 6px;
+      border: 0;
+      border-right: 1px solid var(--border-faint);
+      border-radius: 0;
+      background: var(--bg);
+      color: var(--text-2);
+      font-size: 10px;
+    }
+
+    .seg-btn:last-child {
+      border-right: 0;
+    }
+
+    .seg-btn:hover {
+      background: var(--surface-2);
+    }
+
+    .seg-btn.is-active {
+      background: var(--selected-bg);
+      color: var(--selected-fg);
+    }
+
+    .lang-select select {
+      max-width: 7em;
+      padding: 0 2px;
+      border: 1px solid var(--border-soft);
+      border-radius: 3px;
+      background: var(--bg);
+      font-size: 10px;
+    }
+
+    .icon-btn {
+      padding: 2px 4px;
+      border: 1px solid transparent;
+      background: none;
+      color: var(--text-muted);
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-soft);
+      background: var(--surface-2);
+      color: var(--fg);
+    }
+
+    .ghost-btn {
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-2);
+      font-size: 10px;
+    }
+
+    .ghost-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-bg-2);
+    }
+
+    .primary-btn {
+      padding: 5px 10px;
+      border: 1px solid var(--accent);
+      background: var(--accent-solid);
+      color: var(--on-dark);
+      font-size: 10px;
+      font-weight: bold;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    /* --- 3. Workspace -------------------------------------------------- */
+
+    .workspace {
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .pane {
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .pane-editor {
+      display: flex;
+      flex: 1 1 50%;
+      border-right: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .pane-preview {
+      flex: 1 1 50%;
+      overflow: auto;
+      background: var(--bg);
+    }
+
+    #editor {
+      width: 100%;
+      height: 100%;
+      padding: 12px clamp(10px, 3vw, 26px);
+      border: 0;
+      outline: none;
+      resize: none;
+      background: var(--bg);
+      color: var(--text-strong);
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: var(--editor-font-size, 12px);
+      font-variant-ligatures: none;
+      line-height: 1.6;
+      tab-size: 2;
+    }
+
+    /* View modes */
+    .app[data-mode="editor"] .pane-preview,
+    .app[data-mode="preview"] .pane-editor {
+      display: none;
+    }
+
+    .app[data-mode="editor"] .pane-editor,
+    .app[data-mode="preview"] .pane-preview {
+      flex: 1 1 100%;
+      border-right: 0;
+    }
+
+    /* --- 4. Status bar ------------------------------------------------- */
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 2px 6px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    .status-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .status-bar strong {
+      color: var(--text-2);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-file {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 0 4px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .status-file::placeholder {
+      color: var(--text-dim);
+    }
+
+    .status-data {
+      flex: 0 1 auto;
+      max-width: 40ch;
+      overflow: hidden;
+      color: var(--accent);
+      text-overflow: ellipsis;
+    }
+
+    .status-data.is-empty {
+      color: var(--text-dim);
+    }
+
+    /* --- 5. Panels ----------------------------------------------------- */
+
+    .scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: var(--backdrop);
+      opacity: 0;
+      transition: opacity 160ms ease;
+    }
+
+    .scrim.is-visible {
+      opacity: 1;
+    }
+
+    .panel {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      width: min(340px, 92vw);
+      background: var(--bg);
+      border-left: 1px solid var(--border-strong);
+      box-shadow: -3px 0 16px var(--shadow);
+      transform: translateX(101%);
+      transition: transform 160ms ease;
+    }
+
+    .panel.is-open {
+      transform: translateX(0);
+    }
+
+    .panel-left {
+      right: auto;
+      left: 0;
+      width: min(360px, 92vw);
+      border-right: 1px solid var(--border-strong);
+      border-left: 0;
+      box-shadow: 3px 0 16px var(--shadow);
+      transform: translateX(-101%);
+    }
+
+    .panel-left.is-open {
+      transform: translateX(0);
+    }
+
+    .panel-head {
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 8px;
+      border-bottom: 1px solid var(--border-faint);
+      background: var(--surface-3);
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      color: var(--text-2);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .panel-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+      padding: 6px 8px 12px;
+    }
+
+    .panel-foot {
+      flex: none;
+      padding: 6px 8px;
+      border-top: 1px solid var(--border-faint);
+    }
+
+    .panel-foot-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .panel-foot-row .ghost-btn {
+      flex: 1 1 0;
+    }
+
+    .field-group {
+      padding: 8px 0;
+      border-bottom: 1px solid var(--hairline-3);
+    }
+
+    .field-group:last-child {
+      border-bottom: 0;
+    }
+
+    .field-note {
+      margin: 2px 0 0;
+      color: var(--text-dim);
+      font-size: 9px;
+      line-height: 1.4;
+    }
+
+    .field-group h3 {
+      margin: 0 0 5px;
+      color: var(--text-soft);
+      font-size: 9px;
+      font-weight: bold;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-bottom: 7px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-inline {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .field label {
+      color: var(--text-muted);
+      font-size: 10px;
+    }
+
+    .field output {
+      color: var(--text-dim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .field select,
+    .field input[type="color"] {
+      padding: 2px 4px;
+      border: 1px solid var(--border-soft);
+      border-radius: 3px;
+      background: var(--bg);
+      font-size: 10px;
+    }
+
+    .field select {
+      width: 100%;
+    }
+
+    .field input[type="color"] {
+      width: 2.6rem;
+      height: 1.6rem;
+      padding: 1px;
+    }
+
+    .field input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .switch {
+      width: 2.2rem;
+      height: 1.2rem;
+      margin: 0;
+      appearance: none;
+      background: var(--border-soft);
+      border-radius: 999px;
+      transition: background-color 120ms ease;
+    }
+
+    .switch::after {
+      content: "";
+      display: block;
+      width: 0.9rem;
+      height: 0.9rem;
+      margin: 0.15rem;
+      background: var(--bg);
+      border-radius: 50%;
+      transition: transform 120ms ease;
+    }
+
+    .switch:checked {
+      background: var(--accent-solid);
+    }
+
+    .switch:checked::after {
+      transform: translateX(1rem);
+    }
+
+    /* --- 6. Outline ---------------------------------------------------- */
+
+    .outline-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      margin-top: 4px;
+    }
+
+    .outline-item {
+      display: block;
+      width: 100%;
+      padding: 2px 5px;
+      overflow: hidden;
+      border: 0;
+      border-radius: 3px;
+      background: transparent;
+      color: var(--text-aux);
+      font-size: 10px;
+      text-align: left;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .outline-item:hover {
+      background: var(--accent-bg-2);
+      color: var(--fg);
+    }
+
+    .outline-item[data-level="1"] {
+      color: var(--fg);
+      font-weight: bold;
+    }
+
+    .outline-item[data-level="2"] { padding-left: 12px; }
+    .outline-item[data-level="3"] { padding-left: 20px; }
+    .outline-item[data-level="4"] { padding-left: 28px; }
+    .outline-item[data-level="5"] { padding-left: 36px; }
+    .outline-item[data-level="6"] { padding-left: 44px; }
+
+    .outline-empty {
+      color: var(--text-dim);
+      font-size: 10px;
+      font-style: italic;
+    }
+
+    /* --- 7. Data panel ------------------------------------------------- */
+
+    .data-meta {
+      margin: 0 0 6px;
+      padding: 5px 7px;
+      border: 1px solid var(--hairline);
+      border-radius: 4px;
+      background: var(--surface);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .data-meta strong {
+      display: block;
+      overflow: hidden;
+      color: var(--fg);
+      font-size: 11px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .data-meta .data-counts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 3px;
+      color: var(--text-2);
+    }
+
+    .data-meta .data-counts b {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .data-search {
+      width: 100%;
+      margin: 0 0 6px;
+      padding: 2px 5px;
+      border: 1px solid var(--border-soft);
+      border-radius: 3px;
+      background: var(--bg);
+      font-size: 10px;
+    }
+
+    .data-group {
+      margin: 0 0 8px;
+    }
+
+    .data-group > h3 {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin: 0 0 2px;
+      padding: 2px 4px;
+      background: var(--surface-2);
+      color: var(--text-2);
+      font-size: 9px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .data-group > h3 span {
+      color: var(--text-soft);
+      font-weight: normal;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .data-folder {
+      margin: 2px 0 4px;
+      border: 1px solid var(--hairline);
+      border-radius: 3px;
+      background: var(--bg);
+    }
+
+    .data-folder > summary {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      padding: 2px 4px;
+      background: var(--surface);
+      color: var(--text-2);
+      font-size: 9px;
+      cursor: pointer;
+      list-style-position: inside;
+    }
+
+    .data-folder[open] > summary {
+      border-bottom: 1px solid var(--hairline-3);
+      background: var(--surface-4);
+      font-weight: bold;
+    }
+
+    .data-folder > summary .folder-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .data-folder > summary .folder-count {
+      margin-left: auto;
+      color: var(--text-soft);
+      font-weight: normal;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .data-folder > .data-list {
+      margin: 2px 0 2px 8px;
+    }
+    .data-subfolders {
+      margin: 0 0 4px 14px;
+      padding-left: 4px;
+      border-left: 2px solid var(--hairline-2);
+    }
+
+    .data-folder.data-depth-1 {
+      background: var(--surface-5);
+    }
+
+    .data-folder.data-depth-1 > summary {
+      padding-left: 8px;
+      font-weight: normal;
+    }
+
+    .data-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .data-list button {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      width: 100%;
+      padding: 2px 4px;
+      border: 0;
+      border-radius: 3px;
+      background: none;
+      text-align: left;
+      font-size: 10px;
+    }
+
+    .data-list button:hover,
+    .data-list button:focus-visible {
+      background: var(--accent-bg-2);
+    }
+
+    .data-list .data-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .data-list .data-hint {
+      margin-left: auto;
+      max-width: 45%;
+      overflow: hidden;
+      color: var(--text-dim);
+      font-size: 9px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .kind-badge {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      width: 13px;
+      height: 13px;
+      border-radius: 2px;
+      color: var(--on-dark);
+      font-size: 8px;
+      font-weight: bold;
+      line-height: 1;
+      transform: translateY(1px);
+    }
+
+    .kind-badge.kind-table { background: var(--ok-solid); }
+    .kind-badge.kind-query { background: var(--accent-solid); }
+    .kind-badge.kind-script { background: var(--warn-solid); }
+
+    .data-empty {
+      margin: 4px 0;
+      color: var(--text-faint);
+      font-size: 10px;
+      line-height: 1.5;
+    }
+
+    .data-errors {
+      max-height: 26vh;
+      margin: 6px 0 0;
+      padding: 4px 6px;
+      overflow: auto;
+      border: 1px solid var(--err-2);
+      background: var(--err-bg);
+      color: var(--err);
+      font-family: ui-monospace, Consolas, "Courier New", monospace;
+      font-size: 9px;
+      white-space: pre-wrap;
+    }
+
+    /* --- 8. Toast ------------------------------------------------------ */
+
+    .toast {
+      position: fixed;
+      bottom: 3rem;
+      left: 50%;
+      z-index: 40;
+      padding: 5px 12px;
+      border-radius: 4px;
+      background: var(--selected-bg);
+      box-shadow: 0 4px 14px var(--shadow-strong);
+      color: var(--on-dark);
+      font-size: 10px;
+      opacity: 0;
+      transform: translateX(-50%) translateY(4px);
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* --- 9. Rendered document ----------------------------------------- */
+
+    .doc-preview {
+      background: #fff;
+      --doc-body-font: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, "Times New Roman", serif;
+      --doc-heading-font: var(--doc-body-font);
+      --doc-mono-font: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+      --doc-base: 15px;
+      --doc-line: 1.55;
+      --doc-para: 0.7em;
+      --doc-align: left;
+      --doc-link: #1a4f8a;
+      --doc-code-bg: #f2f2f2;
+      --doc-heading-color: #111;
+      --doc-heading-weight: 700;
+      --doc-heading-case: none;
+      --doc-heading-variant: normal;
+      --doc-table-size: 0.95em;
+      --doc-table-padding: 0.45em;
+      --doc-table-head-bg: #f2f2f2;
+      --doc-table-head-color: #111;
+      --doc-table-head-weight: 600;
+      --doc-h1: calc(var(--doc-base) * 2);
+      --doc-h2: calc(var(--doc-base) * 1.55);
+      --doc-h3: calc(var(--doc-base) * 1.28);
+      --doc-h4: calc(var(--doc-base) * 1.12);
+      --doc-h5: calc(var(--doc-base) * 1);
+      --doc-h6: calc(var(--doc-base) * 0.9);
+
+      max-width: 52rem;
+      margin: 0 auto;
+      padding: 26px clamp(14px, 5vw, 54px) 70px;
+      color: #1a1a1a;
+      font-family: var(--doc-body-font);
+      font-size: var(--doc-base);
+      line-height: var(--doc-line);
+      text-align: var(--doc-align);
+    }
+
+    .doc-preview > :first-child {
+      margin-top: 0;
+    }
+
+    .doc-preview p {
+      margin: 0 0 var(--doc-para);
+    }
+
+    .doc-preview h1,
+    .doc-preview h2,
+    .doc-preview h3,
+    .doc-preview h4,
+    .doc-preview h5,
+    .doc-preview h6 {
+      margin: 1.5em 0 0.55em;
+      color: var(--doc-heading-color);
+      font-family: var(--doc-heading-font);
+      font-weight: var(--doc-heading-weight);
+      font-variant: var(--doc-heading-variant);
+      line-height: 1.25;
+      text-transform: var(--doc-heading-case);
+      break-after: avoid;
+    }
+
+    .doc-preview h1 { font-size: var(--doc-h1); }
+    .doc-preview h2 { font-size: var(--doc-h2); }
+    .doc-preview h3 { font-size: var(--doc-h3); }
+    .doc-preview h4 { font-size: var(--doc-h4); }
+    .doc-preview h5 { font-size: var(--doc-h5); }
+    .doc-preview h6 { font-size: var(--doc-h6); }
+
+    .h-num {
+      margin-right: 0.5em;
+      color: #1a4f8a;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .doc-preview a {
+      color: var(--doc-link);
+      text-decoration: underline;
+      text-underline-offset: 0.15em;
+    }
+
+    .doc-preview strong {
+      font-weight: 650;
+    }
+
+    .doc-preview ul,
+    .doc-preview ol {
+      margin: 0 0 var(--doc-para);
+      padding-left: 1.6em;
+    }
+
+    .doc-preview li {
+      margin-bottom: 0.22em;
+    }
+
+    .doc-preview li > p {
+      margin-top: 0;
+      margin-bottom: 0;
+    }
+
+    .doc-preview blockquote {
+      margin: 0 0 var(--doc-para);
+      padding-left: 1em;
+      border-left: 3px solid #1a4f8a;
+      color: #55585e;
+      font-style: italic;
+    }
+
+    .doc-preview code {
+      padding: 0.1em 0.32em;
+      border-radius: 3px;
+      background: var(--doc-code-bg);
+      font-family: var(--doc-mono-font);
+      font-size: 0.88em;
+    }
+
+    .doc-preview pre {
+      margin: 0 0 var(--doc-para);
+      padding: 0.9em 1em;
+      overflow-x: auto;
+      border: 1px solid #e2e2e2;
+      border-radius: 4px;
+      background: var(--doc-code-bg);
+    }
+
+    .doc-preview pre code {
+      padding: 0;
+      background: transparent;
+      font-size: 0.85em;
+      line-height: 1.5;
+    }
+
+    .doc-preview hr {
+      margin: 1.8em 0;
+      border: 0;
+      border-top: 1px solid #ccc;
+    }
+
+    .doc-preview table {
+      width: 100%;
+      margin: 0 0 var(--doc-para);
+      border-collapse: collapse;
+      font-size: var(--doc-table-size);
+    }
+
+    .doc-preview th,
+    .doc-preview td {
+      padding: var(--doc-table-padding) calc(var(--doc-table-padding) * 1.4);
+      border: 1px solid #ccc;
+      text-align: left;
+    }
+
+    .doc-preview th {
+      background: var(--doc-table-head-bg);
+      color: var(--doc-table-head-color);
+      font-weight: var(--doc-table-head-weight);
+    }
+
+    .doc-preview img {
+      max-width: 100%;
+      height: auto;
+    }
+
+    .doc-preview .preview-empty {
+      color: #888;
+      font-style: italic;
+    }
+
+    /* --- 10. Embedded datilandia grids -------------------------------- */
+
+    .mk-embed,
+    .mk-data {
+      display: block;
+    }
+
+    .doc-preview .mk-embed {
+      margin: 0 0 var(--doc-para);
+    }
+
+    .doc-preview .mk-data {
+      margin: 0 0 1em;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      background: #fff;
+      font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 11px;
+      line-height: 1.35;
+      text-align: left;
+    }
+
+    .doc-preview .mk-data-head {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 4px 8px;
+      border-bottom: 1px solid #e2e2e2;
+      background: #fafafa;
+      color: #333;
+    }
+
+    .doc-preview .mk-data-head .mk-data-kind {
+      flex: 0 0 auto;
+      font-size: 9px;
+      font-weight: bold;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #1a4f8a;
+    }
+
+    .doc-preview .mk-data-head .mk-data-title {
+      min-width: 0;
+      overflow: hidden;
+      font-weight: bold;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .doc-preview .mk-data-head .mk-data-meta {
+      margin-left: auto;
+      color: #777;
+      font-size: 9px;
+      white-space: nowrap;
+    }
+
+    .doc-preview .mk-grid-wrap {
+      max-height: 46vh;
+      overflow: auto;
+    }
+
+    .doc-preview .mk-grid {
+      width: auto;
+      min-width: 100%;
+      margin: 0;
+      border: 0;
+      border-collapse: collapse;
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 10px;
+      line-height: 1.35;
+    }
+
+    .doc-preview .mk-grid th,
+    .doc-preview .mk-grid td {
+      padding: 1px 6px;
+      border: 0;
+      border-right: 1px solid #eee;
+      border-bottom: 1px solid #eee;
+      text-align: left;
+      vertical-align: top;
+      white-space: nowrap;
+    }
+
+    .doc-preview .mk-grid thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #f2f2f2;
+      color: #111;
+      font-weight: bold;
+    }
+
+    .doc-preview .mk-grid tfoot th,
+    .doc-preview .mk-grid tfoot td {
+      border-top: 1px solid #ccc;
+      background: #f7f7f7;
+      color: #333;
+      font-weight: bold;
+    }
+
+    .doc-preview .mk-grid tfoot .mk-total-label {
+      text-align: left;
+    }
+
+    .doc-preview .mk-grid tfoot .mk-total-title {
+      font-weight: bold;
+    }
+
+    .doc-preview .mk-grid tfoot .mk-total-func {
+      color: #777;
+      font-weight: normal;
+    }
+
+    .doc-preview .mk-grid tfoot .mk-total-value {
+      margin-left: 6px;
+      color: #1a4f8a;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .doc-preview .mk-grid thead th.mk-col-highlight,
+    .doc-preview .mk-grid tbody td.mk-col-highlight,
+    .doc-preview .mk-grid tfoot th.mk-col-highlight,
+    .doc-preview .mk-grid tfoot td.mk-col-highlight {
+      background: #fff3cd;
+    }
+
+    .doc-preview .mk-grid tbody tr.mk-row-highlight td {
+      background: #fff3cd;
+    }
+
+    .doc-preview .mk-grid tbody tr.mk-row-highlight td.mk-col-highlight {
+      background: #ffe08a;
+    }
+
+    .doc-preview .mk-grid td.mk-number {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .doc-preview .mk-grid .mk-null {
+      color: #999;
+    }
+
+    .doc-preview .mk-data-foot {
+      padding: 3px 8px;
+      border-top: 1px solid #e2e2e2;
+      background: #fafafa;
+      color: #777;
+      font-size: 9px;
+    }
+
+    .doc-preview .mk-notice {
+      margin: 0 0 1em;
+      padding: 5px 8px;
+      border: 1px solid #e0c0c0;
+      border-radius: 4px;
+      background: #fff6f6;
+      color: #a00;
+      font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 10px;
+    }
+
+    .doc-preview .mk-notice.mk-notice-warn {
+      border-color: #e6d3a3;
+      background: #fffbea;
+      color: #7a5a00;
+    }
+
+    .doc-preview .mk-notice strong {
+      display: block;
+      margin-bottom: 1px;
+    }
+
+    .doc-preview .mk-embed-loading {
+      padding: 5px 8px;
+      border: 1px dashed #ccc;
+      border-radius: 4px;
+      color: #777;
+      font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 10px;
+      font-style: italic;
+    }
+
+    /* --- 11. Help strip inside the data panel ------------------------- */
+
+    .data-help {
+      margin: 8px 0 0;
+      padding: 5px 7px;
+      border: 1px solid var(--hairline);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 9px;
+      line-height: 1.5;
+    }
+
+    .data-help code {
+      padding: 0 2px;
+      background: var(--surface-6);
+      font-family: ui-monospace, Consolas, "Courier New", monospace;
+      font-size: 9px;
+    }
+
+    /* --- 12. Responsive ------------------------------------------------ */
+
+    @media (max-width: 780px) {
+      .app-bar {
+        gap: 2px;
+      }
+
+      .seg-btn span,
+      .tool-btn span {
+        display: none;
+      }
+
+      .app[data-mode="split"] .workspace {
+        flex-direction: column;
+      }
+
+      .app[data-mode="split"] .pane-editor {
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .status-file {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" data-mode="split">
+    <header class="app-bar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">¶</span>
+        <span class="brand-name">markilandia</span>
+      </div>
+
+      <button type="button" id="open-document" class="tool-btn" data-i18n-title="action.open" title="Abrir informe" aria-label="Abrir informe">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.55 6a2 2 0 0 1-1.94 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>
+      </button>
+      <button type="button" id="save-document" class="tool-btn" data-i18n-title="action.save" title="Guardar" aria-label="Guardar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l4 4v14H3V3h2z"/><path d="M7 3v6h10V3M7 21v-7h10v7"/></svg>
+      </button>
+      <button type="button" id="save-as-document" class="tool-btn" data-i18n-title="action.saveAs" title="Guardar como" aria-label="Guardar como">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l4 4v14H3V3h2z"/><path d="M7 3v6h10V3M7 21v-7h10v7M18 12v6M15 15h6"/></svg>
+      </button>
+
+      <span class="bar-sep" aria-hidden="true"></span>
+
+      <button type="button" id="md-bold" class="tool-btn" data-i18n-title="action.bold" title="Negrita" aria-label="Negrita">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/></svg>
+      </button>
+      <button type="button" id="md-italic" class="tool-btn" data-i18n-title="action.italic" title="Cursiva" aria-label="Cursiva">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4h-9"/><path d="M14 20H5"/><path d="M15 4L9 20"/></svg>
+      </button>
+      <button type="button" id="md-strike" class="tool-btn" data-i18n-title="action.strikethrough" title="Tachado" aria-label="Tachado">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4H9a3 3 0 0 0-2.83 4"/><path d="M14 12a4 4 0 0 1 0 8H6"/><path d="M4 12h16"/></svg>
+      </button>
+      <button type="button" id="md-heading" class="tool-btn" data-i18n-title="action.heading" title="Encabezado" aria-label="Encabezado">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h8"/><path d="M4 18V6"/><path d="M12 18V6"/><path d="m17 12 3-2v8"/></svg>
+      </button>
+      <button type="button" id="md-code" class="tool-btn" data-i18n-title="action.inlineCode" title="Código" aria-label="Código">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 18l6-6-6-6"/><path d="M8 6l-6 6 6 6"/></svg>
+      </button>
+      <button type="button" id="md-quote" class="tool-btn" data-i18n-title="action.blockquote" title="Cita" aria-label="Cita">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6H3"/><path d="M21 12H8"/><path d="M21 18H8"/><path d="M3 12v6"/></svg>
+      </button>
+      <button type="button" id="md-link" class="tool-btn" data-i18n-title="action.link" title="Enlace" aria-label="Enlace">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      </button>
+      <button type="button" id="list-unordered" class="tool-btn" data-i18n-title="action.listUnordered" title="Lista con viñetas" aria-label="Lista con viñetas">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="4" cy="6" r="1.5"/><path d="M9 6h11"/><circle cx="4" cy="12" r="1.5"/><path d="M9 12h11"/><circle cx="4" cy="18" r="1.5"/><path d="M9 18h11"/></svg>
+      </button>
+      <button type="button" id="list-ordered" class="tool-btn" data-i18n-title="action.listOrdered" title="Lista numerada" aria-label="Lista numerada">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.7" y="4.7" width="2.6" height="2.6" rx="0.5"/><path d="M9 6h11"/><rect x="2.7" y="10.7" width="2.6" height="2.6" rx="0.5"/><path d="M9 12h11"/><rect x="2.7" y="16.7" width="2.6" height="2.6" rx="0.5"/><path d="M9 18h11"/></svg>
+      </button>
+      <button type="button" id="smart-table" class="tool-btn" data-i18n-title="action.smartTable" title="Tabla inteligente" aria-label="Tabla inteligente">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M9 4v16M15 4v16"/></svg>
+      </button>
+      <button type="button" id="editor-font-decrease" class="tool-btn" data-i18n-title="action.fontDecrease" title="Menor" aria-label="Menor">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19L9 6l5 13"/><path d="M6 14.5h6"/><path d="M17 8.5h5"/></svg>
+      </button>
+      <button type="button" id="editor-font-increase" class="tool-btn" data-i18n-title="action.fontIncrease" title="Mayor" aria-label="Mayor">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19L9 6l5 13"/><path d="M6 14.5h6"/><path d="M17 8.5h5"/><path d="M19.5 6v5"/></svg>
+      </button>
+
+      <div class="app-bar-spacer"></div>
+
+      <div class="segmented" role="group" data-i18n-aria-label="mode.group" aria-label="Modo de vista">
+        <button type="button" class="seg-btn" data-mode="editor" data-i18n-title="mode.editor" title="Editor" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>
+          <span data-i18n="mode.editor">Editor</span>
+        </button>
+        <button type="button" class="seg-btn is-active" data-mode="split" data-i18n-title="mode.split" title="Dividida" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16"/></svg>
+          <span data-i18n="mode.split">Dividida</span>
+        </button>
+        <button type="button" class="seg-btn" data-mode="preview" data-i18n-title="mode.preview" title="Vista previa" aria-pressed="false">
+          <span data-i18n="mode.preview">Vista previa</span>
+        </button>
+      </div>
+
+      <label class="lang-select">
+        <span class="visually-hidden" data-i18n="toolbar.language">Idioma</span>
+        <select id="lang-select">
+          <option value="es">Español</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+
+      <button type="button" id="data-toggle" class="tool-btn" data-i18n-title="toolbar.data" title="Datos" aria-expanded="false" aria-controls="data-panel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>
+        <span data-i18n="toolbar.data">Datos</span>
+      </button>
+
+      <button type="button" id="outline-toggle" class="tool-btn" data-i18n-title="toolbar.outline" title="Índice" aria-expanded="false" aria-controls="outline-panel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12h-8"/><path d="M21 6H8"/><path d="M21 18h-8"/><path d="M3 6v4c0 1.1.9 2 2 2h3"/><path d="M3 10v6c0 1.1.9 2 2 2h3"/></svg>
+        <span data-i18n="toolbar.outline">Índice</span>
+      </button>
+
+      <button type="button" id="template-toggle" class="tool-btn" data-i18n-title="toolbar.template" title="Plantilla" aria-expanded="false" aria-controls="template-panel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>
+        <span data-i18n="toolbar.template">Plantilla</span>
+      </button>
+    </header>
+
+    <main class="workspace">
+      <section class="pane pane-editor" data-i18n-aria-label="mode.editor" aria-label="Editor">
+        <label class="visually-hidden" for="editor" data-i18n="editor.label">Editor de Markdown</label>
+        <textarea id="editor" spellcheck="false" data-i18n-placeholder="editor.placeholder" placeholder="Escribe el informe en Markdown aquí…"></textarea>
+      </section>
+
+      <section class="pane pane-preview" data-i18n-aria-label="mode.preview" aria-label="Vista previa">
+        <article id="preview" class="doc-preview"></article>
+      </section>
+    </main>
+
+    <footer class="status-bar">
+      <div class="status-group">
+        <span><strong id="stat-words">0</strong> <span data-i18n="status.words">palabras</span></span>
+        <span aria-hidden="true">·</span>
+        <span><strong id="stat-chars">0</strong> <span data-i18n="status.chars">caracteres</span></span>
+        <span aria-hidden="true">·</span>
+        <span><strong id="stat-reading">0</strong> <span data-i18n="status.reading">min de lectura</span></span>
+      </div>
+      <input class="status-file" id="stat-file" type="text" spellcheck="false" autocomplete="off" placeholder="—" readonly>
+      <div class="status-group">
+        <span class="status-data is-empty" id="stat-data" title="Datos de datilandia">sin datos</span>
+        <span aria-hidden="true">·</span>
+        <span><span data-i18n="status.template">Plantilla</span>: <strong id="stat-template">Minimalista</strong></span>
+      </div>
+    </footer>
+
+    <div class="scrim" id="scrim" hidden></div>
+
+    <aside class="panel panel-left" id="data-panel" aria-hidden="true" data-i18n-aria-label="data.title" aria-label="Datos de datilandia">
+      <header class="panel-head">
+        <h2 data-i18n="data.title">Datos de datilandia</h2>
+        <button type="button" id="data-close" class="icon-btn" data-i18n-title="panel.close" title="Cerrar" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="panel-body">
+        <div class="panel-foot-row">
+          <button type="button" id="data-load" class="primary-btn" data-i18n="data.load">Cargar JSON de datilandia</button>
+          <button type="button" id="data-clear" class="ghost-btn" data-i18n="data.clear" hidden>Quitar datos</button>
+        </div>
+
+        <p class="data-empty" id="data-empty" data-i18n="data.empty">
+          Carga un archivo JSON de proyecto de datilandia para poder insertar sus tablas, consultas y scripts en el informe.
+        </p>
+
+        <div id="data-loaded" hidden>
+          <div class="data-meta">
+            <strong id="data-name">—</strong>
+            <div class="data-counts">
+              <span><span data-i18n="data.tables">Tablas</span>: <b id="data-count-tables">0</b></span>
+              <span><span data-i18n="data.queries">Consultas</span>: <b id="data-count-queries">0</b></span>
+              <span><span data-i18n="data.scripts">Scripts</span>: <b id="data-count-scripts">0</b></span>
+            </div>
+          </div>
+
+          <input class="data-search" id="data-search" type="search" spellcheck="false" autocomplete="off" data-i18n-placeholder="data.searchPlaceholder" placeholder="Buscar por nombre, descripción o palabras clave…">
+
+          <div id="data-groups"></div>
+
+          <div class="data-help">
+            <span data-i18n="data.helpIntro">Haz clic en un elemento para insertar su grid en el cursor:</span>
+            <br><code>{{table:Nombre}}</code> · <code>{{query:Nombre}}</code> · <code>{{script:Nombre}}</code>
+            <br><span data-i18n="data.helpOptionsLead">Opciones:</span> <code>|rows:20</code> (o <code>|rows:0</code> para todas), <code>|title:…</code> y <code>|columns:a,b</code>.
+            <br><span data-i18n="data.helpHeadersLead">Títulos de columnas:</span> <code>|headers:importe=Importe total;fecha=Fecha</code>.
+            <br><span data-i18n="data.helpFormatLead">Formato:</span> <code>|format:importe=#,##0.00;fecha=dd/MM/yyyy</code> · <code>|countFormat:#,##0</code>.
+            <br><span data-i18n="data.helpHighlightLead">Destacar:</span> <code>|highlight:rows=1,3;cols=2</code>.
+            <br><span data-i18n="data.helpTotalsLead">Totales al pie:</span> <code>|totals:sum(importe)=Total;avg(nota)=Media</code>. <span data-i18n="data.helpTotalsNote">Se calculan sobre las filas mostradas.</span>
+          </div>
+        </div>
+
+        <pre class="data-errors" id="data-errors" hidden></pre>
+      </div>
+    </aside>
+
+    <aside class="panel panel-left" id="outline-panel" aria-hidden="true" data-i18n-aria-label="outline.title" aria-label="Índice">
+      <header class="panel-head">
+        <h2 data-i18n="outline.title">Índice</h2>
+        <button type="button" id="outline-close" class="icon-btn" data-i18n-title="panel.close" title="Cerrar" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="panel-body">
+        <section class="field-group">
+          <div class="field">
+            <label for="outline-depth" data-i18n="outline.depth">Mostrar hasta nivel</label>
+            <select id="outline-depth">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3" selected>3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+            </select>
+          </div>
+        </section>
+        <nav id="outline-list" class="outline-list" data-i18n-aria-label="outline.title" aria-label="Índice"></nav>
+      </div>
+    </aside>
+
+    <aside class="panel" id="template-panel" aria-hidden="true" data-i18n-aria-label="panel.title" aria-label="Plantilla de estilo">
+      <header class="panel-head">
+        <h2 data-i18n="panel.title">Plantilla de estilo</h2>
+        <button type="button" id="panel-close" class="icon-btn" data-i18n-title="panel.close" title="Cerrar" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="panel-body">
+        <section class="field-group">
+          <h3 data-i18n="theme.heading">Apariencia de la interfaz</h3>
+          <div class="field">
+            <label for="theme-select" data-i18n="toolbar.theme">Tema</label>
+            <select id="theme-select" data-i18n-title="toolbar.themeTip" title="Tema de color de la interfaz"></select>
+          </div>
+          <p class="field-note" data-i18n="theme.hint">Se aplica solo a esta sesión; no se guarda nada ni cambia el informe.</p>
+        </section>
+
+        <section class="field-group">
+          <h3 data-i18n="panel.preset">Ajuste predefinido</h3>
+          <div class="field">
+            <select id="tpl-preset">
+              <option value="minimal" data-i18n="preset.minimal">Minimalista</option>
+              <option value="report" data-i18n="preset.report">Informe</option>
+              <option value="book" data-i18n="preset.book">Libro</option>
+              <option value="modern" data-i18n="preset.modern">Moderno</option>
+              <option value="custom" data-i18n="preset.custom">Personalizada</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="field-group">
+          <h3 data-i18n="panel.typography">Texto del cuerpo</h3>
+          <div class="field">
+            <label for="tpl-body-font" data-i18n="panel.bodyFont">Tipografía</label>
+            <select id="tpl-body-font"></select>
+          </div>
+          <div class="field">
+            <label for="tpl-base-size" data-i18n="panel.baseSize">Tamaño base <output id="out-base-size"></output></label>
+            <input id="tpl-base-size" type="range" min="11" max="32" step="1">
+          </div>
+          <div class="field">
+            <label for="tpl-line-height" data-i18n="panel.lineHeight">Interlineado <output id="out-line-height"></output></label>
+            <input id="tpl-line-height" type="range" min="1" max="3" step="0.05">
+          </div>
+          <div class="field">
+            <label for="tpl-para-spacing" data-i18n="panel.paraSpacing">Espacio entre párrafos <output id="out-para-spacing"></output></label>
+            <input id="tpl-para-spacing" type="range" min="0" max="4" step="0.1">
+          </div>
+          <div class="field">
+            <label for="tpl-align" data-i18n="panel.textAlign">Alineación</label>
+            <select id="tpl-align">
+              <option value="left" data-i18n="panel.alignLeft">Izquierda</option>
+              <option value="justify" data-i18n="panel.alignJustify">Justificado</option>
+            </select>
+          </div>
+          <div class="field field-inline">
+            <label for="tpl-link-color" data-i18n="panel.linkColor">Color de enlaces</label>
+            <input id="tpl-link-color" type="color">
+          </div>
+        </section>
+
+        <section class="field-group">
+          <h3 data-i18n="panel.headings">Títulos</h3>
+          <div class="field">
+            <label for="tpl-heading-font" data-i18n="panel.headingFont">Tipografía</label>
+            <select id="tpl-heading-font"></select>
+          </div>
+          <div class="field field-inline">
+            <label for="tpl-heading-color" data-i18n="panel.headingColor">Color</label>
+            <input id="tpl-heading-color" type="color">
+          </div>
+          <div class="field">
+            <label for="tpl-heading-weight" data-i18n="panel.headingWeight">Grosor <output id="out-heading-weight"></output></label>
+            <input id="tpl-heading-weight" type="range" min="300" max="900" step="100">
+          </div>
+          <div class="field">
+            <label for="tpl-heading-scale" data-i18n="panel.headingScale">Escala <output id="out-heading-scale"></output></label>
+            <input id="tpl-heading-scale" type="range" min="0.6" max="2" step="0.05">
+          </div>
+          <div class="field">
+            <label for="tpl-heading-case" data-i18n="panel.headingCase">Mayúsculas</label>
+            <select id="tpl-heading-case">
+              <option value="normal" data-i18n="panel.caseNormal">Normal</option>
+              <option value="uppercase" data-i18n="panel.caseUpper">Mayúsculas</option>
+              <option value="small-caps" data-i18n="panel.caseSmallCaps">Versalitas</option>
+            </select>
+          </div>
+          <div class="field field-inline">
+            <label for="tpl-number-headings" data-i18n="panel.numberHeadings">Numerar títulos</label>
+            <input id="tpl-number-headings" type="checkbox" class="switch">
+          </div>
+          <div class="field">
+            <label for="tpl-number-depth" data-i18n="panel.numberDepth">Profundidad <output id="out-number-depth"></output></label>
+            <input id="tpl-number-depth" type="range" min="1" max="6" step="1">
+          </div>
+          <div class="field">
+            <label for="tpl-number-style" data-i18n="panel.numberStyle">Estilo de numeración</label>
+            <select id="tpl-number-style">
+              <option value="decimal">1, 1.1, 1.1.1</option>
+              <option value="decimal-trailing">1., 1.1., 1.1.1.</option>
+              <option value="paren">1), 1.1), 1.1.1)</option>
+              <option value="outline">I, A, 1, a…</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="field-group">
+          <h3 data-i18n="panel.code">Código</h3>
+          <div class="field">
+            <label for="tpl-mono-font" data-i18n="panel.monoFont">Tipografía monoespaciada</label>
+            <select id="tpl-mono-font"></select>
+          </div>
+          <div class="field field-inline">
+            <label for="tpl-code-bg" data-i18n="panel.codeBg">Fondo</label>
+            <input id="tpl-code-bg" type="color">
+          </div>
+        </section>
+
+        <section class="field-group">
+          <h3 data-i18n="panel.tables">Tablas</h3>
+          <div class="field field-inline">
+            <label for="tpl-table-head-bg" data-i18n="panel.tableHeadBg">Fondo de cabecera</label>
+            <input id="tpl-table-head-bg" type="color">
+          </div>
+          <div class="field field-inline">
+            <label for="tpl-table-head-color" data-i18n="panel.tableHeadColor">Color de texto de cabecera</label>
+            <input id="tpl-table-head-color" type="color">
+          </div>
+          <div class="field">
+            <label for="tpl-table-head-weight" data-i18n="panel.tableHeadWeight">Grosor de cabecera <output id="out-table-head-weight"></output></label>
+            <input id="tpl-table-head-weight" type="range" min="300" max="900" step="100">
+          </div>
+          <div class="field">
+            <label for="tpl-table-size" data-i18n="panel.tableSize">Tamaño de texto <output id="out-table-size"></output></label>
+            <input id="tpl-table-size" type="range" min="0.7" max="1.3" step="0.01">
+          </div>
+          <div class="field">
+            <label for="tpl-table-padding" data-i18n="panel.tablePadding">Márgenes de celda <output id="out-table-padding"></output></label>
+            <input id="tpl-table-padding" type="range" min="0.2" max="1.4" step="0.05">
+          </div>
+        </section>
+
+        <section class="field-group">
+          <h3 data-i18n="panel.page">Página y exportación</h3>
+          <div class="field">
+            <label for="tpl-page-size" data-i18n="panel.pageSize">Tamaño de papel</label>
+            <select id="tpl-page-size">
+              <option value="A4">A4</option>
+              <option value="Letter">Letter</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tpl-page-margin" data-i18n="panel.pageMargin">Margen <output id="out-page-margin"></output></label>
+            <input id="tpl-page-margin" type="range" min="5" max="50" step="1">
+          </div>
+        </section>
+
+        <section class="field-group">
+          <button type="button" id="tpl-reset" class="ghost-btn" data-i18n="panel.reset">Restablecer plantilla</button>
+        </section>
+      </div>
+
+      <footer class="panel-foot">
+        <button type="button" id="export-word" class="primary-btn" data-i18n="action.exportWord">Exportar a Word</button>
+        <div class="panel-foot-row" style="margin-top:6px">
+          <button type="button" id="export-html" class="ghost-btn" data-i18n="action.exportHtml">Exportar HTML</button>
+          <button type="button" id="export-md" class="ghost-btn" data-i18n="action.exportMarkdown">Descargar .md</button>
+        </div>
+      </footer>
+    </aside>
+
+    <input id="open-file-input" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
+    <input id="open-data-input" type="file" accept=".json,application/json" hidden>
+
+    <dialog id="dlg-ask" aria-labelledby="dlg-ask-titulo" aria-describedby="dlg-ask-message">
+      <div class="ask-head">
+        <strong id="dlg-ask-titulo">Confirmar</strong>
+      </div>
+      <p class="ask-message" id="dlg-ask-message"></p>
+      <div class="ask-actions">
+        <button type="button" id="dlg-ask-cancel" class="ghost-btn" data-i18n="dialog.cancel">Cancelar</button>
+        <button type="button" id="dlg-ask-accept" class="primary-btn" data-i18n="dialog.accept">Aceptar</button>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+<script defer src="../src/datilandia/i18n/messages.js"></script>
+<script defer src="../src/datilandia/engine/01-core.js"></script>
+<script defer src="../src/datilandia/engine/02-i18n-service.js"></script>
+<script defer src="../src/datilandia/engine/05-model.js"></script>
+<script defer src="../src/datilandia/engine/06-search.js"></script>
+<script defer src="../src/datilandia/engine/07-persistence.js"></script>
+<script defer src="../src/datilandia/engine/08-partial-project.js"></script>
+<script defer src="../src/datilandia/engine/10-sql.js"></script>
+<script defer src="../src/datilandia/engine/11-pivot.js"></script>
+<script defer src="../src/datilandia/engine/12-script-runner.js"></script>
+<script defer src="../src/markilandia/bridge.js"></script>
+<script defer src="../src/markilandia/marked.js"></script>
+<script defer src="../src/markilandia/app.js"></script>
+</body>
+</html>
