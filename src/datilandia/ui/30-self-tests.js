@@ -2925,6 +2925,31 @@
       assertEqual(ast.offset, 5, "offset");
     });
 
+    SelfTests.add("When_ParseGroupConcatOptions_Expect_AstWithDistinctTopOrderAndSeparator", () => {
+      const ast = new SqlParser(
+        "SELECT GROUP_CONCAT(DISTINCT last_name TOP 5 ORDER BY last_name ASC, age DESC SEPARATOR '; ') FROM employees",
+      ).parse();
+      const call = ast.columns[0].expr;
+      assertEqual(call.type, "call", "a function call");
+      assertEqual(call.name, "GROUP_CONCAT", "the function name");
+      assert(call.distinct === true, "DISTINCT inside the call");
+      assertEqual(call.args.length, 1, "one value expression");
+      assertEqual(call.args[0].name, "last_name", "the concatenated column");
+      assertEqual(call.top, 5, "TOP n");
+      assertEqual(
+        call.orderBy.map((item) => [item.expr.name, item.direction]),
+        [["last_name", "asc"], ["age", "desc"]],
+        "the ORDER BY of the call",
+      );
+      assertEqual(call.separator, "; ", "the separator");
+      // The same options in another order are accepted too.
+      const flexible = new SqlParser(
+        "SELECT GROUP_CONCAT(name SEPARATOR '|' ORDER BY name DESC TOP 1) FROM employees",
+      ).parse();
+      const call2 = flexible.columns[0].expr;
+      assertEqual([call2.top, call2.orderBy[0].direction, call2.separator], [1, "desc", "|"], "options in any order");
+    });
+
     /* --- Cases T6: SQL validation --------------------------------------- */
 
     /** Sample project for the SQL engine tests. */
@@ -3809,6 +3834,205 @@
       const result = SqlEngine.runSafe(sql, project);
       assert(result.ok, "valid query: " + (result.error && result.error.message));
       assertEqual(result.result.rows[0], [7, 5, 2.5, 2], "DISTINCT removes duplicates and the NULLs are ignored");
+    });
+
+    SelfTests.add("When_GroupConcat_Expect_ValuesJoinedWithoutTrailingSeparator", () => {
+      const project = buildSqlTestProject();
+      const plain = SqlEngine.runSafe("SELECT GROUP_CONCAT(name) AS names FROM employees", project);
+      assert(plain.ok, "valid query: " + (plain.error && plain.error.message));
+      assertEqual(plain.result.rows, [["Ana, Luis, Marta, Pep"]], "the default separator is «, » and it is not added after the last value");
+      const custom = SqlEngine.runSafe("SELECT GROUP_CONCAT(name SEPARATOR '; ') AS names FROM employees", project);
+      assert(custom.ok, "valid query: " + (custom.error && custom.error.message));
+      assertEqual(custom.result.rows, [["Ana; Luis; Marta; Pep"]], "a custom separator goes only between values");
+      const noSeparator = SqlEngine.runSafe("SELECT GROUP_CONCAT(name SEPARATOR '') AS names FROM employees", project);
+      assert(noSeparator.ok, "valid query: " + (noSeparator.error && noSeparator.error.message));
+      assertEqual(noSeparator.result.rows, [["AnaLuisMartaPep"]], "the empty separator joins the values directly");
+    });
+
+    SelfTests.add("When_GroupConcatWithGroupBy_Expect_OneTextPerGroup", () => {
+      const project = buildSqlTestProject();
+      const result = SqlEngine.runSafe(
+        "SELECT department, GROUP_CONCAT(name ORDER BY name SEPARATOR ', ') AS names FROM employees GROUP BY department ORDER BY department",
+        project,
+      );
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(
+        result.result.rows,
+        [[null, "Pep"], ["IT", "Luis"], ["Sales", "Ana, Marta"]],
+        "one concatenation per group, with the NULL group first in the ORDER BY",
+      );
+    });
+
+    SelfTests.add("When_GroupConcatDistinctTopAndOrder_Expect_OptionsAppliedInOrder", () => {
+      const project = buildSqlTestProject();
+      const distinct = SqlEngine.runSafe(
+        "SELECT GROUP_CONCAT(DISTINCT department ORDER BY department ASC SEPARATOR '; ') AS deps FROM employees",
+        project,
+      );
+      assert(distinct.ok, "valid query: " + (distinct.error && distinct.error.message));
+      assertEqual(distinct.result.rows, [["IT; Sales"]], "DISTINCT removes the repeated Sales and the NULL");
+      const top = SqlEngine.runSafe(
+        "SELECT GROUP_CONCAT(DISTINCT department TOP 1 ORDER BY department ASC SEPARATOR '; ') AS deps FROM employees",
+        project,
+      );
+      assert(top.ok, "valid query: " + (top.error && top.error.message));
+      assertEqual(top.result.rows, [["IT"]], "TOP keeps the first value after DISTINCT and ORDER BY");
+      const combo = SqlEngine.runSafe(
+        "SELECT GROUP_CONCAT(DISTINCT name TOP 2 ORDER BY name DESC SEPARATOR '/') AS names FROM employees",
+        project,
+      );
+      assert(combo.ok, "valid query: " + (combo.error && combo.error.message));
+      assertEqual(combo.result.rows, [["Pep/Marta"]], "DISTINCT, ORDER BY DESC and TOP together");
+    });
+
+    SelfTests.add("When_GroupConcatOrderBy_Expect_ValuesSortedByAnyExpression", () => {
+      const project = buildSqlTestProject();
+      const byAge = SqlEngine.runSafe(
+        "SELECT GROUP_CONCAT(name ORDER BY age DESC SEPARATOR ', ') AS names FROM employees",
+        project,
+      );
+      assert(byAge.ok, "valid query: " + (byAge.error && byAge.error.message));
+      assertEqual(byAge.result.rows, [["Pep, Luis, Ana, Marta"]], "sorting by a column that is not concatenated");
+      const several = SqlEngine.runSafe(
+        "SELECT GROUP_CONCAT(name ORDER BY department ASC NULLS LAST, name DESC SEPARATOR ', ') AS names FROM employees",
+        project,
+      );
+      assert(several.ok, "valid query: " + (several.error && several.error.message));
+      assertEqual(several.result.rows, [["Luis, Marta, Ana, Pep"]], "several keys and NULLS LAST inside the call");
+      const desc = SqlEngine.runSafe(
+        "SELECT GROUP_CONCAT(name ORDER BY department DESC SEPARATOR ', ') AS names FROM employees",
+        project,
+      );
+      assert(desc.ok, "valid query: " + (desc.error && desc.error.message));
+      assertEqual(desc.result.rows, [["Ana, Marta, Luis, Pep"]], "without NULLS, DESC puts the nulls at the end");
+    });
+
+    SelfTests.add("When_GroupConcatTopAndEmpty_Expect_InputOrderAndNull", () => {
+      const project = buildSqlTestProject();
+      const top = SqlEngine.runSafe("SELECT GROUP_CONCAT(name TOP 2) AS names FROM employees", project);
+      assert(top.ok, "valid query: " + (top.error && top.error.message));
+      assertEqual(top.result.rows, [["Ana, Luis"]], "without ORDER BY, TOP keeps the order of the rows");
+      const zero = SqlEngine.runSafe("SELECT GROUP_CONCAT(name TOP 0) AS names FROM employees", project);
+      assert(zero.ok, "valid query: " + (zero.error && zero.error.message));
+      assertEqual(zero.result.rows, [[null]], "TOP 0 leaves no value and the result is NULL");
+    });
+
+    SelfTests.add("When_GroupConcatNulls_Expect_IgnoredAndNullWhenNothingLeft", () => {
+      const project = buildSqlTestProject();
+      const ignored = SqlEngine.runSafe("SELECT GROUP_CONCAT(department) AS deps FROM employees", project);
+      assert(ignored.ok, "valid query: " + (ignored.error && ignored.error.message));
+      assertEqual(ignored.result.rows, [["Sales, IT, Sales"]], "the NULL department is ignored");
+      const onlyNull = SqlEngine.runSafe("SELECT GROUP_CONCAT(department) AS deps FROM employees WHERE name = 'Pep'", project);
+      assert(onlyNull.ok, "valid query: " + (onlyNull.error && onlyNull.error.message));
+      assertEqual(onlyNull.result.rows, [[null]], "a group with only nulls gives NULL");
+      const noRows = SqlEngine.runSafe("SELECT GROUP_CONCAT(name) AS names FROM employees WHERE 1 = 0", project);
+      assert(noRows.ok, "valid query: " + (noRows.error && noRows.error.message));
+      assertEqual(noRows.result.rows, [[null]], "an empty group gives NULL, like the other aggregates");
+    });
+
+    SelfTests.add("When_GroupConcatNumbersAndBooleans_Expect_TextConversion", () => {
+      const project = buildSqlTestProject();
+      const result = SqlEngine.runSafe(
+        "SELECT GROUP_CONCAT(age ORDER BY age DESC SEPARATOR '/') AS ages, "
+          + "GROUP_CONCAT(active ORDER BY name SEPARATOR '/') AS flags FROM employees",
+        project,
+      );
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(result.result.rows, [["50/45/31/28", "true/false/true/true"]], "numbers and booleans are converted to text");
+    });
+
+    SelfTests.add("When_GroupConcatWithCase_Expect_ComputedValuesConcatenated", () => {
+      const project = buildSqlTestProject();
+      const result = SqlEngine.runSafe(
+        "SELECT GROUP_CONCAT(CASE WHEN age >= 40 THEN name ELSE 'joven' END ORDER BY name SEPARATOR '|') AS names FROM employees",
+        project,
+      );
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(result.result.rows, [["joven|Luis|joven|Pep"]], "the expression is evaluated once per row before concatenating");
+    });
+
+    SelfTests.add("When_GroupConcatWithCorrelatedOrderBy_Expect_SubqueryValueUsed", () => {
+      const project = buildSqlTestProject();
+      const result = SqlEngine.runSafe(
+        "SELECT GROUP_CONCAT(name ORDER BY (SELECT e2.age FROM employees AS e2 WHERE e2.name = employees.name) DESC SEPARATOR ', ') AS names FROM employees",
+        project,
+      );
+      assert(result.ok, "valid query: " + (result.error && result.error.message));
+      assertEqual(result.result.rows, [["Pep, Luis, Ana, Marta"]], "a subquery of the inner ORDER BY is correlated with the outer row");
+    });
+
+    SelfTests.add("When_GroupConcatInHavingAndOrderBy_Expect_FilterAndSort", () => {
+      const project = buildSqlTestProject();
+      const having = SqlEngine.runSafe(
+        "SELECT department, GROUP_CONCAT(name ORDER BY name SEPARATOR ', ') AS names FROM employees "
+          + "GROUP BY department HAVING GROUP_CONCAT(name) LIKE '%a%' ORDER BY department",
+        project,
+      );
+      assert(having.ok, "valid query: " + (having.error && having.error.message));
+      assertEqual(having.result.rows, [["Sales", "Ana, Marta"]], "HAVING can filter with GROUP_CONCAT");
+      const ordered = SqlEngine.runSafe(
+        "SELECT department, GROUP_CONCAT(name ORDER BY name SEPARATOR ', ') AS names FROM employees "
+          + "GROUP BY department ORDER BY GROUP_CONCAT(name)",
+        project,
+      );
+      assert(ordered.ok, "valid query: " + (ordered.error && ordered.error.message));
+      assertEqual(
+        ordered.result.rows,
+        [["Sales", "Ana, Marta"], ["IT", "Luis"], [null, "Pep"]],
+        "ORDER BY of the query can sort by the concatenated text",
+      );
+    });
+
+    SelfTests.add("When_GroupConcatHeader_Expect_OptionsInTheDefaultLabel", () => {
+      const project = buildSqlTestProject();
+      const result = SqlEngine.run(
+        "SELECT GROUP_CONCAT(DISTINCT name TOP 2 ORDER BY name DESC SEPARATOR '; ') FROM employees",
+        project,
+      );
+      assertEqual(
+        result.columns,
+        ["GROUP_CONCAT(DISTINCT name TOP 2 ORDER BY name DESC SEPARATOR '; ')"],
+        "the header keeps the options so the result is self-explanatory",
+      );
+    });
+
+    SelfTests.add("When_GroupConcatMisused_Expect_ValidationErrors", () => {
+      const project = buildSqlTestProject();
+      const where = SqlEngine.runSafe("SELECT name FROM employees WHERE GROUP_CONCAT(name) IS NOT NULL", project);
+      assert(!where.ok, "GROUP_CONCAT cannot appear in WHERE");
+      assert(where.error instanceof SqlValidationError, "it is a validation error: " + (where.error && where.error.name));
+      assert(where.error.message.includes("GROUP_CONCAT") && where.error.message.includes("WHERE"), "it names the function and the clause: " + where.error.message);
+      const nested = SqlEngine.runSafe("SELECT GROUP_CONCAT(GROUP_CONCAT(name)) FROM employees", project);
+      assert(!nested.ok, "aggregates cannot be nested");
+      assert(nested.error.message.includes("nested"), "it explains the nesting: " + nested.error.message);
+      const nestedOrder = SqlEngine.runSafe("SELECT GROUP_CONCAT(name ORDER BY COUNT(*)) FROM employees", project);
+      assert(!nestedOrder.ok, "the inner ORDER BY cannot hold another aggregate");
+      assert(nestedOrder.error.message.includes("nested"), "it explains the nesting of ORDER BY: " + nestedOrder.error.message);
+      const unknown = SqlEngine.runSafe("SELECT GROUP_CONCAT(name ORDER BY unknown) FROM employees", project);
+      assert(!unknown.ok, "columns of the inner ORDER BY are validated");
+      assert(unknown.error.message.includes("unknown"), "it names the unknown column: " + unknown.error.message);
+      const star = SqlEngine.runSafe("SELECT GROUP_CONCAT(*) FROM employees", project);
+      assert(!star.ok, "the asterisk is not a valid argument");
+      assert(star.error.message.includes("COUNT"), "it points at COUNT as the only asterisk user: " + star.error.message);
+    });
+
+    SelfTests.add("When_GroupConcatMalformed_Expect_ParseErrors", () => {
+      const project = buildSqlTestProject();
+      const cases = [
+        ["SELECT GROUP_CONCAT() FROM employees", "expression"],
+        ["SELECT GROUP_CONCAT(name, age) FROM employees", ")"],
+        ["SELECT GROUP_CONCAT(name SEPARATOR 5) FROM employees", "separator"],
+        ["SELECT GROUP_CONCAT(name TOP age) FROM employees", "TOP"],
+      ];
+      cases.forEach(([sql, fragment]) => {
+        const outcome = SqlEngine.runSafe(sql, project);
+        assert(!outcome.ok, "it must fail: " + sql);
+        assert(outcome.error instanceof SqlParseError, "it is a parse error: " + (outcome.error && outcome.error.name));
+        assert(
+          outcome.error.message.toLowerCase().includes(fragment.toLowerCase()),
+          "the error mentions «" + fragment + "»: " + outcome.error.message,
+        );
+      });
     });
 
     SelfTests.add("When_Having_Expect_FilteredGroups", () => {

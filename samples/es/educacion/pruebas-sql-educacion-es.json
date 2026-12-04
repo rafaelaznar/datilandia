@@ -1,7 +1,7 @@
 {
   "format": "datilandia",
   "version": 2,
-  "name": "Pruebas SQL · Educación (8 tablas, 203 consultas, 32 scripts)",
+  "name": "Pruebas SQL · Educación (8 tablas, 211 consultas, 32 scripts)",
   "folders": [
     "A · Básicas y agregados",
     "B · Uniones (join)",
@@ -4042,6 +4042,252 @@
           [
             "K-101",
             3
+          ]
+        ]
+      },
+      "folder": "A · Básicas y agregados",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A50 · Todas las sedes en una línea",
+      "description": "GROUP_CONCAT sobre los nombres de las 4 sedes: separador «, » por defecto y sin separador detrás del último valor.",
+      "keywords": [
+        "educacion",
+        "agregados",
+        "sedes",
+        "group_concat"
+      ],
+      "sql": "SELECT GROUP_CONCAT(nombre SEPARATOR ', ') AS sedes FROM sedes",
+      "assert": {
+        "columns": [
+          "sedes"
+        ],
+        "rows": [
+          [
+            "Campus Norte, Campus Sur, Campus del Mar, Campus Andino"
+          ]
+        ]
+      },
+      "folder": "A · Básicas y agregados",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A51 · Sedes por país, ordenadas dentro del grupo",
+      "description": "Agrupa por país y ordena los nombres con ORDER BY dentro de GROUP_CONCAT: cada grupo sale en una sola fila.",
+      "keywords": [
+        "educacion",
+        "agregados",
+        "sedes",
+        "pais",
+        "group_concat",
+        "order-by"
+      ],
+      "sql": "SELECT pais, GROUP_CONCAT(nombre ORDER BY nombre ASC SEPARATOR '; ') AS sedes FROM sedes GROUP BY pais ORDER BY pais",
+      "assert": {
+        "columns": [
+          "pais",
+          "sedes"
+        ],
+        "rows": [
+          [
+            "Colombia",
+            "Campus Andino"
+          ],
+          [
+            "España",
+            "Campus Norte; Campus Sur; Campus del Mar"
+          ]
+        ]
+      },
+      "folder": "A · Básicas y agregados",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A52 · Categorías distintas del profesorado",
+      "description": "GROUP_CONCAT con DISTINCT y ORDER BY: quita las categorías repetidas y las ordena alfabéticamente.",
+      "keywords": [
+        "educacion",
+        "agregados",
+        "docentes",
+        "categoria",
+        "group_concat",
+        "distinct"
+      ],
+      "sql": "SELECT GROUP_CONCAT(DISTINCT categoria ORDER BY categoria ASC SEPARATOR ' · ') AS categorias FROM docentes",
+      "assert": {
+        "columns": [
+          "categorias"
+        ],
+        "rows": [
+          [
+            "Asociado · Ayudante · Catedrática · Titular"
+          ]
+        ]
+      },
+      "folder": "A · Básicas y agregados",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A53 · Cinco apellidos de estudiantes (TOP 5)",
+      "description": "TOP 5 aplicado después de ORDER BY: concatena solo los cinco primeros apellidos en orden alfabético.",
+      "keywords": [
+        "educacion",
+        "agregados",
+        "estudiantes",
+        "apellidos",
+        "group_concat",
+        "top",
+        "order-by"
+      ],
+      "sql": "SELECT GROUP_CONCAT(apellidos TOP 5 ORDER BY apellidos ASC SEPARATOR ', ') AS apellidos FROM estudiantes",
+      "assert": {
+        "columns": [
+          "apellidos"
+        ],
+        "rows": [
+          [
+            "Bermúdez Soler, Cabrera Luna, Castro Peña, Delgado Cano, Domínguez Rey"
+          ]
+        ]
+      },
+      "folder": "A · Básicas y agregados",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A54 · Capacidades de las aulas, de mayor a menor",
+      "description": "Los números se convierten a texto y se ordenan con ORDER BY DESC; el separador «/» no queda detrás de la última capacidad.",
+      "keywords": [
+        "educacion",
+        "agregados",
+        "aulas",
+        "capacidad",
+        "group_concat",
+        "order-by"
+      ],
+      "sql": "SELECT GROUP_CONCAT(capacidad ORDER BY capacidad DESC SEPARATOR '/') AS capacidades FROM aulas",
+      "assert": {
+        "columns": [
+          "capacidades"
+        ],
+        "rows": [
+          [
+            "80/70/60/55/55/50/45/40/35/30/25/24/22/20/18/12"
+          ]
+        ]
+      },
+      "folder": "A · Básicas y agregados",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A55 · Dos apellidos distintos por categoría",
+      "description": "Combina GROUP BY, DISTINCT, TOP 2, ORDER BY y SEPARATOR dentro de la misma llamada.",
+      "keywords": [
+        "educacion",
+        "agregados",
+        "docentes",
+        "categoria",
+        "apellidos",
+        "group_concat",
+        "distinct",
+        "top",
+        "order-by"
+      ],
+      "sql": "SELECT categoria, GROUP_CONCAT(DISTINCT apellidos TOP 2 ORDER BY apellidos ASC SEPARATOR '; ') AS apellidos FROM docentes GROUP BY categoria ORDER BY categoria",
+      "assert": {
+        "columns": [
+          "categoria",
+          "apellidos"
+        ],
+        "rows": [
+          [
+            "Asociado",
+            "Cano Duarte; Naranjo Peña"
+          ],
+          [
+            "Ayudante",
+            "Amrani Belkacem; Arroyo Vidal"
+          ],
+          [
+            "Catedrática",
+            "Ibáñez Luna; Kovalchuk Marín"
+          ],
+          [
+            "Titular",
+            "Ferrer Gil; Oliver Pons"
+          ]
+        ]
+      },
+      "folder": "A · Básicas y agregados",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A56 · Asignaturas de cada estudio",
+      "description": "GROUP_CONCAT sobre una unión: junta los nombres de las asignaturas de cada estudio, sin repetirlos y en orden.",
+      "keywords": [
+        "educacion",
+        "agregados",
+        "estudios",
+        "asignaturas",
+        "join",
+        "group_concat",
+        "distinct",
+        "order-by"
+      ],
+      "sql": "SELECT e.nombre AS estudio, GROUP_CONCAT(DISTINCT a.nombre ORDER BY a.nombre ASC SEPARATOR ', ') AS asignaturas FROM estudios AS e JOIN asignaturas AS a ON a.codigo_estudio = e.codigo GROUP BY e.nombre ORDER BY e.nombre",
+      "assert": {
+        "columns": [
+          "estudio",
+          "asignaturas"
+        ],
+        "rows": [
+          [
+            "Ciencia de Datos",
+            "Aprendizaje Automático, Estadística Aplicada"
+          ],
+          [
+            "Derecho",
+            "Derecho Constitucional, Derecho Mercantil"
+          ],
+          [
+            "Educación Primaria",
+            "Didáctica de las Matemáticas, Educación Inclusiva, Psicología del Desarrollo"
+          ],
+          [
+            "Ingeniería Informática",
+            "Bases de Datos, Compiladores, Estructuras de Datos, Redes de Computadores"
+          ],
+          [
+            "Ingeniería del Software",
+            "Arquitectura de Software, Pruebas y Calidad"
+          ],
+          [
+            "Medicina",
+            "Anatomía Humana, Farmacología, Salud Pública"
+          ]
+        ]
+      },
+      "folder": "A · Básicas y agregados",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A57 · Teléfonos de las sedes (los nulos se ignoran)",
+      "description": "GROUP_CONCAT ignora el teléfono null de una sede: concatena solo los tres teléfonos que existen.",
+      "keywords": [
+        "educacion",
+        "agregados",
+        "sedes",
+        "telefono",
+        "group_concat",
+        "null"
+      ],
+      "sql": "SELECT GROUP_CONCAT(telefono SEPARATOR ' | ') AS telefonos FROM sedes",
+      "assert": {
+        "columns": [
+          "telefonos"
+        ],
+        "rows": [
+          [
+            "910111222 | 954333444 | 601555666"
           ]
         ]
       },

@@ -1,7 +1,7 @@
 {
   "format": "datilandia",
   "version": 2,
-  "name": "SQL tests · Education (8 tables, 203 queries, 32 scripts)",
+  "name": "SQL tests · Education (8 tables, 211 queries, 32 scripts)",
   "folders": [
     "A · Basics and aggregation",
     "B · Joins",
@@ -4042,6 +4042,252 @@
           [
             "K-101",
             3
+          ]
+        ]
+      },
+      "folder": "A · Basics and aggregation",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A50 · All campuses on one line",
+      "description": "GROUP_CONCAT over the names of the 4 campuses: default «, » separator and no separator after the last value.",
+      "keywords": [
+        "education",
+        "aggregation",
+        "campuses",
+        "group_concat"
+      ],
+      "sql": "SELECT GROUP_CONCAT(name SEPARATOR ', ') AS campuses FROM campuses",
+      "assert": {
+        "columns": [
+          "campuses"
+        ],
+        "rows": [
+          [
+            "North Campus, South Campus, Seaside Campus, Andean Campus"
+          ]
+        ]
+      },
+      "folder": "A · Basics and aggregation",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A51 · Campuses by country, sorted inside the group",
+      "description": "Groups by country and sorts the names with ORDER BY inside GROUP_CONCAT: each group comes out as a single row.",
+      "keywords": [
+        "education",
+        "aggregation",
+        "campuses",
+        "country",
+        "group_concat",
+        "order-by"
+      ],
+      "sql": "SELECT country, GROUP_CONCAT(name ORDER BY name ASC SEPARATOR '; ') AS campuses FROM campuses GROUP BY country ORDER BY country",
+      "assert": {
+        "columns": [
+          "country",
+          "campuses"
+        ],
+        "rows": [
+          [
+            "Colombia",
+            "Andean Campus"
+          ],
+          [
+            "Spain",
+            "North Campus; Seaside Campus; South Campus"
+          ]
+        ]
+      },
+      "folder": "A · Basics and aggregation",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A52 · Distinct categories of teachers",
+      "description": "GROUP_CONCAT with DISTINCT and ORDER BY: removes the repeated categories and sorts them alphabetically.",
+      "keywords": [
+        "education",
+        "aggregation",
+        "teachers",
+        "category",
+        "group_concat",
+        "distinct"
+      ],
+      "sql": "SELECT GROUP_CONCAT(DISTINCT category ORDER BY category ASC SEPARATOR ' · ') AS categories FROM teachers",
+      "assert": {
+        "columns": [
+          "categories"
+        ],
+        "rows": [
+          [
+            "Assistant · Associate · Full professor · Senior lecturer"
+          ]
+        ]
+      },
+      "folder": "A · Basics and aggregation",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A53 · Five students’ last names (TOP 5)",
+      "description": "TOP 5 applied after ORDER BY: concatenates only the first five last names in alphabetical order.",
+      "keywords": [
+        "education",
+        "aggregation",
+        "students",
+        "last-name",
+        "group_concat",
+        "top",
+        "order-by"
+      ],
+      "sql": "SELECT GROUP_CONCAT(last_name TOP 5 ORDER BY last_name ASC SEPARATOR ', ') AS last_names FROM students",
+      "assert": {
+        "columns": [
+          "last_names"
+        ],
+        "rows": [
+          [
+            "Bermúdez Soler, Cabrera Luna, Castro Peña, Delgado Cano, Domínguez Rey"
+          ]
+        ]
+      },
+      "folder": "A · Basics and aggregation",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A54 · Classroom capacities, from largest to smallest",
+      "description": "The numbers are converted to text and sorted with ORDER BY DESC; the «/» separator is not left after the last capacity.",
+      "keywords": [
+        "education",
+        "aggregation",
+        "classrooms",
+        "capacity",
+        "group_concat",
+        "order-by"
+      ],
+      "sql": "SELECT GROUP_CONCAT(capacity ORDER BY capacity DESC SEPARATOR '/') AS capacities FROM classrooms",
+      "assert": {
+        "columns": [
+          "capacities"
+        ],
+        "rows": [
+          [
+            "80/70/60/55/55/50/45/40/35/30/25/24/22/20/18/12"
+          ]
+        ]
+      },
+      "folder": "A · Basics and aggregation",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A55 · Two distinct last names per category",
+      "description": "Combines GROUP BY, DISTINCT, TOP 2, ORDER BY and SEPARATOR in the same call.",
+      "keywords": [
+        "education",
+        "aggregation",
+        "teachers",
+        "category",
+        "last-name",
+        "group_concat",
+        "distinct",
+        "top",
+        "order-by"
+      ],
+      "sql": "SELECT category, GROUP_CONCAT(DISTINCT last_name TOP 2 ORDER BY last_name ASC SEPARATOR '; ') AS last_names FROM teachers GROUP BY category ORDER BY category",
+      "assert": {
+        "columns": [
+          "category",
+          "last_names"
+        ],
+        "rows": [
+          [
+            "Assistant",
+            "Amrani Belkacem; Arroyo Vidal"
+          ],
+          [
+            "Associate",
+            "Cano Duarte; Naranjo Peña"
+          ],
+          [
+            "Full professor",
+            "Ibáñez Luna; Kovalchuk Marín"
+          ],
+          [
+            "Senior lecturer",
+            "Ferrer Gil; Oliver Pons"
+          ]
+        ]
+      },
+      "folder": "A · Basics and aggregation",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A56 · Subjects of each degree",
+      "description": "GROUP_CONCAT over a join: gathers the names of the subjects of each degree, without repeats and in order.",
+      "keywords": [
+        "education",
+        "aggregation",
+        "degrees",
+        "subjects",
+        "join",
+        "group_concat",
+        "distinct",
+        "order-by"
+      ],
+      "sql": "SELECT d.name AS degree, GROUP_CONCAT(DISTINCT sub.name ORDER BY sub.name ASC SEPARATOR ', ') AS subjects FROM degrees AS d JOIN subjects AS sub ON sub.degree_code = d.code GROUP BY d.name ORDER BY d.name",
+      "assert": {
+        "columns": [
+          "degree",
+          "subjects"
+        ],
+        "rows": [
+          [
+            "Computer Engineering",
+            "Compilers, Computer Networks, Data Structures, Databases"
+          ],
+          [
+            "Data Science",
+            "Applied Statistics, Machine Learning"
+          ],
+          [
+            "Law",
+            "Business Law, Constitutional Law"
+          ],
+          [
+            "Medicine",
+            "Human Anatomy, Pharmacology, Public Health"
+          ],
+          [
+            "Primary Education",
+            "Developmental Psychology, Inclusive Education, Teaching Mathematics"
+          ],
+          [
+            "Software Engineering",
+            "Software Architecture, Testing and Quality"
+          ]
+        ]
+      },
+      "folder": "A · Basics and aggregation",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A57 · Campus phones (nulls are ignored)",
+      "description": "GROUP_CONCAT ignores the null phone of one campus: it concatenates only the three phones that exist.",
+      "keywords": [
+        "education",
+        "aggregation",
+        "campuses",
+        "phone",
+        "group_concat",
+        "null"
+      ],
+      "sql": "SELECT GROUP_CONCAT(phone SEPARATOR ' | ') AS phones FROM campuses",
+      "assert": {
+        "columns": [
+          "phones"
+        ],
+        "rows": [
+          [
+            "910111222 | 954333444 | 601555666"
           ]
         ]
       },

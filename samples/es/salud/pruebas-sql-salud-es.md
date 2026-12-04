@@ -1,8 +1,8 @@
-# Pruebas SQL · Salud y hospitales (20 tablas, 259 consultas, 35 scripts)
+# Pruebas SQL · Salud y hospitales (20 tablas, 267 consultas, 35 scripts)
 
 Documento generado a partir de `pruebas-sql-salud.json`.
 
-**Contenido:** 20 tablas · 259 consultas · 35 scripts.
+**Contenido:** 20 tablas · 267 consultas · 35 scripts.
 
 > Carga `pruebas-sql-salud.json` con el botón **Datos** de markilandia para que las inserciones de este documento ejecuten cada consulta y cada script y muestren su resultado.
 
@@ -757,6 +757,102 @@ SELECT id_paciente, apellidos, REGEXPR_INSTR(apellidos, ' ') AS primer_espacio F
 ```
 
 {{query:A62 · REGEXPR_INSTR sobre apellidos}}
+
+#### A63 · Todos los hospitales en una línea
+
+GROUP_CONCAT sobre los nombres de los 7 hospitales, con el separador por defecto «, ».
+
+Palabras clave: `salud`, `agregados`, `hospitales`, `group_concat`
+
+```sql
+SELECT GROUP_CONCAT(nombre SEPARATOR ', ') AS hospitales FROM hospitales
+```
+
+{{query:A63 · Todos los hospitales en una línea}}
+
+#### A64 · Hospitales por país, ordenados dentro del grupo
+
+Agrupa por país y ordena los hospitales con ORDER BY dentro de GROUP_CONCAT.
+
+Palabras clave: `salud`, `agregados`, `hospitales`, `pais`, `group_concat`, `order-by`
+
+```sql
+SELECT pais, GROUP_CONCAT(nombre ORDER BY nombre ASC SEPARATOR '; ') AS hospitales FROM hospitales GROUP BY pais ORDER BY pais
+```
+
+{{query:A64 · Hospitales por país, ordenados dentro del grupo}}
+
+#### A65 · Especialidades distintas por área
+
+DISTINCT y ORDER BY dentro de GROUP_CONCAT para listar cada área sin repetir especialidades.
+
+Palabras clave: `salud`, `agregados`, `especialidades`, `area`, `group_concat`, `distinct`, `order-by`
+
+```sql
+SELECT area, GROUP_CONCAT(DISTINCT nombre ORDER BY nombre ASC SEPARATOR ' · ') AS especialidades FROM especialidades GROUP BY area ORDER BY area
+```
+
+{{query:A65 · Especialidades distintas por área}}
+
+#### A66 · Cinco apellidos de médicos (TOP 5)
+
+TOP 5 después de ORDER BY: concatena solo los cinco primeros apellidos de los médicos.
+
+Palabras clave: `salud`, `agregados`, `medicos`, `apellidos`, `group_concat`, `top`, `order-by`
+
+```sql
+SELECT GROUP_CONCAT(apellidos TOP 5 ORDER BY apellidos ASC SEPARATOR ', ') AS apellidos FROM medicos
+```
+
+{{query:A66 · Cinco apellidos de médicos (TOP 5)}}
+
+#### A67 · Camas por hospital, de mayor a menor
+
+GROUP_CONCAT sobre una unión de hospitales y habitaciones: las camas de cada hospital, ordenadas y convertidas a texto.
+
+Palabras clave: `salud`, `agregados`, `hospitales`, `habitaciones`, `camas`, `join`, `group_concat`, `order-by`
+
+```sql
+SELECT h.nombre AS hospital, GROUP_CONCAT(r.num_camas ORDER BY r.num_camas DESC SEPARATOR '/') AS camas FROM hospitales AS h JOIN habitaciones AS r ON r.id_hospital = h.id_hospital GROUP BY h.nombre ORDER BY h.nombre
+```
+
+{{query:A67 · Camas por hospital, de mayor a menor}}
+
+#### A68 · Dos médicos distintos por categoría
+
+Combina GROUP BY, DISTINCT, TOP 2, ORDER BY y SEPARATOR en una sola llamada.
+
+Palabras clave: `salud`, `agregados`, `medicos`, `categoria`, `apellidos`, `group_concat`, `distinct`, `top`, `order-by`
+
+```sql
+SELECT categoria, GROUP_CONCAT(DISTINCT apellidos TOP 2 ORDER BY apellidos ASC SEPARATOR '; ') AS apellidos FROM medicos GROUP BY categoria ORDER BY categoria
+```
+
+{{query:A68 · Dos médicos distintos por categoría}}
+
+#### A69 · Teléfonos de los médicos (los nulos se ignoran)
+
+GROUP_CONCAT ignora los teléfonos null y concatena solo los que existen.
+
+Palabras clave: `salud`, `agregados`, `medicos`, `telefono`, `group_concat`, `null`
+
+```sql
+SELECT GROUP_CONCAT(telefono SEPARATOR ' | ') AS telefonos FROM medicos
+```
+
+{{query:A69 · Teléfonos de los médicos (los nulos se ignoran)}}
+
+#### A70 · Diagnósticos por gravedad
+
+Agrupa los diagnósticos por gravedad y concatena sus nombres en orden alfabético.
+
+Palabras clave: `salud`, `agregados`, `diagnosticos`, `gravedad`, `group_concat`, `order-by`
+
+```sql
+SELECT gravedad, GROUP_CONCAT(nombre ORDER BY nombre ASC SEPARATOR ', ') AS diagnosticos FROM diagnosticos GROUP BY gravedad ORDER BY gravedad
+```
+
+{{query:A70 · Diagnósticos por gravedad}}
 
 ### B · Uniones (join)
 

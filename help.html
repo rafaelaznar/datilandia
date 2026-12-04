@@ -508,10 +508,10 @@ return summary.map((row, index) =&gt; {
 <tr><th>Fichero</th><th>Idioma</th><th>Contenido</th></tr>
 </thead>
 <tbody>
-<tr><td><code>pruebas-sql-educacion.json</code></td><td>Español</td><td>8 tablas, 203 consultas y 32 scripts</td></tr>
-<tr><td><code>pruebas-sql-salud.json</code></td><td>Español</td><td>20 tablas, 259 consultas y 35 scripts</td></tr>
-<tr><td><code>tests-sql-education.json</code></td><td>Inglés</td><td>8 tablas, 203 consultas y 32 scripts</td></tr>
-<tr><td><code>tests-sql-health.json</code></td><td>Inglés</td><td>20 tablas, 259 consultas y 35 scripts</td></tr>
+<tr><td><code>pruebas-sql-educacion.json</code></td><td>Español</td><td>8 tablas, 211 consultas y 32 scripts</td></tr>
+<tr><td><code>pruebas-sql-salud.json</code></td><td>Español</td><td>20 tablas, 267 consultas y 35 scripts</td></tr>
+<tr><td><code>tests-sql-education.json</code></td><td>Inglés</td><td>8 tablas, 211 consultas y 32 scripts</td></tr>
+<tr><td><code>tests-sql-health.json</code></td><td>Inglés</td><td>20 tablas, 267 consultas y 35 scripts</td></tr>
 </tbody>
 </table>
 <p>Las versiones en español y en inglés son equivalentes: los mismos casos con los nombres traducidos. <b>Educación</b> usa las carpetas de tablas <b>Estructura</b>, <b>Personas</b>, <b>Académico</b> y <b>Matrículas</b>; <b>salud</b>, <b>Centro</b>, <b>Catálogos</b>, <b>Personas</b>, <b>Asistencial</b> y <b>Facturación</b>. Consultas y scripts se agrupan en dos niveles: las carpetas raíz <b>A · Básicas y agregados</b>, <b>B · Uniones (join)</b>, <b>H · Scripts como tablas</b>, <b>I · Parámetros</b> y <b>M · Alias</b>; la raíz <b>Consultas y análisis</b>, con las subcarpetas <b>C · Consultas relacionadas</b>, <b>F · Subconsultas</b>, <b>G · Uniones</b>, <b>J · PIVOT</b>, <b>K · CASE e IF</b> y <b>L · Funciones en SELECT y PIVOT</b>; y la raíz <b>Integridad y vistas</b>, con <b>D · Integridad</b> y <b>E · Vistas</b>. <b>I · Parámetros</b> reúne los ejemplos de parametrización con <code>{{ … }}</code>, incluidas varias consultas y scripts con dos parámetros cada uno. <b>M · Alias</b> trae cuatro consultas que usan un alias de salida en <code>WHERE</code>, <code>GROUP BY</code> y <code>HAVING</code>.</p>
@@ -646,7 +646,7 @@ ORDER BY 1;</pre>
 <dt>UNION / INTERSECT / EXCEPT</dt>
 <dd><code>UNION</code> apila las filas de dos <code>SELECT</code> (y de más, encadenados), <code>INTERSECT</code> deja las que están en los dos lados y <code>EXCEPT</code> las del izquierdo que no están en el derecho. Las dos partes devuelven el mismo número de columnas; sin <code>ALL</code> cada fila sale una vez y con <code>ALL</code> se cuentan las repeticiones (<code>INTERSECT ALL</code>: el mínimo de los dos lados; <code>EXCEPT ALL</code>: izquierdo menos derecho). El <code>ORDER BY</code> y el <code>LIMIT</code> finales valen para el resultado entero.</dd>
 <dt>GROUP BY / HAVING</dt>
-<dd>Agregados <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code> y <code>MAX</code>, con <code>DISTINCT</code> dentro: <code>COUNT(DISTINCT puesto)</code>. <code>HAVING</code> filtra los grupos ya calculados.</dd>
+<dd>Agregados <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code> y <code>GROUP_CONCAT</code>, con <code>DISTINCT</code> dentro: <code>COUNT(DISTINCT puesto)</code>. <code>GROUP_CONCAT</code> además admite <code>TOP n</code>, <code>ORDER BY</code> y <code>SEPARATOR 'texto'</code> dentro de la llamada. <code>HAVING</code> filtra los grupos ya calculados.</dd>
 <dt>ORDER BY</dt>
 <dd>Varias columnas, <code>ASC</code>/<code>DESC</code> y <code>NULLS FIRST</code>/<code>NULLS LAST</code>. Un número es la posición de una columna del resultado: <code>ORDER BY 2 DESC</code>. Los textos numéricos se ordenan y comparan <b>por valor</b>; el resto del texto usa collation binaria (mayúsculas, acentos y ñ cuentan), y el sitio de los valores que faltan lo manda <code>NULLS FIRST/LAST</code> aunque la clave sea <code>DESC</code> (sin indicarlo: primero en <code>ASC</code>, al final en <code>DESC</code>).</dd>
 <dt>LIMIT / OFFSET</dt>
@@ -680,7 +680,7 @@ ORDER BY 1;</pre>
 <tr><td><code>CASE … END</code></td><td>Expresión condicional. La forma buscada usa <code>WHEN condición</code> y gana la primera verdadera; la forma simple <code>CASE valor WHEN candidato</code> compara con <code>=</code>. Solo se evalúa la rama elegida; sin rama verdadera y sin <code>ELSE</code> da <code>NULL</code>; una condición <code>NULL</code> no es verdadera; todos los <code>THEN</code>/<code>ELSE</code> deben compartir un tipo común.</td><td><code>CASE WHEN 20 &lt; 20 THEN 'no' WHEN 20 BETWEEN 20 AND 50 THEN 'medio' ELSE 'alto' END</code> → <code>'medio'</code><br><code>CASE 2 WHEN 1 THEN 'uno' WHEN 2 THEN 'dos' ELSE 'otro' END</code> → <code>'dos'</code><br><code>CASE WHEN NULL THEN 'sí' ELSE 'no' END</code> → <code>'no'</code><br><code>CASE WHEN 1 = 2 THEN 'x' END</code> → <code>NULL</code></td></tr>
 </tbody>
 </table>
-<p><b>Agregados</b> (<code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code> y <code>MAX</code>) se explican en <b>GROUP BY / HAVING</b>: trabajan sobre un grupo de filas, no sobre un valor, y no pueden aparecer en <code>WHERE</code>, <code>ON</code> ni <code>GROUP BY</code>.</p>
+<p><b>Agregados</b> (<code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code> y <code>GROUP_CONCAT</code>) se explican en <b>GROUP BY / HAVING</b>: trabajan sobre un grupo de filas, no sobre un valor, y no pueden aparecer en <code>WHERE</code>, <code>ON</code> ni <code>GROUP BY</code>.</p>
 </dd>
 <dt>Tipos y conversión</dt>
 <dd>El <b>tipo del campo</b> convierte al consultar: un campo <code>number</code> con valores «31» responde a <code>= 31</code>, y uno <code>boolean</code> a <code>= true</code>. Además, cualquier texto numérico se compara por valor con un número en todas las comparaciones (<code>'31' = 31</code> es cierto). Los datos guardados no se tocan.</dd>
@@ -937,6 +937,7 @@ WHERE t.total &gt; ALL (SELECT 1 FROM cursos);</pre>
 <h4>Agregados</h4>
 <p><code>COUNT(*)</code> cuenta filas del grupo; <code>COUNT(campo)</code> cuenta solo los valores que no son <code>null</code>. <code>SUM</code>, <code>AVG</code>, <code>MIN</code> y <code>MAX</code> resumen la columna y también ignoran los <code>null</code>.</p>
 <p><code>COUNT(DISTINCT campo)</code> (y lo mismo con los demás agregados) cuenta valores distintos dentro del grupo.</p>
+<p><code>GROUP_CONCAT(expresión)</code> concatena los valores no nulos de la expresión. Su forma completa es <code>GROUP_CONCAT([DISTINCT] expresión [TOP n] [ORDER BY expresión [ASC|DESC] …] [SEPARATOR 'texto'])</code>: <code>DISTINCT</code> quita repetidos, <code>TOP n</code> se queda con los n primeros, <code>ORDER BY</code> decide el orden y <code>SEPARATOR</code> el texto que va entre valores (por defecto <code>', '</code>). El separador no se añade detrás del último valor; un grupo sin valores devuelve <code>NULL</code>; los números y booleanos se convierten a texto; y no se puede anidar ni usar en <code>WHERE</code>, <code>ON</code> o <code>GROUP BY</code>.</p>
 </section>
 <section>
 <h4>GROUP BY y HAVING</h4>
@@ -981,6 +982,15 @@ ORDER BY n DESC;</pre>
        MAX(fecha) AS ultima
 FROM empleados
 WHERE activo = true;</pre>
+<h4>Concatenar valores por grupo</h4>
+<pre class="sql-ejemplo mono">SELECT departamento,
+       GROUP_CONCAT(DISTINCT apellidos TOP 5 ORDER BY apellidos ASC SEPARATOR '; ') AS apellidos
+FROM empleados
+GROUP BY departamento
+ORDER BY departamento;</pre>
+<h4>Concatenar todos los valores con un separador</h4>
+<pre class="sql-ejemplo mono">SELECT GROUP_CONCAT(nombre SEPARATOR ', ') AS nombres
+FROM alumnos;</pre>
 <h4>Ordenar y paginar</h4>
 <pre class="sql-ejemplo mono">SELECT nombre, edad
 FROM alumnos
@@ -1376,6 +1386,11 @@ primary        = number | string | "NULL" | "TRUE" | "FALSE"
                | "(" expression ")"
                | "*"
                | case_expr
+               | "GROUP_CONCAT" "(" [ "DISTINCT" ] expression
+                                  [ "TOP" integer ]
+                                  [ "ORDER" "BY" group_concat_order
+                                    { "," group_concat_order } ]
+                                  [ "SEPARATOR" string ] ")"
                | identifier [ "(" [ "DISTINCT" ]
                                   [ "*" | expression { "," expression } ] ")"
                             | "." ( identifier | "*" ) ] ;
@@ -1387,13 +1402,16 @@ searched_case  = "CASE" "WHEN" expression "THEN" expression
 simple_case    = "CASE" expression
                  "WHEN" expression "THEN" expression
                  { "WHEN" expression "THEN" expression }
-                 [ "ELSE" expression ] "END" ;</pre>
+                 [ "ELSE" expression ] "END" ;
+group_concat_order = expression [ "ASC" | "DESC" ]
+                     [ "NULLS" ( "FIRST" | "LAST" ) ] ;</pre>
 <ul>
 <li>El orden de las reglas es el de <b>precedencia</b>: <code>OR</code> agrupa menos que <code>AND</code>, <code>AND</code> menos que <code>NOT</code>, <code>NOT</code> menos que las comparaciones, y así hasta los paréntesis. Dos detalles del dialecto: las comparaciones se pueden <b>encadenar</b> de izquierda a derecha (<code>a = b = c</code>) y la concatenación <code>||</code> se agrupa <b>antes</b> que <code>* / %</code>; por eso <code>a * b || c</code> es <code>a * (b || c)</code>. Usa paréntesis si quieres otra agrupación.</li>
 <li><code>IS</code> solo admite <code>NULL</code> (<code>IS NULL</code>, <code>IS NOT NULL</code>). En <code>BETWEEN</code> los dos extremos son expresiones aditivas; en <code>LIKE</code> el patrón es aditivo y <code>ESCAPE</code> exige un texto entre comillas.</li>
 <li><code>IN</code> admite una lista de expresiones, una subconsulta o un parámetro; <code>EXISTS</code> y las subconsultas escalares van entre paréntesis. <code>ANY</code>/<code>SOME</code>/<code>ALL</code> solo valen detrás de un comparador y delante de una subconsulta.</li>
 <li><code>CASE</code> tiene dos formas: la buscada (<code>CASE WHEN condición THEN resultado … END</code>) y la simple (<code>CASE valor WHEN candidato THEN resultado … END</code>). <code>ELSE</code> es opcional; sin rama verdadera y sin <code>ELSE</code> el resultado es <code>null</code>. En la forma simple la comparación es <code>=</code>, así que <code>null</code> no coincide con nada. Las ramas se evalúan en orden y solo se ejecuta la elegida; todos los <code>THEN</code>/<code>ELSE</code> deben compartir un tipo común. <code>IF(cond, x, y)</code> equivale a <code>CASE WHEN cond THEN x ELSE y END</code>.</li>
-<li>La gramática acepta cualquier <code>identifier(…)</code> como llamada; el validador solo admite las funciones de «Forma general y dialecto». Los agregados son <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code> y <code>MAX</code>, con <code>DISTINCT</code> dentro. No se anidan agregados, no van en <code>WHERE</code>, <code>ON</code> ni <code>GROUP BY</code>, y <code>*</code> solo vale en <code>COUNT</code>.</li>
+<li><code>GROUP_CONCAT</code> es un agregado con opciones propias: <code>GROUP_CONCAT([DISTINCT] expresión [TOP n] [ORDER BY expresión [ASC|DESC] [, …]] [SEPARATOR 'texto'])</code>. Las opciones se pueden escribir en cualquier orden; <code>TOP</code> y <code>SEPARATOR</code> no son palabras reservadas y solo se interpretan como opciones dentro de la llamada. El separador por defecto es <code>', '</code>, nunca se añade detrás del último valor y un grupo sin valores devuelve <code>null</code>.</li>
+<li>La gramática acepta cualquier <code>identifier(…)</code> como llamada; el validador solo admite las funciones de «Forma general y dialecto». Los agregados son <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code> y <code>GROUP_CONCAT</code>, con <code>DISTINCT</code> dentro; <code>GROUP_CONCAT</code> tiene además su propia forma con <code>TOP</code>, <code>ORDER BY</code> y <code>SEPARATOR</code>. No se anidan agregados, no van en <code>WHERE</code>, <code>ON</code> ni <code>GROUP BY</code>, y <code>*</code> solo vale en <code>COUNT</code>.</li>
 <li><code>table.*</code> y <code>*</code> son expresiones de la gramática; el validador decide en qué sitios tienen sentido. Con <code>GROUP BY</code>, <code>*</code> solo vale si todas las columnas que expande están agrupadas. Un nombre cualificado es <code>tabla.columna</code> o <code>tabla.*</code>, con un solo punto.</li>
 </ul>
 
@@ -1480,7 +1498,7 @@ hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
 <li><b>IN y NOT IN.</b> Si hay una coincidencia, <code>IN</code> es <code>true</code> y <code>NOT IN</code> es <code>false</code>. Si no hay coincidencia pero la lista o la subconsulta contiene <code>null</code>, el resultado es <code>null</code>; por eso un <code>NOT IN</code> con <code>null</code> puede no devolver las filas que esperas.</li>
 <li><b>BETWEEN y LIKE.</b> <code>BETWEEN</code> incluye los dos extremos. <code>LIKE</code> usa <code>%</code> para cualquier secuencia y <code>_</code> para un carácter, distingue mayúsculas de minúsculas, acentos y ñ (igual que <code>=</code>) y admite <code>ESCAPE</code> (por defecto <code>\</code>). Si el valor o el patrón es <code>null</code>, el resultado es <code>null</code>.</li>
 <li><b>ANY, SOME, ALL, EXISTS y subconsultas.</b> <code>ANY</code>/<code>SOME</code> son verdaderos si alguna comparación lo es y <code>ALL</code> si todas lo son; con una subconsulta vacía, <code>ANY</code> es <code>false</code> y <code>ALL</code> es <code>true</code>; si no hay ninguna comparación que decida y aparece un <code>null</code>, el resultado es <code>null</code>. <code>EXISTS</code> solo mira si hay filas. Una subconsulta escalar debe devolver una columna y como máximo una fila: sin filas da <code>null</code> y con más de una es un error. Una subconsulta correlacionada se evalúa para cada fila exterior; una que no depende de fuera se calcula una vez.</li>
-<li><b>Agregados.</b> <code>COUNT(*)</code> cuenta filas; <code>COUNT(expr)</code> cuenta valores no nulos; <code>SUM</code> y <code>AVG</code> ignoran los <code>null</code> (<code>AVG</code> divide entre los valores no nulos); <code>MIN</code>/<code>MAX</code> ignoran los <code>null</code>; sin valores, todos salvo <code>COUNT</code> devuelven <code>null</code>. <code>DISTINCT</code> dentro del agregado quita valores repetidos. Las columnas propias que no están dentro de un agregado deben estar agrupadas: o aparecen ellas solas en la lista de <code>GROUP BY</code>, o la expresión del <code>SELECT</code> en la que aparecen (o una parte de ella) coincide con una expresión de <code>GROUP BY</code> o con una función de ella. Agrupar por <code>a + b</code> no permite seleccionar <code>a</code>.</li>
+<li><b>Agregados.</b> <code>COUNT(*)</code> cuenta filas; <code>COUNT(expr)</code> cuenta valores no nulos; <code>SUM</code> y <code>AVG</code> ignoran los <code>null</code> (<code>AVG</code> divide entre los valores no nulos); <code>MIN</code>/<code>MAX</code> ignoran los <code>null</code>; sin valores, todos salvo <code>COUNT</code> devuelven <code>null</code>. <code>DISTINCT</code> dentro del agregado quita valores repetidos. <code>GROUP_CONCAT</code> concatena los valores no nulos, admite <code>DISTINCT</code>, <code>TOP n</code>, <code>ORDER BY</code> y <code>SEPARATOR 'texto'</code>, no añade el separador detrás del último valor y devuelve <code>null</code> si no queda ninguno. Las columnas propias que no están dentro de un agregado deben estar agrupadas: o aparecen ellas solas en la lista de <code>GROUP BY</code>, o la expresión del <code>SELECT</code> en la que aparecen (o una parte de ella) coincide con una expresión de <code>GROUP BY</code> o con una función de ella. Agrupar por <code>a + b</code> no permite seleccionar <code>a</code>.</li>
 <li><b>Comparaciones, tipos y collation.</b> Todas las comparaciones (<code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>BETWEEN</code>, <code>IN</code>, <code>CASE</code>, <code>NULLIF</code> y <code>ANY</code>/<code>ALL</code>) usan la misma regla. Un número y un texto numérico se comparan por su valor en los dos sentidos: <code>'10' = 10</code>, <code>'010' = 10</code> y <code>' 10 ' &gt;= 10</code> son ciertos; <code>'1e3'</code> no es un texto numérico y sigue siendo texto. Un booleano solo coincide con otro booleano (<code>1</code> no es <code>true</code>) y los tipos distintos se ordenan <code>boolean &lt; number &lt; string</code>. Los campos con tipo declarado se convierten antes de comparar (un <code>number</code> convierte sus textos, un <code>boolean</code> sus «true»/«false»).</li>
 <li><b>Collation del texto.</b> El texto se compara con collation binaria: por punto de código Unicode, distinguiendo mayúsculas, acentos y ñ. Por eso <code>'Ana' &lt;&gt; 'ana'</code>, <code>'García' &lt;&gt; 'Garcia'</code>, <code>'Ibañez' &lt;&gt; 'Ibanez'</code>, <code>'z' &lt; 'ñ'</code> y <code>'A' &lt; 'a'</code>. <code>LIKE</code> usa la misma collation, así que también distingue mayúsculas y acentos; para una búsqueda sin distinguir mayúsculas, usa <code>LOWER(...)</code> o <code>UPPER(...)</code>. No hay plegado de acentos ni orden alfabético español: la ñ va después de la z porque su punto de código es mayor.</li>
 <li><b>Aritmética y funciones.</b> Una operación con <code>null</code> da <code>null</code>; dividir o hacer <code>%</code> entre cero da <code>null</code>; <code>||</code> y <code>CONCAT</code> dan <code>null</code> si algún argumento es <code>null</code>. Las funciones escalares suelen devolver <code>null</code> si un argumento lo es, salvo <code>COALESCE</code>, <code>IFNULL</code> y <code>NULLIF</code>.</li>
@@ -1530,7 +1548,7 @@ hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
 
 <ul>
 <li><b>Nombres y dependencias.</b> Las tablas, consultas, scripts y columnas deben existir; las consultas se pueden leer como tablas (vistas) y no puede haber círculos. El nombre de una tabla gana al de una consulta con el mismo nombre.</li>
-<li><b>Funciones y agregados.</b> Solo se ejecutan las funciones admitidas, con su número de argumentos; <code>CASE</code> e <code>IF</code> son expresiones y siguen sus propias reglas (ramas y tipo común). <code>DISTINCT</code> solo vale dentro de un agregado, los agregados no se anidan ni aparecen en <code>WHERE</code>, <code>ON</code> o <code>GROUP BY</code>, y <code>*</code> solo vale en <code>COUNT</code>.</li>
+<li><b>Funciones y agregados.</b> Solo se ejecutan las funciones admitidas, con su número de argumentos; <code>CASE</code> e <code>IF</code> son expresiones y siguen sus propias reglas (ramas y tipo común). <code>DISTINCT</code> solo vale dentro de un agregado, los agregados no se anidan ni aparecen en <code>WHERE</code>, <code>ON</code> o <code>GROUP BY</code>, y <code>*</code> solo vale en <code>COUNT</code>. <code>GROUP_CONCAT</code> se analiza con su forma propia y las expresiones de su <code>ORDER BY</code> interno también se validan: sus columnas deben existir y no pueden contener otro agregado.</li>
 <li><b>Límites de PIVOT.</b> <code>TOP</code>/<code>BOTTOM</code> solo se aplica a la última dimensión de su eje; <code>WITHIN PARENT</code> no vale en la primera; <code>SUBTOTAL BY</code> no puede usar la última; <code>COMPUTE CELLS</code> solo vale para <code>SUM</code>, <code>COUNT</code>, <code>MIN</code> y <code>MAX</code> sin <code>DISTINCT</code> ni <code>SHOW</code>; <code>ONLY</code> debe nombrar medidas existentes y los alias de medida no se repiten.</li>
 <li><b>Parámetros.</b> Los rangos admiten como máximo 1000 valores y las fuentes como máximo 2000 filas; el valor elegido no se guarda en el proyecto. Los detalles están en «Parámetros de consultas y scripts».</li>
 <li><b>Solo lectura y una sentencia.</b> No hay <code>INSERT</code>, <code>UPDATE</code> ni <code>DELETE</code>, ni <code>CAST</code>, <code>WITH</code> ni funciones de ventana: todo eso no está en la gramática. <code>CASE</code> e <code>IF</code> sí están: son expresiones condicionales, no sentencias de escritura. Se ejecuta una sola sentencia; lo que vaya después del <code>;</code> final es un error.</li>
@@ -1979,10 +1997,10 @@ return summary.map((row, index) =&gt; {
 <tr><th>File</th><th>Language</th><th>Content</th></tr>
 </thead>
 <tbody>
-<tr><td><code>pruebas-sql-educacion.json</code></td><td>Spanish</td><td>8 tables, 203 queries and 32 scripts</td></tr>
-<tr><td><code>pruebas-sql-salud.json</code></td><td>Spanish</td><td>20 tables, 259 queries and 35 scripts</td></tr>
-<tr><td><code>tests-sql-education.json</code></td><td>English</td><td>8 tables, 203 queries and 32 scripts</td></tr>
-<tr><td><code>tests-sql-health.json</code></td><td>English</td><td>20 tables, 259 queries and 35 scripts</td></tr>
+<tr><td><code>pruebas-sql-educacion.json</code></td><td>Spanish</td><td>8 tables, 211 queries and 32 scripts</td></tr>
+<tr><td><code>pruebas-sql-salud.json</code></td><td>Spanish</td><td>20 tables, 267 queries and 35 scripts</td></tr>
+<tr><td><code>tests-sql-education.json</code></td><td>English</td><td>8 tables, 211 queries and 32 scripts</td></tr>
+<tr><td><code>tests-sql-health.json</code></td><td>English</td><td>20 tables, 267 queries and 35 scripts</td></tr>
 </tbody>
 </table>
 <p>The Spanish and English versions are equivalent: the same cases with translated names. <b>Education</b> uses the table folders <b>Structure</b>, <b>People</b>, <b>Academic</b> and <b>Enrollments</b>; <b>health</b> uses <b>Hospital</b>, <b>Catalogues</b>, <b>People</b>, <b>Care</b> and <b>Billing</b>. Queries and scripts are grouped in two levels: the root folders <b>A · Basics and aggregation</b>, <b>B · Joins</b>, <b>H · Scripts as tables</b>, <b>I · Parameters</b> and <b>M · Aliases</b>; the root <b>Queries and analysis</b>, with the subfolders <b>C · Related queries</b>, <b>F · Subqueries</b>, <b>G · Unions</b>, <b>J · PIVOT</b>, <b>K · CASE and IF</b> and <b>L · Functions in SELECT and PIVOT</b>; and the root <b>Integrity and views</b>, with <b>D · Integrity</b> and <b>E · Views</b>. <b>I · Parameters</b> gathers the parameterised examples with <code>{{ … }}</code>, including several queries and scripts with two parameters each. <b>M · Aliases</b> brings four queries that use an output alias in <code>WHERE</code>, <code>GROUP BY</code> and <code>HAVING</code>.</p>
@@ -2117,7 +2135,7 @@ ORDER BY 1;</pre>
 <dt>UNION / INTERSECT / EXCEPT</dt>
 <dd><code>UNION</code> stacks the rows of two <code>SELECT</code>s (and of more, chained), <code>INTERSECT</code> keeps those present on both sides and <code>EXCEPT</code> those of the left that are not on the right. Both sides return the same number of columns; without <code>ALL</code> every row appears once and with <code>ALL</code> the repetitions count (<code>INTERSECT ALL</code>: the minimum of both sides; <code>EXCEPT ALL</code>: left minus right). The final <code>ORDER BY</code> and <code>LIMIT</code> apply to the whole result.</dd>
 <dt>GROUP BY / HAVING</dt>
-<dd>Aggregates <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code> and <code>MAX</code>, with <code>DISTINCT</code> inside: <code>COUNT(DISTINCT position)</code>. <code>HAVING</code> filters the groups already computed.</dd>
+<dd>Aggregates <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code> and <code>GROUP_CONCAT</code>, with <code>DISTINCT</code> inside: <code>COUNT(DISTINCT position)</code>. <code>GROUP_CONCAT</code> also accepts <code>TOP n</code>, <code>ORDER BY</code> and <code>SEPARATOR 'text'</code> inside the call. <code>HAVING</code> filters the groups already computed.</dd>
 <dt>ORDER BY</dt>
 <dd>Several columns, <code>ASC</code>/<code>DESC</code> and <code>NULLS FIRST</code>/<code>NULLS LAST</code>. A number is the position of a column of the result: <code>ORDER BY 2 DESC</code>. Numeric texts are sorted and compared <b>by value</b>; the rest of the text uses a binary collation (case, accents and ñ count), and where the missing values go is decided by <code>NULLS FIRST/LAST</code> even if the key is <code>DESC</code> (without saying it: first in <code>ASC</code>, at the end in <code>DESC</code>).</dd>
 <dt>LIMIT / OFFSET</dt>
@@ -2151,7 +2169,7 @@ ORDER BY 1;</pre>
 <tr><td><code>CASE … END</code></td><td>Conditional expression. The searched form uses <code>WHEN condition</code> and picks the first true one; the simple form <code>CASE value WHEN candidate</code> compares with <code>=</code>. Only the chosen branch is evaluated; no true branch and no <code>ELSE</code> gives <code>NULL</code>; a <code>NULL</code> condition is not true; every <code>THEN</code>/<code>ELSE</code> must share a common type.</td><td><code>CASE WHEN 20 &lt; 20 THEN 'no' WHEN 20 BETWEEN 20 AND 50 THEN 'medium' ELSE 'high' END</code> → <code>'medium'</code><br><code>CASE 2 WHEN 1 THEN 'one' WHEN 2 THEN 'two' ELSE 'other' END</code> → <code>'two'</code><br><code>CASE WHEN NULL THEN 'yes' ELSE 'no' END</code> → <code>'no'</code><br><code>CASE WHEN 1 = 2 THEN 'x' END</code> → <code>NULL</code></td></tr>
 </tbody>
 </table>
-<p><b>Aggregates</b> (<code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code> and <code>MAX</code>) are explained in <b>GROUP BY / HAVING</b>: they work on a group of rows, not on one value, and cannot appear in <code>WHERE</code>, <code>ON</code> or <code>GROUP BY</code>.</p>
+<p><b>Aggregates</b> (<code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code> and <code>GROUP_CONCAT</code>) are explained in <b>GROUP BY / HAVING</b>: they work on a group of rows, not on one value, and cannot appear in <code>WHERE</code>, <code>ON</code> or <code>GROUP BY</code>.</p>
 </dd>
 <dt>Types and conversion</dt>
 <dd>The <b>field type</b> converts when querying: a <code>number</code> field with «31» values responds to <code>= 31</code>, and a <code>boolean</code> one to <code>= true</code>. In addition, any numeric text is compared by value with a number in every comparison (<code>'31' = 31</code> is true). The stored data is not touched.</dd>
@@ -2408,6 +2426,7 @@ WHERE t.total &gt; ALL (SELECT 1 FROM cursos);</pre>
 <h4>Aggregates</h4>
 <p><code>COUNT(*)</code> counts rows of the group; <code>COUNT(field)</code> counts only the values that are not <code>null</code>. <code>SUM</code>, <code>AVG</code>, <code>MIN</code> and <code>MAX</code> summarise the column and also ignore the <code>null</code>s.</p>
 <p><code>COUNT(DISTINCT field)</code> (and the same with the other aggregates) counts distinct values inside the group.</p>
+<p><code>GROUP_CONCAT(expression)</code> concatenates the non-null values of the expression. Its complete form is <code>GROUP_CONCAT([DISTINCT] expression [TOP n] [ORDER BY expression [ASC|DESC] …] [SEPARATOR 'text'])</code>: <code>DISTINCT</code> removes repeats, <code>TOP n</code> keeps the first n, <code>ORDER BY</code> decides the order and <code>SEPARATOR</code> the text between values (by default <code>', '</code>). The separator is not added after the last value; a group with no values returns <code>NULL</code>; numbers and booleans are converted to text; and the function cannot be nested or used in <code>WHERE</code>, <code>ON</code> or <code>GROUP BY</code>.</p>
 </section>
 <section>
 <h4>GROUP BY y HAVING</h4>
@@ -2452,6 +2471,15 @@ ORDER BY n DESC;</pre>
        MAX(fecha) AS ultima
 FROM empleados
 WHERE activo = true;</pre>
+<h4>Concatenate values per group</h4>
+<pre class="sql-ejemplo mono">SELECT department,
+       GROUP_CONCAT(DISTINCT last_name TOP 5 ORDER BY last_name ASC SEPARATOR '; ') AS last_names
+FROM employees
+GROUP BY department
+ORDER BY department;</pre>
+<h4>Concatenate every value with a separator</h4>
+<pre class="sql-ejemplo mono">SELECT GROUP_CONCAT(name SEPARATOR ', ') AS names
+FROM students;</pre>
 <h4>Sort and paginate</h4>
 <pre class="sql-ejemplo mono">SELECT nombre, edad
 FROM alumnos
@@ -2847,6 +2875,11 @@ primary        = number | string | "NULL" | "TRUE" | "FALSE"
                | "(" expression ")"
                | "*"
                | case_expr
+               | "GROUP_CONCAT" "(" [ "DISTINCT" ] expression
+                                  [ "TOP" integer ]
+                                  [ "ORDER" "BY" group_concat_order
+                                    { "," group_concat_order } ]
+                                  [ "SEPARATOR" string ] ")"
                | identifier [ "(" [ "DISTINCT" ]
                                   [ "*" | expression { "," expression } ] ")"
                             | "." ( identifier | "*" ) ] ;
@@ -2858,13 +2891,15 @@ searched_case  = "CASE" "WHEN" expression "THEN" expression
 simple_case    = "CASE" expression
                  "WHEN" expression "THEN" expression
                  { "WHEN" expression "THEN" expression }
-                 [ "ELSE" expression ] "END" ;</pre>
+                 [ "ELSE" expression ] "END" ;
+group_concat_order = expression [ "ASC" | "DESC" ]
+                     [ "NULLS" ( "FIRST" | "LAST" ) ] ;</pre>
 <ul>
 <li>The order of the rules is the <b>precedence</b> order: <code>OR</code> binds less than <code>AND</code>, <code>AND</code> less than <code>NOT</code>, <code>NOT</code> less than comparisons, and so on down to brackets. Two details of this dialect: comparisons can be <b>chained</b> left to right (<code>a = b = c</code>) and concatenation <code>||</code> binds <b>before</b> <code>* / %</code>; therefore <code>a * b || c</code> is <code>a * (b || c)</code>. Use brackets for any other grouping.</li>
 <li><code>IS</code> only accepts <code>NULL</code> (<code>IS NULL</code>, <code>IS NOT NULL</code>). In <code>BETWEEN</code> both bounds are additive expressions; in <code>LIKE</code> the pattern is additive and <code>ESCAPE</code> requires a quoted string.</li>
 <li><code>IN</code> accepts a list of expressions, a subquery or a parameter; <code>EXISTS</code> and scalar subqueries go between brackets. <code>ANY</code>/<code>SOME</code>/<code>ALL</code> are only valid after a comparison operator and before a subquery.</li>
 <li><code>CASE</code> has two forms: searched (<code>CASE WHEN condition THEN result … END</code>) and simple (<code>CASE value WHEN candidate THEN result … END</code>). <code>ELSE</code> is optional; with no true branch and no <code>ELSE</code> the result is <code>null</code>. In the simple form the comparison is <code>=</code>, so <code>null</code> matches nothing. The branches are evaluated in order and only the chosen one runs; every <code>THEN</code>/<code>ELSE</code> must share a common type. <code>IF(cond, x, y)</code> is equivalent to <code>CASE WHEN cond THEN x ELSE y END</code>.</li>
-<li>The grammar accepts any <code>identifier(…)</code> as a call; the validator only supports the functions in “General shape and dialect”. The aggregates are <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code> and <code>MAX</code>, with <code>DISTINCT</code> inside. Aggregates are not nested, do not go in <code>WHERE</code>, <code>ON</code> or <code>GROUP BY</code>, and <code>*</code> is only valid in <code>COUNT</code>.</li>
+<li>The grammar accepts any <code>identifier(…)</code> as a call; the validator only supports the functions in “General shape and dialect”. The aggregates are <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code> and <code>GROUP_CONCAT</code>, with <code>DISTINCT</code> inside; <code>GROUP_CONCAT</code> also has its own form with <code>TOP</code>, <code>ORDER BY</code> and <code>SEPARATOR</code>. Aggregates are not nested, do not go in <code>WHERE</code>, <code>ON</code> or <code>GROUP BY</code>, and <code>*</code> is only valid in <code>COUNT</code>.</li>
 <li><code>table.*</code> and <code>*</code> are expressions of the grammar; the validator decides where they make sense. With <code>GROUP BY</code>, <code>*</code> is only valid when every column it expands is grouped. A qualified name is <code>table.column</code> or <code>table.*</code>, with a single dot.</li>
 </ul>
 
@@ -2951,7 +2986,7 @@ hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
 <li><b>IN and NOT IN.</b> If there is a match, <code>IN</code> is <code>true</code> and <code>NOT IN</code> is <code>false</code>. If there is no match but the list or subquery contains <code>null</code>, the result is <code>null</code>; that is why a <code>NOT IN</code> with <code>null</code> may not return the rows you expect.</li>
 <li><b>BETWEEN and LIKE.</b> <code>BETWEEN</code> includes both bounds. <code>LIKE</code> uses <code>%</code> for any sequence and <code>_</code> for one character, distinguishes upper and lower case, accents and ñ (just like <code>=</code>) and accepts <code>ESCAPE</code> (by default <code>\</code>). If the value or the pattern is <code>null</code>, the result is <code>null</code>.</li>
 <li><b>ANY, SOME, ALL, EXISTS and subqueries.</b> <code>ANY</code>/<code>SOME</code> are true if any comparison is true and <code>ALL</code> if every one is; with an empty subquery, <code>ANY</code> is <code>false</code> and <code>ALL</code> is <code>true</code>; if no comparison decides and a <code>null</code> appears, the result is <code>null</code>. <code>EXISTS</code> only checks whether there are rows. A scalar subquery must return one column and at most one row: with no rows it gives <code>null</code> and with more than one it is an error. A correlated subquery runs for every outer row; one that does not depend on the outside is computed once.</li>
-<li><b>Aggregates.</b> <code>COUNT(*)</code> counts rows; <code>COUNT(expr)</code> counts non-null values; <code>SUM</code> and <code>AVG</code> ignore <code>null</code> (<code>AVG</code> divides by the non-null values); <code>MIN</code>/<code>MAX</code> ignore <code>null</code>; with no values, all except <code>COUNT</code> return <code>null</code>. <code>DISTINCT</code> inside the aggregate removes repeated values. Columns of the query that are not inside an aggregate must be grouped: either they appear on their own in the <code>GROUP BY</code> list, or the SELECT expression they belong to (or a part of it) matches a <code>GROUP BY</code> expression or a function of one. Grouping by <code>a + b</code> does not allow selecting <code>a</code>.</li>
+<li><b>Aggregates.</b> <code>COUNT(*)</code> counts rows; <code>COUNT(expr)</code> counts non-null values; <code>SUM</code> and <code>AVG</code> ignore <code>null</code> (<code>AVG</code> divides by the non-null values); <code>MIN</code>/<code>MAX</code> ignore <code>null</code>; with no values, all except <code>COUNT</code> return <code>null</code>. <code>DISTINCT</code> inside the aggregate removes repeated values. <code>GROUP_CONCAT</code> concatenates the non-null values, accepts <code>DISTINCT</code>, <code>TOP n</code>, <code>ORDER BY</code> and <code>SEPARATOR 'text'</code>, does not add the separator after the last value and returns <code>null</code> when no value is left. Columns of the query that are not inside an aggregate must be grouped: either they appear on their own in the <code>GROUP BY</code> list, or the SELECT expression they belong to (or a part of it) matches a <code>GROUP BY</code> expression or a function of one. Grouping by <code>a + b</code> does not allow selecting <code>a</code>.</li>
 <li><b>Comparisons, types and collation.</b> Every comparison (<code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>BETWEEN</code>, <code>IN</code>, <code>CASE</code>, <code>NULLIF</code> and <code>ANY</code>/<code>ALL</code>) uses the same rule. A number and a numeric text are compared by value in both directions: <code>'10' = 10</code>, <code>'010' = 10</code> and <code>' 10 ' &gt;= 10</code> are true; <code>'1e3'</code> is not a numeric text and stays text. A boolean only matches another boolean (<code>1</code> is not <code>true</code>) and different types are ordered <code>boolean &lt; number &lt; string</code>. Fields with a declared type are converted before comparing (a <code>number</code> converts its texts, a <code>boolean</code> its «true»/«false»).</li>
 <li><b>Text collation.</b> Text is compared with a binary collation: by Unicode code point, distinguishing case, accents and ñ. That is why <code>'Ana' &lt;&gt; 'ana'</code>, <code>'García' &lt;&gt; 'Garcia'</code>, <code>'Ibañez' &lt;&gt; 'Ibanez'</code>, <code>'z' &lt; 'ñ'</code> and <code>'A' &lt; 'a'</code>. <code>LIKE</code> uses the same collation, so it also distinguishes case and accents; for a case-insensitive search use <code>LOWER(...)</code> or <code>UPPER(...)</code>. There is no accent folding and no Spanish alphabetical order: ñ goes after z because its code point is greater.</li>
 <li><b>Arithmetic and functions.</b> An operation with <code>null</code> gives <code>null</code>; dividing or taking <code>%</code> by zero gives <code>null</code>; <code>||</code> and <code>CONCAT</code> give <code>null</code> if any argument is <code>null</code>. Scalar functions usually return <code>null</code> if an argument is <code>null</code>, except <code>COALESCE</code>, <code>IFNULL</code> and <code>NULLIF</code>.</li>
@@ -3001,7 +3036,7 @@ hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
 
 <ul>
 <li><b>Names and dependencies.</b> Tables, queries, scripts and columns must exist; queries can be read as tables (views) and cannot form cycles. A table name wins over a query with the same name.</li>
-<li><b>Functions and aggregates.</b> Only the supported functions run, with their number of arguments; <code>CASE</code> and <code>IF</code> are expressions and follow their own rules (branches and a common type). <code>DISTINCT</code> is only valid inside an aggregate, aggregates are not nested and do not appear in <code>WHERE</code>, <code>ON</code> or <code>GROUP BY</code>, and <code>*</code> is only valid in <code>COUNT</code>.</li>
+<li><b>Functions and aggregates.</b> Only the supported functions run, with their number of arguments; <code>CASE</code> and <code>IF</code> are expressions and follow their own rules (branches and a common type). <code>DISTINCT</code> is only valid inside an aggregate, aggregates are not nested and do not appear in <code>WHERE</code>, <code>ON</code> or <code>GROUP BY</code>, and <code>*</code> is only valid in <code>COUNT</code>. <code>GROUP_CONCAT</code> is parsed with its own form and the expressions of its inner <code>ORDER BY</code> are validated too: their columns must exist and they cannot contain another aggregate.</li>
 <li><b>PIVOT limits.</b> <code>TOP</code>/<code>BOTTOM</code> only applies to the last dimension of its axis; <code>WITHIN PARENT</code> is not valid on the first; <code>SUBTOTAL BY</code> cannot use the last; <code>COMPUTE CELLS</code> is only valid for <code>SUM</code>, <code>COUNT</code>, <code>MIN</code> and <code>MAX</code> without <code>DISTINCT</code> or <code>SHOW</code>; <code>ONLY</code> must name existing measures and measure aliases cannot repeat.</li>
 <li><b>Parameters.</b> Ranges allow at most 1000 values and sources at most 2000 rows; the chosen value is not saved in the project. The details are in “Parameters of queries and scripts”.</li>
 <li><b>Read-only and one statement.</b> There is no <code>INSERT</code>, <code>UPDATE</code> or <code>DELETE</code>, and no <code>CAST</code>, <code>WITH</code> or window functions: none of that is in the grammar. <code>CASE</code> and <code>IF</code> are available: they are conditional expressions, not writing statements. One statement runs; anything after the final <code>;</code> is an error.</li>

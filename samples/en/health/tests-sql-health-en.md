@@ -1,8 +1,8 @@
-# SQL tests · Health and hospitals (20 tables, 259 queries, 35 scripts)
+# SQL tests · Health and hospitals (20 tables, 267 queries, 35 scripts)
 
 Document generated from `tests-sql-health.json`.
 
-**Contents:** 20 tables · 259 queries · 35 scripts.
+**Contents:** 20 tables · 267 queries · 35 scripts.
 
 > Load `tests-sql-health.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -757,6 +757,102 @@ SELECT id_patient, last_name, REGEXPR_INSTR(last_name, ' ') AS first_space FROM 
 ```
 
 {{query:A62 · REGEXPR_INSTR over last names}}
+
+#### A63 · All hospitals on one line
+
+GROUP_CONCAT over the names of the 7 hospitals, with the default «, » separator.
+
+Keywords: `health`, `aggregation`, `hospitals`, `group_concat`
+
+```sql
+SELECT GROUP_CONCAT(name SEPARATOR ', ') AS hospitals FROM hospitals
+```
+
+{{query:A63 · All hospitals on one line}}
+
+#### A64 · Hospitals by country, sorted inside the group
+
+Groups by country and sorts the hospitals with ORDER BY inside GROUP_CONCAT.
+
+Keywords: `health`, `aggregation`, `hospitals`, `country`, `group_concat`, `order-by`
+
+```sql
+SELECT country, GROUP_CONCAT(name ORDER BY name ASC SEPARATOR '; ') AS hospitals FROM hospitals GROUP BY country ORDER BY country
+```
+
+{{query:A64 · Hospitals by country, sorted inside the group}}
+
+#### A65 · Distinct specialties per area
+
+DISTINCT and ORDER BY inside GROUP_CONCAT to list each area without repeated specialties.
+
+Keywords: `health`, `aggregation`, `specialties`, `area`, `group_concat`, `distinct`, `order-by`
+
+```sql
+SELECT area, GROUP_CONCAT(DISTINCT name ORDER BY name ASC SEPARATOR ' · ') AS specialties FROM specialties GROUP BY area ORDER BY area
+```
+
+{{query:A65 · Distinct specialties per area}}
+
+#### A66 · Five doctors’ last names (TOP 5)
+
+TOP 5 after ORDER BY: concatenates only the first five last names of the doctors.
+
+Keywords: `health`, `aggregation`, `doctors`, `last-name`, `group_concat`, `top`, `order-by`
+
+```sql
+SELECT GROUP_CONCAT(last_name TOP 5 ORDER BY last_name ASC SEPARATOR ', ') AS last_names FROM doctors
+```
+
+{{query:A66 · Five doctors’ last names (TOP 5)}}
+
+#### A67 · Beds per hospital, from most to fewest
+
+GROUP_CONCAT over a join between hospitals and rooms: the beds of each hospital, sorted and converted to text.
+
+Keywords: `health`, `aggregation`, `hospitals`, `rooms`, `beds`, `join`, `group_concat`, `order-by`
+
+```sql
+SELECT h.name AS hospital, GROUP_CONCAT(r.num_beds ORDER BY r.num_beds DESC SEPARATOR '/') AS beds FROM hospitals AS h JOIN rooms AS r ON r.id_hospital = h.id_hospital GROUP BY h.name ORDER BY h.name
+```
+
+{{query:A67 · Beds per hospital, from most to fewest}}
+
+#### A68 · Two distinct doctors per category
+
+Combines GROUP BY, DISTINCT, TOP 2, ORDER BY and SEPARATOR in a single call.
+
+Keywords: `health`, `aggregation`, `doctors`, `category`, `last-name`, `group_concat`, `distinct`, `top`, `order-by`
+
+```sql
+SELECT category, GROUP_CONCAT(DISTINCT last_name TOP 2 ORDER BY last_name ASC SEPARATOR '; ') AS last_names FROM doctors GROUP BY category ORDER BY category
+```
+
+{{query:A68 · Two distinct doctors per category}}
+
+#### A69 · Doctors’ phones (nulls are ignored)
+
+GROUP_CONCAT ignores the null phones and concatenates only the ones that exist.
+
+Keywords: `health`, `aggregation`, `doctors`, `phone`, `group_concat`, `null`
+
+```sql
+SELECT GROUP_CONCAT(phone SEPARATOR ' | ') AS phones FROM doctors
+```
+
+{{query:A69 · Doctors’ phones (nulls are ignored)}}
+
+#### A70 · Diagnoses by severity
+
+Groups the diagnoses by severity and concatenates their names in alphabetical order.
+
+Keywords: `health`, `aggregation`, `diagnoses`, `severity`, `group_concat`, `order-by`
+
+```sql
+SELECT severity, GROUP_CONCAT(name ORDER BY name ASC SEPARATOR ', ') AS diagnoses FROM diagnoses GROUP BY severity ORDER BY severity
+```
+
+{{query:A70 · Diagnoses by severity}}
 
 ### B · Joins
 

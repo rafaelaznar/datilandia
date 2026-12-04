@@ -1,7 +1,7 @@
 {
   "format": "datilandia",
   "version": 2,
-  "name": "Pruebas SQL · Salud y hospitales (20 tablas, 259 consultas, 35 scripts)",
+  "name": "Pruebas SQL · Salud y hospitales (20 tablas, 267 consultas, 35 scripts)",
   "folders": [
     "A · Básicas y agregados",
     "B · Uniones (join)",
@@ -13831,6 +13831,277 @@
             5,
             "Díaz Domínguez",
             5
+          ]
+        ]
+      },
+      "folder": "A · Básicas y agregados",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A63 · Todos los hospitales en una línea",
+      "description": "GROUP_CONCAT sobre los nombres de los 7 hospitales, con el separador por defecto «, ».",
+      "keywords": [
+        "salud",
+        "agregados",
+        "hospitales",
+        "group_concat"
+      ],
+      "sql": "SELECT GROUP_CONCAT(nombre SEPARATOR ', ') AS hospitales FROM hospitales",
+      "assert": {
+        "columns": [
+          "hospitales"
+        ],
+        "rows": [
+          [
+            "Hospital Universitario La Paz, Hospital Clínic de Barcelona, Hospital Virgen del Rocío, Hospital General de Valencia, Clínica Santa Elena, Hospital Metropolitano de Quito, Hospital San José"
+          ]
+        ]
+      },
+      "folder": "A · Básicas y agregados",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A64 · Hospitales por país, ordenados dentro del grupo",
+      "description": "Agrupa por país y ordena los hospitales con ORDER BY dentro de GROUP_CONCAT.",
+      "keywords": [
+        "salud",
+        "agregados",
+        "hospitales",
+        "pais",
+        "group_concat",
+        "order-by"
+      ],
+      "sql": "SELECT pais, GROUP_CONCAT(nombre ORDER BY nombre ASC SEPARATOR '; ') AS hospitales FROM hospitales GROUP BY pais ORDER BY pais",
+      "assert": {
+        "columns": [
+          "pais",
+          "hospitales"
+        ],
+        "rows": [
+          [
+            "Colombia",
+            "Clínica Santa Elena"
+          ],
+          [
+            "Ecuador",
+            "Hospital Metropolitano de Quito"
+          ],
+          [
+            "España",
+            "Hospital Clínic de Barcelona; Hospital General de Valencia; Hospital San José; Hospital Universitario La Paz; Hospital Virgen del Rocío"
+          ]
+        ]
+      },
+      "folder": "A · Básicas y agregados",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A65 · Especialidades distintas por área",
+      "description": "DISTINCT y ORDER BY dentro de GROUP_CONCAT para listar cada área sin repetir especialidades.",
+      "keywords": [
+        "salud",
+        "agregados",
+        "especialidades",
+        "area",
+        "group_concat",
+        "distinct",
+        "order-by"
+      ],
+      "sql": "SELECT area, GROUP_CONCAT(DISTINCT nombre ORDER BY nombre ASC SEPARATOR ' · ') AS especialidades FROM especialidades GROUP BY area ORDER BY area",
+      "assert": {
+        "columns": [
+          "area",
+          "especialidades"
+        ],
+        "rows": [
+          [
+            "Central",
+            "Urgencias"
+          ],
+          [
+            "Médica",
+            "Cardiología · Dermatología · Medicina Interna · Neurología · Oncología · Pediatría · Rehabilitación"
+          ],
+          [
+            "Quirúrgica",
+            "Cirugía General · Ginecología · Traumatología"
+          ]
+        ]
+      },
+      "folder": "A · Básicas y agregados",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A66 · Cinco apellidos de médicos (TOP 5)",
+      "description": "TOP 5 después de ORDER BY: concatena solo los cinco primeros apellidos de los médicos.",
+      "keywords": [
+        "salud",
+        "agregados",
+        "medicos",
+        "apellidos",
+        "group_concat",
+        "top",
+        "order-by"
+      ],
+      "sql": "SELECT GROUP_CONCAT(apellidos TOP 5 ORDER BY apellidos ASC SEPARATOR ', ') AS apellidos FROM medicos",
+      "assert": {
+        "columns": [
+          "apellidos"
+        ],
+        "rows": [
+          [
+            "Castro Ramírez, Delgado Gil, Delgado Suárez, Díaz Romero, Fernández Torres"
+          ]
+        ]
+      },
+      "folder": "A · Básicas y agregados",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A67 · Camas por hospital, de mayor a menor",
+      "description": "GROUP_CONCAT sobre una unión de hospitales y habitaciones: las camas de cada hospital, ordenadas y convertidas a texto.",
+      "keywords": [
+        "salud",
+        "agregados",
+        "hospitales",
+        "habitaciones",
+        "camas",
+        "join",
+        "group_concat",
+        "order-by"
+      ],
+      "sql": "SELECT h.nombre AS hospital, GROUP_CONCAT(r.num_camas ORDER BY r.num_camas DESC SEPARATOR '/') AS camas FROM hospitales AS h JOIN habitaciones AS r ON r.id_hospital = h.id_hospital GROUP BY h.nombre ORDER BY h.nombre",
+      "assert": {
+        "columns": [
+          "hospital",
+          "camas"
+        ],
+        "rows": [
+          [
+            "Clínica Santa Elena",
+            "1/1/1/0"
+          ],
+          [
+            "Hospital Clínic de Barcelona",
+            "2/2/2/1/1/1"
+          ],
+          [
+            "Hospital General de Valencia",
+            "2/1/1/1/1"
+          ],
+          [
+            "Hospital Metropolitano de Quito",
+            "2/2/2/1/1"
+          ],
+          [
+            "Hospital Universitario La Paz",
+            "2/2/1/1/1/1"
+          ],
+          [
+            "Hospital Virgen del Rocío",
+            "2/2/2/1/1/1"
+          ]
+        ]
+      },
+      "folder": "A · Básicas y agregados",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A68 · Dos médicos distintos por categoría",
+      "description": "Combina GROUP BY, DISTINCT, TOP 2, ORDER BY y SEPARATOR en una sola llamada.",
+      "keywords": [
+        "salud",
+        "agregados",
+        "medicos",
+        "categoria",
+        "apellidos",
+        "group_concat",
+        "distinct",
+        "top",
+        "order-by"
+      ],
+      "sql": "SELECT categoria, GROUP_CONCAT(DISTINCT apellidos TOP 2 ORDER BY apellidos ASC SEPARATOR '; ') AS apellidos FROM medicos GROUP BY categoria ORDER BY categoria",
+      "assert": {
+        "columns": [
+          "categoria",
+          "apellidos"
+        ],
+        "rows": [
+          [
+            "Adjunto",
+            "Castro Ramírez; Delgado Gil"
+          ],
+          [
+            "Jefe de Sección",
+            "Fernández Torres; García López"
+          ],
+          [
+            "Jefe de Servicio",
+            "López Fernández; Torres Díaz"
+          ],
+          [
+            "Residente",
+            "Gil Serrano; Gutiérrez Sánchez"
+          ]
+        ]
+      },
+      "folder": "A · Básicas y agregados",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A69 · Teléfonos de los médicos (los nulos se ignoran)",
+      "description": "GROUP_CONCAT ignora los teléfonos null y concatena solo los que existen.",
+      "keywords": [
+        "salud",
+        "agregados",
+        "medicos",
+        "telefono",
+        "group_concat",
+        "null"
+      ],
+      "sql": "SELECT GROUP_CONCAT(telefono SEPARATOR ' | ') AS telefonos FROM medicos",
+      "assert": {
+        "columns": [
+          "telefonos"
+        ],
+        "rows": [
+          [
+            "693936347 | 619269372 | 652541264 | 625611045 | 641033136 | 637002858 | 658172109 | 636754475 | 652267909 | 635426099 | 641875889 | 649631368 | 679950006 | 662363421 | 682691534 | 639224628 | 643403899 | 699774311 | 650114562 | 636636407"
+          ]
+        ]
+      },
+      "folder": "A · Básicas y agregados",
+      "color": "#fce4e4"
+    },
+    {
+      "name": "A70 · Diagnósticos por gravedad",
+      "description": "Agrupa los diagnósticos por gravedad y concatena sus nombres en orden alfabético.",
+      "keywords": [
+        "salud",
+        "agregados",
+        "diagnosticos",
+        "gravedad",
+        "group_concat",
+        "order-by"
+      ],
+      "sql": "SELECT gravedad, GROUP_CONCAT(nombre ORDER BY nombre ASC SEPARATOR ', ') AS diagnosticos FROM diagnosticos GROUP BY gravedad ORDER BY gravedad",
+      "assert": {
+        "columns": [
+          "gravedad",
+          "diagnosticos"
+        ],
+        "rows": [
+          [
+            "Grave",
+            "Apendicitis aguda, Cáncer de mama, Epilepsia, Fractura de fémur, Infarto agudo de miocardio, Insuficiencia cardíaca, Neumonía"
+          ],
+          [
+            "Leve",
+            "Dermatitis atópica, Diagnóstico pendiente de clasificar, Examen médico general, Gastroenteritis, Infección urinaria, Lumbalgia, Migraña, Parto único espontáneo"
+          ],
+          [
+            "Moderada",
+            "Asma, Diabetes mellitus tipo 2, Episodio depresivo, Hipertensión esencial"
           ]
         ]
       },

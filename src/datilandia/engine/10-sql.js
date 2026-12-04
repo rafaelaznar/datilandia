@@ -2074,6 +2074,9 @@
       }
 
       parseCall(name) {
+        if (String(name).toUpperCase() === "GROUP_CONCAT") {
+          return this.parseGroupConcat(name);
+        }
         this.expectPunct("(");
         const distinct = this.matchKeyword("DISTINCT") !== null;
         const args = [];
@@ -2086,6 +2089,51 @@
         }
         this.expectPunct(")");
         return { type: "call", name, distinct, args };
+      }
+
+      /** GROUP_CONCAT([DISTINCT] expression [TOP n]
+       *              [ORDER BY expr [ASC|DESC] [, …]]
+       *              [SEPARATOR string])
+       *
+       *  TOP, ORDER BY and SEPARATOR are optional and may be written in any
+       *  order after the value, although the canonical order is the one above.
+       *  The argument is a single expression: GROUP_CONCAT(x, y) is rejected
+       *  because the comma does not start any of the options. */
+      parseGroupConcat(name) {
+        this.expectPunct("(");
+        const distinct = this.matchKeyword("DISTINCT") !== null;
+        const arg = this.parseExpression();
+        let top = null;
+        let orderBy = [];
+        let separator = null;
+        while (true) {
+          const token = this.peek();
+          const word = token.type === "identifier" ? String(token.value).toUpperCase() : "";
+          if (word === "TOP" && top === null) {
+            this.next();
+            top = this.expectNumber("TOP");
+            continue;
+          }
+          if (token.type === "keyword" && token.value === "ORDER") {
+            this.next();
+            this.expectKeyword("BY");
+            orderBy = this.parseOrderList();
+            continue;
+          }
+          if (word === "SEPARATOR" && separator === null) {
+            this.next();
+            const literal = this.peek();
+            if (literal.type !== "string") {
+              throw this.expectedError(literal, I18n.t("sqlParser.separatorString"));
+            }
+            this.next();
+            separator = literal.value;
+            continue;
+          }
+          break;
+        }
+        this.expectPunct(")");
+        return { type: "call", name, distinct, args: [arg], top, orderBy, separator };
       }
 
       peek() {
@@ -2854,6 +2902,7 @@
       AVG: { min: 1, max: 1, doc: "sqlFunctions.avg" },
       MIN: { min: 1, max: 1, doc: "sqlFunctions.min" },
       MAX: { min: 1, max: 1, doc: "sqlFunctions.max" },
+      GROUP_CONCAT: { min: 1, max: 1, doc: "sqlFunctions.groupConcat" },
     };
 
     /** Resolves tables/columns, checks aggregates and annotates the AST. */
@@ -3309,6 +3358,14 @@
           if (expr.else) {
             children.push(expr.else);
           }
+          return children;
+        }
+        // GROUP_CONCAT keeps its ORDER BY expressions in item objects, which
+        // are not expressions themselves: walk their `expr` so the generic
+        // walks reach the subqueries and the sources they read.
+        if (expr.type === "call" && Array.isArray(expr.orderBy) && expr.orderBy.length > 0) {
+          expr.args.forEach((arg) => children.push(arg));
+          expr.orderBy.forEach((item) => children.push(item.expr));
           return children;
         }
         const isExpression = (value) => value && typeof value === "object"
@@ -3787,6 +3844,9 @@
           if (name === "COUNT" || name === "SUM" || name === "AVG") {
             return "number";
           }
+          if (name === "GROUP_CONCAT") {
+            return "string";
+          }
           return node.args && node.args[0] ? SqlValidator.expressionType(node.args[0]) : "unknown";
         }
         if (["ABS", "ROUND", "LENGTH", "REGEXPR_INSTR", "REGEXP_INSTR"].includes(name)) {
@@ -3906,6 +3966,14 @@
         node.isAggregate = Boolean(aggregate);
         if (!isStar) {
           node.args.forEach((arg) => SqlValidator.walk(arg, contextName, context, insideAggregate || Boolean(aggregate)));
+          // The ORDER BY of GROUP_CONCAT runs once per row of the group, so it
+          // sees every row (as the concatenated value does) and it cannot hold
+          // another aggregate.
+          if (Array.isArray(node.orderBy)) {
+            node.orderBy.forEach((item) => {
+              SqlValidator.walk(item.expr, contextName, context, insideAggregate || Boolean(aggregate));
+            });
+          }
         }
         // IF(condition, x, y) is shorthand for CASE WHEN condition THEN x ELSE y
         // END: both result branches must share a type, checked now.
@@ -4490,7 +4558,24 @@
             return expr.table ? `${expr.table}.*` : "*";
           case "call": {
             const distinct = expr.distinct ? "DISTINCT " : "";
-            return `${expr.name}(${distinct}${expr.args.map(SqlPlanner.expressionLabel).join(", ")})`;
+            const args = expr.args.map(SqlPlanner.expressionLabel).join(", ");
+            if (expr.func === "GROUP_CONCAT") {
+              let options = "";
+              if (expr.top !== null && expr.top !== undefined) {
+                options += ` TOP ${expr.top}`;
+              }
+              if (Array.isArray(expr.orderBy) && expr.orderBy.length > 0) {
+                options += ` ORDER BY ${expr.orderBy.map((item) => {
+                  const direction = item.direction === "desc" ? " DESC" : " ASC";
+                  return SqlPlanner.expressionLabel(item.expr) + direction;
+                }).join(", ")}`;
+              }
+              if (expr.separator !== null && expr.separator !== undefined) {
+                options += ` SEPARATOR '${String(expr.separator).replace(/'/g, "''")}'`;
+              }
+              return `${expr.name}(${distinct}${args}${options})`;
+            }
+            return `${expr.name}(${distinct}${args})`;
           }
           case "unary":
             return `${expr.op === "not" ? "NOT " : expr.op}${SqlPlanner.expressionLabel(expr.operand)}`;
@@ -4782,10 +4867,72 @@
         return output;
       },
 
+      /** Default separator of GROUP_CONCAT when SEPARATOR is not written. */
+      GROUP_CONCAT_SEPARATOR: ", ",
+
+      /** Concatenates the non-null values of one group. The values are
+       *  converted to text as CONCAT does. DISTINCT removes repeated values
+       *  before ordering; ORDER BY (with ASC/DESC and NULLS FIRST/LAST) sorts
+       *  the rows by the expressions written inside the call; TOP keeps the
+       *  first n and SEPARATOR joins them without a trailing separator. An
+       *  empty group (or one with only nulls) gives NULL, like the other
+       *  aggregates. */
+      computeGroupConcat(node, contexts) {
+        const entries = [];
+        contexts.forEach((context) => {
+          const value = SqlExecutor.evalExpr(node.args[0], context);
+          if (value === null) {
+            return;
+          }
+          const keys = (node.orderBy || []).map((item) => SqlExecutor.evalExpr(item.expr, context));
+          entries.push({ value, keys });
+        });
+        let selected = entries;
+        if (node.distinct) {
+          const seen = new Set();
+          selected = entries.filter((entry) => {
+            const key = SqlExecutor.keyOf([entry.value]);
+            if (seen.has(key)) {
+              return false;
+            }
+            seen.add(key);
+            return true;
+          });
+        }
+        if (node.orderBy && node.orderBy.length > 0) {
+          const keys = node.orderBy.map((item) => ({
+            direction: item.direction === "desc" ? "desc" : "asc",
+            nulls: item.nulls || (item.direction === "desc" ? "last" : "first"),
+          }));
+          selected = selected.slice().sort((left, right) => {
+            for (let index = 0; index < keys.length; index += 1) {
+              const comparison = SqlExecutor.compareByKey(left.keys[index], right.keys[index], keys[index]);
+              if (comparison !== 0) {
+                return comparison;
+              }
+            }
+            return 0;
+          });
+        }
+        if (node.top !== null && node.top !== undefined) {
+          selected = selected.slice(0, node.top);
+        }
+        if (selected.length === 0) {
+          return null;
+        }
+        const separator = node.separator === null || node.separator === undefined
+          ? SqlExecutor.GROUP_CONCAT_SEPARATOR
+          : node.separator;
+        return selected.map((entry) => String(entry.value)).join(separator);
+      },
+
       /** Computes an aggregate over the rows of a group. */
       computeAggregate(node, contexts) {
         const func = node.func;
         const star = node.args.length === 1 && node.args[0].type === "star";
+        if (func === "GROUP_CONCAT" && !star) {
+          return SqlExecutor.computeGroupConcat(node, contexts);
+        }
         let values = [];
         if (!star) {
           values = contexts

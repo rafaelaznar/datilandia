@@ -3427,6 +3427,20 @@ markilandia.
       const one = runGrouping('SELECT 1 AS one FROM g HAVING 1 = 1');
       assert(one.ok && JSON.stringify(one.result.rows) === JSON.stringify([[1]]), 'HAVING without GROUP BY forms one global group: ' + (one.ok ? JSON.stringify(one.result.rows) : one.error.message));
     });
+    check('When_GroupConcat_Expect_ConcatenatedValues', () => {
+      const all = runGrouping("SELECT GROUP_CONCAT(c ORDER BY c DESC SEPARATOR '|') AS values FROM g");
+      assert(all.ok, 'GROUP_CONCAT runs: ' + (all.error && all.error.message));
+      assert(JSON.stringify(all.result.rows) === JSON.stringify([['z|y|x|w']]), 'ORDER BY and SEPARATOR inside the call: ' + JSON.stringify(all.result.rows));
+      const grouped = runGrouping("SELECT a, GROUP_CONCAT(c ORDER BY c SEPARATOR ', ') AS values FROM g GROUP BY a ORDER BY a");
+      assert(grouped.ok, 'GROUP_CONCAT with GROUP BY runs: ' + (grouped.error && grouped.error.message));
+      assert(JSON.stringify(grouped.result.rows) === JSON.stringify([[1, 'x'], [2, 'y, z'], [3, 'w']]), 'one concatenation per group: ' + JSON.stringify(grouped.result.rows));
+      const combo = runGrouping("SELECT GROUP_CONCAT(DISTINCT c TOP 2 ORDER BY c DESC SEPARATOR '/') AS values FROM g");
+      assert(combo.ok, 'the options run: ' + (combo.error && combo.error.message));
+      assert(JSON.stringify(combo.result.rows) === JSON.stringify([['z/y']]), 'DISTINCT, TOP and ORDER BY together: ' + JSON.stringify(combo.result.rows));
+      const empty = runGrouping('SELECT GROUP_CONCAT(c) AS values FROM g WHERE a = 99');
+      assert(empty.ok, 'an empty group runs: ' + (empty.error && empty.error.message));
+      assert(JSON.stringify(empty.result.rows) === JSON.stringify([[null]]), 'an empty group gives null: ' + JSON.stringify(empty.result.rows));
+    });
     check('When_CorrelatedSubqueryReadsUngroupedOuterColumn_Expect_Error', () => {
       const bad = runGrouping('SELECT a, (SELECT u.a FROM g AS u WHERE u.a = g.b LIMIT 1) AS x FROM g GROUP BY a');
       assert(!bad.ok && bad.error.message.indexOf('GROUP BY') !== -1, 'an ungrouped outer column is rejected: ' + (bad.ok ? 'accepted' : bad.error.message));

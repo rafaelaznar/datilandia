@@ -1,8 +1,8 @@
-# SQL tests · Education (8 tables, 203 queries, 32 scripts)
+# SQL tests · Education (8 tables, 211 queries, 32 scripts)
 
 Document generated from `tests-sql-education.json`.
 
-**Contents:** 8 tables · 203 queries · 32 scripts.
+**Contents:** 8 tables · 211 queries · 32 scripts.
 
 > Load `tests-sql-education.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -602,6 +602,102 @@ SELECT code, REGEXPR_INSTR(code, '[0-9]+') AS first_digit FROM classrooms WHERE 
 ```
 
 {{query:A49 · REGEXPR_INSTR over classroom codes}}
+
+#### A50 · All campuses on one line
+
+GROUP_CONCAT over the names of the 4 campuses: default «, » separator and no separator after the last value.
+
+Keywords: `education`, `aggregation`, `campuses`, `group_concat`
+
+```sql
+SELECT GROUP_CONCAT(name SEPARATOR ', ') AS campuses FROM campuses
+```
+
+{{query:A50 · All campuses on one line}}
+
+#### A51 · Campuses by country, sorted inside the group
+
+Groups by country and sorts the names with ORDER BY inside GROUP_CONCAT: each group comes out as a single row.
+
+Keywords: `education`, `aggregation`, `campuses`, `country`, `group_concat`, `order-by`
+
+```sql
+SELECT country, GROUP_CONCAT(name ORDER BY name ASC SEPARATOR '; ') AS campuses FROM campuses GROUP BY country ORDER BY country
+```
+
+{{query:A51 · Campuses by country, sorted inside the group}}
+
+#### A52 · Distinct categories of teachers
+
+GROUP_CONCAT with DISTINCT and ORDER BY: removes the repeated categories and sorts them alphabetically.
+
+Keywords: `education`, `aggregation`, `teachers`, `category`, `group_concat`, `distinct`
+
+```sql
+SELECT GROUP_CONCAT(DISTINCT category ORDER BY category ASC SEPARATOR ' · ') AS categories FROM teachers
+```
+
+{{query:A52 · Distinct categories of teachers}}
+
+#### A53 · Five students’ last names (TOP 5)
+
+TOP 5 applied after ORDER BY: concatenates only the first five last names in alphabetical order.
+
+Keywords: `education`, `aggregation`, `students`, `last-name`, `group_concat`, `top`, `order-by`
+
+```sql
+SELECT GROUP_CONCAT(last_name TOP 5 ORDER BY last_name ASC SEPARATOR ', ') AS last_names FROM students
+```
+
+{{query:A53 · Five students’ last names (TOP 5)}}
+
+#### A54 · Classroom capacities, from largest to smallest
+
+The numbers are converted to text and sorted with ORDER BY DESC; the «/» separator is not left after the last capacity.
+
+Keywords: `education`, `aggregation`, `classrooms`, `capacity`, `group_concat`, `order-by`
+
+```sql
+SELECT GROUP_CONCAT(capacity ORDER BY capacity DESC SEPARATOR '/') AS capacities FROM classrooms
+```
+
+{{query:A54 · Classroom capacities, from largest to smallest}}
+
+#### A55 · Two distinct last names per category
+
+Combines GROUP BY, DISTINCT, TOP 2, ORDER BY and SEPARATOR in the same call.
+
+Keywords: `education`, `aggregation`, `teachers`, `category`, `last-name`, `group_concat`, `distinct`, `top`, `order-by`
+
+```sql
+SELECT category, GROUP_CONCAT(DISTINCT last_name TOP 2 ORDER BY last_name ASC SEPARATOR '; ') AS last_names FROM teachers GROUP BY category ORDER BY category
+```
+
+{{query:A55 · Two distinct last names per category}}
+
+#### A56 · Subjects of each degree
+
+GROUP_CONCAT over a join: gathers the names of the subjects of each degree, without repeats and in order.
+
+Keywords: `education`, `aggregation`, `degrees`, `subjects`, `join`, `group_concat`, `distinct`, `order-by`
+
+```sql
+SELECT d.name AS degree, GROUP_CONCAT(DISTINCT sub.name ORDER BY sub.name ASC SEPARATOR ', ') AS subjects FROM degrees AS d JOIN subjects AS sub ON sub.degree_code = d.code GROUP BY d.name ORDER BY d.name
+```
+
+{{query:A56 · Subjects of each degree}}
+
+#### A57 · Campus phones (nulls are ignored)
+
+GROUP_CONCAT ignores the null phone of one campus: it concatenates only the three phones that exist.
+
+Keywords: `education`, `aggregation`, `campuses`, `phone`, `group_concat`, `null`
+
+```sql
+SELECT GROUP_CONCAT(phone SEPARATOR ' | ') AS phones FROM campuses
+```
+
+{{query:A57 · Campus phones (nulls are ignored)}}
 
 ### B · Joins
 

@@ -853,6 +853,24 @@
       );
     });
 
+    SelfTests.add("When_GroupConcatInPlanilandia_Expect_ConcatenatedGroups", () => {
+      const table = Model.createTable("g", [{ name: "n" }, { name: "k" }]);
+      table.rows = [{ n: "Ana", k: "A" }, { n: "Luis", k: "B" }, { n: "Marta", k: "A" }];
+      const project = { name: "p", tables: [table], queries: [] };
+      const result = SqlEngine.runSafe(
+        "SELECT k, GROUP_CONCAT(n ORDER BY n SEPARATOR '; ') AS names FROM g GROUP BY k ORDER BY k",
+        project,
+      );
+      assert(result.ok, "GROUP_CONCAT runs in the shared engine: " + (result.error && result.error.message));
+      assertEqual(result.result.rows, [["A", "Ana; Marta"], ["B", "Luis"]], "one concatenation per group");
+      const combo = SqlEngine.runSafe(
+        "SELECT GROUP_CONCAT(DISTINCT n TOP 2 ORDER BY n DESC SEPARATOR '/') AS names FROM g",
+        project,
+      );
+      assert(combo.ok, "the options run too: " + (combo.error && combo.error.message));
+      assertEqual(combo.result.rows, [["Marta/Luis"]], "DISTINCT, ORDER BY and TOP together");
+    });
+
     SelfTests.add("When_QueriesUsingFieldOrTable_Expect_OnlyTheOnesThatUseThem", () => {
       const project = {
         name: "t",

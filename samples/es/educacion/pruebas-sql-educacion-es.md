@@ -1,8 +1,8 @@
-# Pruebas SQL · Educación (8 tablas, 203 consultas, 32 scripts)
+# Pruebas SQL · Educación (8 tablas, 211 consultas, 32 scripts)
 
 Documento generado a partir de `pruebas-sql-educacion.json`.
 
-**Contenido:** 8 tablas · 203 consultas · 32 scripts.
+**Contenido:** 8 tablas · 211 consultas · 32 scripts.
 
 > Carga `pruebas-sql-educacion.json` con el botón **Datos** de markilandia para que las inserciones de este documento ejecuten cada consulta y cada script y muestren su resultado.
 
@@ -602,6 +602,102 @@ SELECT codigo, REGEXPR_INSTR(codigo, '[0-9]+') AS primer_digito FROM aulas WHERE
 ```
 
 {{query:A49 · REGEXPR_INSTR sobre códigos de aula}}
+
+#### A50 · Todas las sedes en una línea
+
+GROUP_CONCAT sobre los nombres de las 4 sedes: separador «, » por defecto y sin separador detrás del último valor.
+
+Palabras clave: `educacion`, `agregados`, `sedes`, `group_concat`
+
+```sql
+SELECT GROUP_CONCAT(nombre SEPARATOR ', ') AS sedes FROM sedes
+```
+
+{{query:A50 · Todas las sedes en una línea}}
+
+#### A51 · Sedes por país, ordenadas dentro del grupo
+
+Agrupa por país y ordena los nombres con ORDER BY dentro de GROUP_CONCAT: cada grupo sale en una sola fila.
+
+Palabras clave: `educacion`, `agregados`, `sedes`, `pais`, `group_concat`, `order-by`
+
+```sql
+SELECT pais, GROUP_CONCAT(nombre ORDER BY nombre ASC SEPARATOR '; ') AS sedes FROM sedes GROUP BY pais ORDER BY pais
+```
+
+{{query:A51 · Sedes por país, ordenadas dentro del grupo}}
+
+#### A52 · Categorías distintas del profesorado
+
+GROUP_CONCAT con DISTINCT y ORDER BY: quita las categorías repetidas y las ordena alfabéticamente.
+
+Palabras clave: `educacion`, `agregados`, `docentes`, `categoria`, `group_concat`, `distinct`
+
+```sql
+SELECT GROUP_CONCAT(DISTINCT categoria ORDER BY categoria ASC SEPARATOR ' · ') AS categorias FROM docentes
+```
+
+{{query:A52 · Categorías distintas del profesorado}}
+
+#### A53 · Cinco apellidos de estudiantes (TOP 5)
+
+TOP 5 aplicado después de ORDER BY: concatena solo los cinco primeros apellidos en orden alfabético.
+
+Palabras clave: `educacion`, `agregados`, `estudiantes`, `apellidos`, `group_concat`, `top`, `order-by`
+
+```sql
+SELECT GROUP_CONCAT(apellidos TOP 5 ORDER BY apellidos ASC SEPARATOR ', ') AS apellidos FROM estudiantes
+```
+
+{{query:A53 · Cinco apellidos de estudiantes (TOP 5)}}
+
+#### A54 · Capacidades de las aulas, de mayor a menor
+
+Los números se convierten a texto y se ordenan con ORDER BY DESC; el separador «/» no queda detrás de la última capacidad.
+
+Palabras clave: `educacion`, `agregados`, `aulas`, `capacidad`, `group_concat`, `order-by`
+
+```sql
+SELECT GROUP_CONCAT(capacidad ORDER BY capacidad DESC SEPARATOR '/') AS capacidades FROM aulas
+```
+
+{{query:A54 · Capacidades de las aulas, de mayor a menor}}
+
+#### A55 · Dos apellidos distintos por categoría
+
+Combina GROUP BY, DISTINCT, TOP 2, ORDER BY y SEPARATOR dentro de la misma llamada.
+
+Palabras clave: `educacion`, `agregados`, `docentes`, `categoria`, `apellidos`, `group_concat`, `distinct`, `top`, `order-by`
+
+```sql
+SELECT categoria, GROUP_CONCAT(DISTINCT apellidos TOP 2 ORDER BY apellidos ASC SEPARATOR '; ') AS apellidos FROM docentes GROUP BY categoria ORDER BY categoria
+```
+
+{{query:A55 · Dos apellidos distintos por categoría}}
+
+#### A56 · Asignaturas de cada estudio
+
+GROUP_CONCAT sobre una unión: junta los nombres de las asignaturas de cada estudio, sin repetirlos y en orden.
+
+Palabras clave: `educacion`, `agregados`, `estudios`, `asignaturas`, `join`, `group_concat`, `distinct`, `order-by`
+
+```sql
+SELECT e.nombre AS estudio, GROUP_CONCAT(DISTINCT a.nombre ORDER BY a.nombre ASC SEPARATOR ', ') AS asignaturas FROM estudios AS e JOIN asignaturas AS a ON a.codigo_estudio = e.codigo GROUP BY e.nombre ORDER BY e.nombre
+```
+
+{{query:A56 · Asignaturas de cada estudio}}
+
+#### A57 · Teléfonos de las sedes (los nulos se ignoran)
+
+GROUP_CONCAT ignora el teléfono null de una sede: concatena solo los tres teléfonos que existen.
+
+Palabras clave: `educacion`, `agregados`, `sedes`, `telefono`, `group_concat`, `null`
+
+```sql
+SELECT GROUP_CONCAT(telefono SEPARATOR ' | ') AS telefonos FROM sedes
+```
+
+{{query:A57 · Teléfonos de las sedes (los nulos se ignoran)}}
 
 ### B · Uniones (join)
 
