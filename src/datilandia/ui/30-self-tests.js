@@ -1796,6 +1796,10 @@
       });
       try {
         Ui.renderAll();
+        assert(
+          document.getElementById("btn-keyword-search").closest("#header"),
+          "the button that opens the keyword search lives in the top bar",
+        );
         document.getElementById("btn-keyword-search").click();
         assertEqual(document.getElementById("dlg-keyword-search").open, true, "the search window opens");
         const input = document.getElementById("keyword-search-input");
