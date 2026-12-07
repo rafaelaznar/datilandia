@@ -1,44 +1,43 @@
 (* ======================================================================
-   DATILANDIA · Gramática formal de las consultas SQL y PIVOT
-   EBNF (ISO/IEC 14977 adaptada)
+   DATILANDIA · Formal grammar of the SQL and PIVOT query language
+   EBNF (adapted ISO/IEC 14977)
 
-   Convenciones:
-     ,        concatenación
-     |        alternativa
-     [ x ]    opcional
-     { x }    repetición (0..n)
-     ( x )    agrupación
-     "x"      terminal (las palabras no distinguen mayúsculas de minúsculas)
-     ? … ?    secuencia especial: terminal descrito en prosa
+   Conventions:
+     ,        concatenation
+     |        alternative
+     [ x ]    optional
+     { x }    repetition (0..n)
+     ( x )    grouping
+     "x"      terminal (words are case-insensitive)
+     ? … ?    special sequence: terminal described in prose
 
-   Esta gramática describe el texto que acepta el editor de consultas de
-   datilandia: una sola sentencia SELECT, VALUES o PIVOT, con sus
-   operaciones de conjuntos, subconsultas y parámetros. No describe
-   INSERT, UPDATE, DELETE, DDL, transacciones ni varias sentencias
-   separadas por «;».
+   This grammar describes the text accepted by datilandia's query editor:
+   a single SELECT, VALUES or PIVOT statement, with its set operations,
+   subqueries and parameters. It does not describe INSERT, UPDATE, DELETE,
+   DDL, transactions or several statements separated by ";".
 
-   La gramática describe la FORMA. Las reglas semánticas que el analizador
-   no puede comprobar con la sola gramática (existencia de tablas y
-   columnas, funciones admitidas, restricciones de PIVOT, etc.) están
-   resumidas al final, en «Restricciones semánticas». El código de
-   referencia es src/datilandia/engine/10-sql.js (SQL) y
-   src/datilandia/engine/11-pivot.js (PIVOT y parámetros).
+   The grammar describes the FORM. The semantic constraints that the
+   parser cannot check with the grammar alone (existence of tables and
+   columns, allowed functions, PIVOT restrictions, etc.) are summarised at
+   the end, under "Semantic constraints". The reference code is
+   src/datilandia/engine/10-sql.js (SQL) and
+   src/datilandia/engine/11-pivot.js (PIVOT and parameters).
    ====================================================================== *)
 
 
 (* ----------------------------------------------------------------------
-   1 · NIVEL SUPERIOR Y LÉXICO
+   1 · TOP LEVEL AND LEXICON
    ---------------------------------------------------------------------- *)
 
-(* El lexer descarta espacios y comentarios entre cualquier par de
-   tokens. Por eso no se repiten en cada producción. *)
+(* The lexer discards spaces and comments between any pair of tokens. That
+   is why they are not repeated in every production. *)
 trivia         = whitespace | comment ;
 query          = { trivia } , ( sql_query | pivot_query ) , [ ";" ] , { trivia } ;
 
 sql_query      = query_expression ;
 
-(* Un parámetro de tipo consulta debe empezar por SELECT; VALUES no se
-   reconoce como fuente de parámetro. *)
+(* A parameter whose source is a query must start with SELECT; VALUES is
+   not recognised as a parameter source. *)
 select_query   = query_expression ;
 
 query_expression
@@ -46,8 +45,8 @@ query_expression
                  [ order_by ] ,
                  [ limit_clause ] ;
 
-(* UNION y EXCEPT comparten precedencia y asocian por la izquierda.
-   INTERSECT liga más fuerte. *)
+(* UNION and EXCEPT share precedence and associate to the left.
+   INTERSECT binds tighter. *)
 union_except_chain
                = intersect_chain ,
                  { ( "UNION" | "EXCEPT" ) , [ "ALL" | "DISTINCT" ] ,
@@ -59,13 +58,13 @@ intersect_chain
 
 query_body     = select_block | values_block ;
 
-(* --- Léxico --------------------------------------------------------- *)
+(* --- Lexicon -------------------------------------------------------- *)
 
 identifier     = unquoted_identifier | bracket_identifier ;
 
 unquoted_identifier
-               = word ;   (* el lexer lo clasifica como identifier solo si
-                             la palabra no está en la lista de keyword *)
+               = word ;   (* the lexer classifies it as an identifier only
+                             if the word is not in the keyword list *)
 
 word           = ( letter | "_" ) ,
                  { ( letter | unicode_number | "_" ) } ;
@@ -83,17 +82,17 @@ keyword        = "SELECT" | "DISTINCT" | "UNION" | "INTERSECT"
                | "SOME" | "ALL" | "CASE" | "WHEN" | "THEN" | "ELSE"
                | "END" ;
 
-(* VALUES, PIVOT y las palabras propias de PIVOT (TOP, BOTTOM, TOTALS,
-   FILL, MEASURES, etc.) NO son reservadas: se reconocen por su posición.
-   NULLS sí es reservada. *)
+(* VALUES, PIVOT and the words specific to PIVOT (TOP, BOTTOM, TOTALS,
+   FILL, MEASURES, etc.) are NOT reserved: they are recognised by their
+   position. NULLS is reserved. *)
 
 number         = digits , [ "." , { digit } ]
                | "." , digits ;
 digits         = digit , { digit } ;
 
 integer        = number ;
-(* Restricción: el valor de integer debe ser un entero no negativo. El
-   parser acepta 1.0 porque su valor es entero, pero rechaza 1.5. *)
+(* Restriction: the value of integer must be a non-negative integer. The
+   parser accepts 1.0 because its value is an integer, but rejects 1.5. *)
 
 string         = single_quoted_string | double_quoted_string ;
 
@@ -110,14 +109,14 @@ double_quoted_string
 comment        = line_comment | block_comment ;
 line_comment   = "--" , { any_character_except_newline } ,
                  [ newline ] ;
-block_comment  = "/*" , { any_character } , "*/" ;   (* no se anidan *)
+block_comment  = "/*" , { any_character } , "*/" ;   (* they do not nest *)
 
 whitespace     = " " | "\t" | "\r" | "\n" ;
 
-(* Parámetros: el lexer lee {{ … }} como un solo token y se detiene en el
-   primer «}}». El contenido se recorta y se separa en la primera «|»
-   suelta, es decir, fuera de textos, corchetes y comentarios; «||» no
-   separa. Un parámetro sin barra no lleva etiqueta. *)
+(* Parameters: the lexer reads {{ … }} as a single token and stops at the
+   first "}}". The content is trimmed and split at the first free "|", that
+   is, outside strings, brackets and comments; "||" does not split. A
+   parameter without a bar has no label. *)
 parameter      = "{{" , parameter_content , "}}" ;
 
 parameter_content
@@ -127,22 +126,22 @@ parameter_source
                = range | select_query | parameter_reference ;
 
 range          = [ "-" ] , digits , ".." , [ "-" ] , digits ;
-(* Se permiten espacios alrededor de los números y de «..». *)
+(* Spaces are allowed around the numbers and around "..". *)
 
 parameter_reference
                = source_name | "[" , source_name , "]" ;
 
 source_name    = source_name_character ,
                  { source_name_character } ;
-(* source_name_character excluye «|» y la secuencia «}}». El nombre se
-   busca en el proyecto en el orden tabla → consulta → script. *)
+(* source_name_character excludes "|" and the sequence "}}". The name is
+   looked up in the project in the order table → query → script. *)
 
 parameter_label
                = { any_character_except_close_braces } ;
 
 
 (* ----------------------------------------------------------------------
-   2 · SELECT, VALUES, FROM, UNIÓN Y ORDEN
+   2 · SELECT, VALUES, FROM, JOIN AND ORDER
    ---------------------------------------------------------------------- *)
 
 select_block   = "SELECT" , [ "DISTINCT" ] ,
@@ -162,8 +161,8 @@ values_rows    = "(" , expression , { "," , expression } , ")"
 
 from_clause    = "FROM" , from_source ;
 
-(* El parser admite primero las referencias separadas por comas y después
-   los JOIN explícitos; no se mezclan al revés. *)
+(* The parser accepts first the comma-separated references and then the
+   explicit JOINs; they are not mixed the other way round. *)
 from_source    = table_ref , { "," , table_ref } , { join } ;
 
 table_ref      = identifier , [ "AS" , identifier ]
@@ -171,8 +170,8 @@ table_ref      = identifier , [ "AS" , identifier ]
                | "(" , values_block , ")" , "AS" , identifier ,
                  [ "(" , identifier , { "," , identifier } , ")" ] ;
 
-(* Una tabla derivada exige AS y alias. El alias de una tabla base también
-   exige AS: no hay alias «desnudo». *)
+(* A derived table requires AS and an alias. The alias of a base table also
+   requires AS: there are no "bare" aliases. *)
 join           = ( [ "INNER" ]
                  | "LEFT" , [ "OUTER" ]
                  | "RIGHT" , [ "OUTER" ] ) ,
@@ -185,15 +184,15 @@ order_item     = expression , [ "ASC" | "DESC" ] ,
 
 limit_clause   = "LIMIT" , integer ,
                  [ "OFFSET" , integer | "," , integer ] ;
-(* LIMIT n, m equivale a LIMIT m OFFSET n. Solo hay LIMIT en la consulta
-   completa, no dentro de un bloque SELECT suelto. *)
+(* LIMIT n, m is equivalent to LIMIT m OFFSET n. LIMIT only exists in the
+   complete query, not inside a standalone SELECT block. *)
 
 
 (* ----------------------------------------------------------------------
-   3 · EXPRESIONES
-   El orden de las producciones es el de precedencia: OR < AND < NOT <
-   comparación < suma < producto < concatenación < unario < primario.
-   La concatenación «||» liga MÁS que «* / %» en este dialecto.
+   3 · EXPRESSIONS
+   The order of the productions is the order of precedence: OR < AND <
+   NOT < comparison < addition < multiplication < concatenation < unary <
+   primary. Concatenation "||" binds TIGHTER than "* / %" in this dialect.
    ---------------------------------------------------------------------- *)
 
 expression     = or_expression ;
@@ -257,12 +256,12 @@ function_call  = identifier , "(" ,
                  [ "DISTINCT" ] ,
                  [ "*" | expression , { "," , expression } ] ,
                  ")" ;
-(* La gramática acepta cualquier identifier(…); el validador solo admite
-   las funciones de la lista de «Restricciones semánticas». *)
+(* The grammar accepts any identifier(…); the validator only allows the
+   functions in the "Semantic constraints" list. *)
 
-(* GROUP_CONCAT tiene opciones propias, en cualquier orden tras el valor:
-   TOP n, ORDER BY … y SEPARATOR 'texto', cada una como máximo una vez.
-   El argumento es una sola expresión: GROUP_CONCAT(x, y) no es válido. *)
+(* GROUP_CONCAT has its own options, in any order after the value:
+   TOP n, ORDER BY … and SEPARATOR 'text', each at most once.
+   The argument is a single expression: GROUP_CONCAT(x, y) is not valid. *)
 group_concat_call
                = group_concat_name , "(" ,
                  [ "DISTINCT" ] ,
@@ -270,8 +269,8 @@ group_concat_call
                  { group_concat_option } ,
                  ")" ;
 
-(* GROUP_CONCAT también se reconoce escrito entre corchetes, porque el
-   parser compara el valor del identificador sin distinguir mayúsculas. *)
+(* GROUP_CONCAT is also recognised when written in brackets, because the
+   parser compares the identifier value case-insensitively. *)
 group_concat_name
                = "GROUP_CONCAT" | "[" , "GROUP_CONCAT" , "]" ;
 
@@ -287,8 +286,8 @@ case_expression
                  { "WHEN" , expression , "THEN" , expression } ,
                  [ "ELSE" , expression ] ,
                  "END" ;
-(* La forma buscada omite la expresión inicial; la simple la escribe.
-   Siempre hay al menos un WHEN. *)
+(* The searched form omits the initial expression; the simple form includes
+   it. There is always at least one WHEN. *)
 
 
 (* ----------------------------------------------------------------------
@@ -318,9 +317,9 @@ col_axis       = "(" , "SELECT" ,
                  [ pivot_order_by ] ,
                  ")" ;
 
-(* Una dimensión no puede contener agregados. El alias y las opciones se
-   escriben después de la expresión; NULLS, TOP y BOTTOM terminan la
-   expresión de la dimensión. *)
+(* A dimension cannot contain aggregates. The alias and the options are
+   written after the expression; NULLS, TOP and BOTTOM end the dimension
+   expression. *)
 axis_dimension = expression ,
                  [ "AS" , pivot_name ] ,
                  { axis_option } ;
@@ -334,8 +333,8 @@ limit_option   = ( "TOP" | "BOTTOM" ) , integer ,
                  [ "WITHIN" , "PARENT" ] ,
                  [ "OTHERS" , ( "AS" , string | "HIDE" ) ] ;
 
-(* El orden de las cláusulas de una medida es fijo:
-   agregado → SHOW AS … → AS alias → FILL valor. *)
+(* The order of the clauses of a measure is fixed:
+   aggregate → SHOW AS … → AS alias → FILL value. *)
 measure        = aggregate ,
                  [ "SHOW" , "AS" , show_mode ] ,
                  [ "AS" , pivot_name ] ,
@@ -358,12 +357,12 @@ pivot_order_by = "ORDER" , "BY" ,
                  pivot_order_item , { "," , pivot_order_item } ;
 
 pivot_order_item
-               = order_item ;   (* ORDER BY de cada eje: después de agregar *)
+               = order_item ;   (* ORDER BY of each axis: after aggregating *)
 
-(* En PIVOT, el alias de dimensión o medida y los nombres de SUBTOTAL BY y
-   ONLY pueden ser palabras reservadas: el parser de PIVOT acepta tanto
-   identifier como keyword. En el resto del SQL, en cambio, un alias exige
-   un identifier (palabra no reservada o [nombre]). *)
+(* In PIVOT, the alias of a dimension or measure and the names of SUBTOTAL
+   BY and ONLY can be reserved words: the PIVOT parser accepts both
+   identifier and keyword. In the rest of the SQL, however, an alias
+   requires an identifier (a non-reserved word or [name]). *)
 pivot_name     = identifier | keyword ;
 
 fill_spec      = fill_value
@@ -373,9 +372,10 @@ fill_item      = ( "EMPTY" | "NULLVALUE" ) , fill_value ;
 
 fill_value     = number | string | "NULL" ;
 
-(* TOTALS puede ir seguido de NONE, de ALL con sus opciones o de uno o
-   varios ejes. También se acepta TOTALS sin especificación (equivale a no
-   generar totales) y TOTALS INCLUDE|EXCLUDE HIDDEN sin ejes. *)
+(* TOTALS can be followed by NONE, by ALL with its options or by one or
+   several axes. TOTALS without a specification is also accepted (it is
+   equivalent to not generating totals) and TOTALS INCLUDE|EXCLUDE HIDDEN
+   without axes. *)
 totals_spec    = "NONE"
                | "ALL" , { total_option }
                | { totals_axis } , [ hidden_option ] ;
@@ -394,147 +394,146 @@ hidden_option  = ( "INCLUDE" | "EXCLUDE" ) , "HIDDEN" ;
 
 
 (* ----------------------------------------------------------------------
-   5 · TERMINALES LÉXICOS DESCRITOS EN PROSA
+   5 · LEXICAL TERMINALS DESCRIBED IN PROSE
    ---------------------------------------------------------------------- *)
 
-letter         = ? cualquier letra Unicode (categoría L) ? ;
-unicode_number = ? cualquier número Unicode (categoría N) ? ;
+letter         = ? any Unicode letter (category L) ? ;
+unicode_number = ? any Unicode number (category N) ? ;
 digit          = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7"
                | "8" | "9" ;
-any_character  = ? cualquier carácter Unicode ? ;
-newline        = ? salto de línea: LF, CRLF o CR ? ;
+any_character  = ? any Unicode character ? ;
+newline        = ? line break: LF, CRLF or CR ? ;
 
 any_character_except_rbracket
-               = ? cualquier carácter distinto de «]» ? ;
+               = ? any character other than "]" ? ;
 any_character_except_newline
-               = ? cualquier carácter distinto de un salto de línea ? ;
+               = ? any character other than a line break ? ;
 any_character_except_close_braces
-               = ? cualquier carácter que no forme parte de «}}» ? ;
+               = ? any character that is not part of "}}" ? ;
 string_char_single
-               = ? cualquier carácter distinto de la comilla simple ? ;
+               = ? any character other than the single quote ? ;
 string_char_double
-               = ? cualquier carácter distinto de la comilla doble ? ;
-single_quote   = ? el carácter comilla simple ? ;
-double_quote   = ? el carácter comilla doble ? ;
+               = ? any character other than the double quote ? ;
+single_quote   = ? the single-quote character ? ;
+double_quote   = ? the double-quote character ? ;
 escaped_single_quote
                = single_quote , single_quote ;
 escaped_double_quote
                = double_quote , double_quote ;
 source_name_character
-               = ? cualquier carácter distinto de «|» que no forme parte
-                   de la secuencia «}}» ? ;
+               = ? any character other than "|" that is not part of the
+                   sequence "}}" ? ;
 
 
 (* ----------------------------------------------------------------------
-   6 · RESTRICCIONES SEMÁNTICAS
-   No forman parte de la gramática: el parser las comprueba después o el
-   validador las rechaza. Se incluyen para que el fichero describa el
-   lenguaje completo, no solo su forma.
+   6 · SEMANTIC CONSTRAINTS
+   They are not part of the grammar: the parser checks them afterwards or
+   the validator rejects them. They are included so that the file describes
+   the complete language, not only its form.
    ---------------------------------------------------------------------- *)
 
-(* 6.1 Sentencias y léxico
-   - Una consulta es UNA sola sentencia. El «;» final es opcional y no se
-     puede repetir; cualquier token después de él es un error.
-   - No hay INSERT, UPDATE, DELETE, CREATE, DROP, ALTER, transacciones,
-     WITH, CAST ni funciones de ventana.
-   - Lenguaje de solo lectura: SELECT, VALUES y PIVOT.
-   - Una palabra reservada (keyword) no vale como identificador sin
-     corchetes; [nombre con espacios] sí.
-   - Los textos admiten comillas simples o dobles y escapan la comilla
-     duplicándola. No hay escapes con barra invertida.
-   - Los comentarios de bloque no se anidan; un bloque sin cerrar es error.
-   - Los números no llevan exponente ni signo; el signo es un operador
-     unario. Solo los extremos de un rango de parámetro admiten signo.
+(* 6.1 Statements and lexicon
+   - A query is a SINGLE statement. The final ";" is optional and cannot be
+     repeated; any token after it is an error.
+   - There is no INSERT, UPDATE, DELETE, CREATE, DROP, ALTER, transactions,
+     WITH, CAST or window functions.
+   - Read-only language: SELECT, VALUES and PIVOT.
+   - A reserved word (keyword) cannot be used as an identifier without
+     brackets; [name with spaces] can.
+   - Strings accept single or double quotes and escape the quote by
+     doubling it. There are no backslash escapes.
+   - Block comments do not nest; an unclosed block is an error.
+   - Numbers have no exponent or sign; the sign is a unary operator. Only
+     the bounds of a parameter range accept a sign.
 *)
 
-(* 6.2 SELECT, FROM y operaciones de conjuntos
-   - FROM es opcional. Sin FROM no hay columnas ni «*»: solo expresiones,
-     literales, funciones y subconsultas.
-   - Cada tabla y cada tabla derivada admite alias solo con AS. Una tabla
-     derivada, (SELECT …) AS t o (VALUES …) AS t, exige alias.
-   - No hay FULL JOIN, CROSS JOIN, NATURAL JOIN ni USING; ON es
-     obligatorio en INNER, LEFT y RIGHT JOIN.
-   - UNION, INTERSECT y EXCEPT exigen el mismo número de columnas en los
-     dos lados. ALL conserva duplicados; DISTINCT es el valor por defecto.
-   - El ORDER BY y el LIMIT de una operación de conjuntos afectan al
-     resultado completo. En un SELECT simple afectan a ese SELECT.
-   - En el ORDER BY de una operación de conjuntos solo valen columnas del
-     resultado o posiciones; no expresiones nuevas.
-   - Los nombres de columna del resultado de una operación de conjuntos
-     salen del lado izquierdo.
+(* 6.2 SELECT, FROM and set operations
+   - FROM is optional. Without FROM there are no columns or "*": only
+     expressions, literals, functions and subqueries.
+   - Every table and every derived table accepts an alias only with AS. A
+     derived table, (SELECT …) AS t or (VALUES …) AS t, requires an alias.
+   - There is no FULL JOIN, CROSS JOIN, NATURAL JOIN or USING; ON is
+     mandatory in INNER, LEFT and RIGHT JOIN.
+   - UNION, INTERSECT and EXCEPT require the same number of columns on both
+     sides. ALL keeps duplicates; DISTINCT is the default.
+   - The ORDER BY and LIMIT of a set operation affect the complete result.
+     In a simple SELECT they affect that SELECT.
+   - In the ORDER BY of a set operation only columns of the result or
+     positions are valid; not new expressions.
+   - The column names of the result of a set operation come from the left
+     side.
 *)
 
-(* 6.3 Expresiones
-   - Los agregados no se anidan y no aparecen en WHERE, ON ni GROUP BY.
-   - «*» solo vale como argumento de COUNT y como estrella de proyección
-     (también tabla.estrella).
-   - DISTINCT solo vale dentro de un agregado.
-   - Las funciones escalares admitidas son ABS, ROUND, UPPER, LOWER,
-     LENGTH, TRIM, SUBSTR, REGEXPR_REPLACE/REGEXP_REPLACE,
-     REGEXPR_INSTR/REGEXP_INSTR, CONCAT, COALESCE, IFNULL, NULLIF e IF,
-     con la aridad que fija el validador.
-   - Los agregados admitidos son COUNT, SUM, AVG, MIN, MAX y
-     GROUP_CONCAT. GROUP_CONCAT tiene su forma especial con TOP,
-     ORDER BY y SEPARATOR.
-   - En CASE, todos los THEN y el ELSE deben compartir un tipo común.
-     IF(cond, x, y) equivale a CASE WHEN cond THEN x ELSE y END.
-   - Una comparación encadenada se evalúa de izquierda a derecha:
-     a = b = c es (a = b) = c.
+(* 6.3 Expressions
+   - Aggregates do not nest and do not appear in WHERE, ON or GROUP BY.
+   - "*" is valid only as an argument of COUNT and as the projection star
+     (also table.star).
+   - DISTINCT is valid only inside an aggregate.
+   - The allowed scalar functions are ABS, ROUND, UPPER, LOWER, LENGTH,
+     TRIM, SUBSTR, REGEXPR_REPLACE/REGEXP_REPLACE, REGEXPR_INSTR/
+     REGEXP_INSTR, CONCAT, COALESCE, IFNULL, NULLIF and IF, with the arity
+     fixed by the validator.
+   - The allowed aggregates are COUNT, SUM, AVG, MIN, MAX and GROUP_CONCAT.
+     GROUP_CONCAT has its special form with TOP, ORDER BY and SEPARATOR.
+   - In CASE, all THEN branches and the ELSE must share a common type.
+     IF(cond, x, y) is equivalent to CASE WHEN cond THEN x ELSE y END.
+   - A chained comparison is evaluated from left to right:
+     a = b = c is (a = b) = c.
 *)
 
 (* 6.4 PIVOT
-   - Una consulta es PIVOT cuando su primer token es PIVOT. Los dos ejes
-     son SELECT sin FROM; cada uno lleva al menos una dimensión.
-   - El FROM se escribe una sola vez, después de BY, y alimenta los dos
-     ejes y las medidas. No se repite dentro de los ejes.
-   - VALUES se reconoce por su posición: el FROM de PIVOT termina en el
-     primer VALUES de nivel superior. Una tabla llamada «values» exigiría
-     corchetes o un alias para no confundirse con esa cláusula.
-   - El WHERE del eje PIVOT es el filtro base: afecta a los valores, a los
-     totales y a los miembros de los dos ejes. El WHERE del eje BY solo
-     elige miembros de columna y no cambia las celdas.
-   - Las dimensiones no pueden contener agregados.
-   - TOP y BOTTOM solo se aplican a la última dimensión de su eje.
-     WITHIN PARENT no vale en la primera dimensión.
-   - SUBTOTAL BY no puede usar la última dimensión de su eje.
-   - COMPUTE CELLS solo vale para SUM, COUNT, MIN y MAX sin DISTINCT ni
-     SHOW. ONLY debe nombrar medidas existentes. Los alias de medida no
-     se repiten.
-   - Hay al menos una medida en VALUES. La consulta no tiene ORDER BY ni
-     LIMIT globales: cada eje tiene su ORDER BY.
-   - TOTALS sin especificación y TOTALS INCLUDE|EXCLUDE HIDDEN sin ejes son
-     formas aceptadas por el parser y equivalen a no generar totales.
-   - NULLS EXCLUDE elimina filas del origen; NULLS HIDE solo oculta el
-     miembro; NULLS AS le pone etiqueta.
-   - Los parámetros {{ … }} se resuelven sobre el texto del PIVOT antes de
-     analizarlo, así que pueden aparecer en cualquier posición donde valga
-     su valor, también en las dimensiones.
+   - A query is PIVOT when its first token is PIVOT. Both axes are SELECT
+     without FROM; each one carries at least one dimension.
+   - FROM is written only once, after BY, and feeds both axes and the
+     measures. It is not repeated inside the axes.
+   - VALUES is recognised by its position: the FROM of PIVOT ends at the
+     first top-level VALUES. A table named "values" would require brackets
+     or an alias so as not to be confused with that clause.
+   - The WHERE of the PIVOT axis is the base filter: it affects the values,
+     the totals and the members of both axes. The WHERE of the BY axis only
+     selects column members and does not change the cells.
+   - Dimensions cannot contain aggregates.
+   - TOP and BOTTOM apply only to the last dimension of their axis.
+     WITHIN PARENT is not valid in the first dimension.
+   - SUBTOTAL BY cannot use the last dimension of its axis.
+   - COMPUTE CELLS is valid only for SUM, COUNT, MIN and MAX without
+     DISTINCT or SHOW. ONLY must name existing measures. Measure aliases are
+     not repeated.
+   - There is at least one measure in VALUES. The query has no global ORDER
+     BY or LIMIT: each axis has its own ORDER BY.
+   - TOTALS without a specification and TOTALS INCLUDE|EXCLUDE HIDDEN
+     without axes are forms accepted by the parser and are equivalent to not
+     generating totals.
+   - NULLS EXCLUDE removes rows from the source; NULLS HIDE only hides the
+     member; NULLS AS gives it a label.
+   - The parameters {{ … }} are resolved on the text of the PIVOT before
+     parsing it, so they can appear in any position where their value is
+     valid, also in the dimensions.
 *)
 
-(* 6.5 Parámetros
-   - Formas: rango de enteros (1..10, -5..5), SELECT completo o nombre de
-     tabla, consulta o script del proyecto.
-   - El nombre se resuelve tabla → consulta → script. Los corchetes
-     opcionales permiten nombres con espacios.
-   - Un rango admite como máximo 1000 valores y una fuente como máximo
-     2000 filas. La etiqueta se recorta a 120 caracteres en el desplegable.
-   - En IN/NOT IN el parámetro representa la lista completa; el
-     desplegable ofrece «Todos» cuando hay más de un valor.
-   - El valor elegido no se guarda en el proyecto: el valor por defecto es
-     la primera opción y las pruebas, vistas y scripts usan ese valor.
+(* 6.5 Parameters
+   - Forms: integer range (1..10, -5..5), a complete SELECT or the name of
+     a table, query or script of the project.
+   - The name is resolved table → query → script. The optional brackets
+     allow names with spaces.
+   - A range accepts at most 1000 values and a source at most 2000 rows.
+     The label is trimmed to 120 characters in the drop-down.
+   - In IN/NOT IN the parameter represents the complete list; the drop-down
+     offers "All" when there is more than one value.
+   - The chosen value is not saved in the project: the default value is the
+     first option and the tests, views and scripts use that value.
 *)
 
-(* 6.6 PIVOT y el resto del lenguaje
-   - PIVOT no se puede combinar con UNION, INTERSECT ni EXCEPT, ni usar
-     como subconsulta escalar. Las subconsultas de una consulta SQL solo
-     pueden ser SELECT o VALUES.
-   - Las consultas guardadas y los scripts se leen como tablas (vistas) y
-     pueden formar parte de FROM, también en PIVOT. Las vistas no pueden
-     formar un círculo.
-   - Las palabras propias de PIVOT son contextuales: VALUES, PIVOT, TOP,
-     BOTTOM, WITHIN, PARENT, OTHERS, HIDE, EXCLUDE, SHOW, PCT_OF, ROW,
-     COLUMN, GRAND, PARENT_ROW, PARENT_COLUMN, TOTALS, FILL, MEASURES,
-     NONE, SUBTOTAL, POSITION, BEFORE, AFTER, COMPUTE, SOURCE, CELLS,
-     ONLY, INCLUDE, HIDDEN, EMPTY, NULLVALUE, ROWS, COLUMNS y SEPARATOR
-     no son reservadas. NULLS sí lo es.
+(* 6.6 PIVOT and the rest of the language
+   - PIVOT cannot be combined with UNION, INTERSECT or EXCEPT, nor used as a
+     scalar subquery. The subqueries of an SQL query can only be SELECT or
+     VALUES.
+   - Saved queries and scripts are read as tables (views) and can be part of
+     FROM, also in PIVOT. The views cannot form a cycle.
+   - The words specific to PIVOT are contextual: VALUES, PIVOT, TOP, BOTTOM,
+     WITHIN, PARENT, OTHERS, HIDE, EXCLUDE, SHOW, PCT_OF, ROW, COLUMN,
+     GRAND, PARENT_ROW, PARENT_COLUMN, TOTALS, FILL, MEASURES, NONE,
+     SUBTOTAL, POSITION, BEFORE, AFTER, COMPUTE, SOURCE, CELLS, ONLY,
+     INCLUDE, HIDDEN, EMPTY, NULLVALUE, ROWS, COLUMNS and SEPARATOR are not
+     reserved. NULLS is.
 *)
