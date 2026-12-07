@@ -45904,7 +45904,7 @@
         "parameters",
         "pivot"
       ],
-      "sql": "PIVOT (SELECT status WHERE id_warehouse = {{ 1..8 | Warehouse }}) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales",
+      "sql": "PIVOT FROM sales\nWHERE (id_warehouse = {{ 1..8 | Warehouse }})\nROWS    status\nCOLUMNS payment_method\nVALUES  COUNT(*) AS sales;",
       "folder": "H · Parameters",
       "color": "#fce4e4",
       "assert": {
@@ -45927,10 +45927,10 @@
           ],
           [
             "pending",
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
             1
           ]
         ]
@@ -45944,7 +45944,7 @@
         "parameters",
         "pivot"
       ],
-      "sql": "PIVOT (SELECT status WHERE id_warehouse = {{ 1..8 | Warehouse }}) BY (SELECT priority) FROM customer_orders VALUES COUNT(*) AS orders",
+      "sql": "PIVOT FROM customer_orders\nWHERE (id_warehouse = {{ 1..8 | Warehouse }})\nROWS    status\nCOLUMNS priority\nVALUES  COUNT(*) AS orders;",
       "folder": "H · Parameters",
       "color": "#fce4e4",
       "assert": {
@@ -46090,7 +46090,7 @@
         "count",
         "sales"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales",
+      "sql": "PIVOT FROM sales\nROWS    status\nCOLUMNS payment_method\nVALUES  COUNT(*) AS sales;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -46148,7 +46148,7 @@
         "join",
         "revenue"
       ],
-      "sql": "PIVOT (SELECT w.name AS warehouse) BY (SELECT s.status) FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES SUM(sl.quantity * sl.unit_price * (1 - sl.discount_pct / 100.0)) AS revenue",
+      "sql": "PIVOT FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse\nROWS    w.name AS warehouse\nCOLUMNS s.status\nVALUES  SUM(sl.quantity * sl.unit_price * (1 - sl.discount_pct / 100.0)) AS revenue;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -46229,7 +46229,7 @@
         "units",
         "warehouses"
       ],
-      "sql": "PIVOT (SELECT w.name AS warehouse) BY (SELECT s.status) FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES SUM(sl.quantity) AS units",
+      "sql": "PIVOT FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse\nROWS    w.name AS warehouse\nCOLUMNS s.status\nVALUES  SUM(sl.quantity) AS units;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -46309,7 +46309,7 @@
         "date",
         "expression"
       ],
-      "sql": "PIVOT (SELECT SUBSTR(sale_date, 1, 7) AS month) BY (SELECT status) FROM sales VALUES COUNT(*) AS sales",
+      "sql": "PIVOT FROM sales\nROWS    SUBSTR(sale_date, 1, 7) AS month\nCOLUMNS status\nVALUES  COUNT(*) AS sales;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -46323,37 +46323,37 @@
         "rows": [
           [
             "2025-01",
-            0,
+            null,
             1,
-            0,
-            0
+            null,
+            null
           ],
           [
             "2025-02",
             1,
             3,
             2,
-            0
+            null
           ],
           [
             "2025-03",
-            0,
+            null,
             2,
-            0,
-            0
+            null,
+            null
           ],
           [
             "2025-04",
-            0,
+            null,
             5,
             2,
             1
           ],
           [
             "2025-05",
-            0,
+            null,
             8,
-            0,
+            null,
             1
           ],
           [
@@ -46368,28 +46368,28 @@
             1,
             5,
             1,
-            0
+            null
           ],
           [
             "2025-08",
             1,
             6,
-            0,
+            null,
             1
           ],
           [
             "2025-09",
-            0,
-            0,
+            null,
+            null,
             2,
-            0
+            null
           ],
           [
             "2025-10",
-            0,
+            null,
             5,
             2,
-            0
+            null
           ],
           [
             "2025-11",
@@ -46407,31 +46407,31 @@
           ],
           [
             "2026-01",
-            0,
+            null,
             4,
             1,
-            0
+            null
           ],
           [
             "2026-02",
             2,
             9,
-            0,
-            0
+            null,
+            null
           ],
           [
             "2026-03",
-            0,
+            null,
             4,
             2,
-            0
+            null
           ],
           [
             "2026-04",
             1,
             4,
-            0,
-            0
+            null,
+            null
           ],
           [
             "2026-05",
@@ -46445,69 +46445,69 @@
             1,
             4,
             1,
-            0
+            null
           ]
         ]
       }
     },
     {
       "name": "I05 · Sales by status and top months",
-      "description": "TOP limits the last column dimension to six months.",
+      "description": "LIMIT limits the last column dimension to six months.",
       "keywords": [
         "enterprise",
         "pivot",
-        "top",
+        "limit",
         "date"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT SUBSTR(sale_date, 1, 7) AS month TOP 6 BY COUNT(*)) FROM sales VALUES COUNT(*) AS sales",
+      "sql": "PIVOT FROM sales\nROWS    status\nCOLUMNS SUBSTR(sale_date, 1, 7) AS month\n        LIMIT 6 RANKED BY COUNT(*) DESC\nVALUES  COUNT(*) AS sales;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
         "columns": [
           "status",
-          "2026-05",
-          "2026-02",
-          "2025-05",
-          "2025-11",
           "2025-04",
-          "2025-08"
+          "2025-05",
+          "2025-08",
+          "2025-11",
+          "2026-02",
+          "2026-05"
         ],
         "rows": [
           [
             "cancelled",
+            null,
+            null,
+            1,
             1,
             2,
-            0,
-            1,
-            0,
             1
           ],
           [
             "completed",
-            13,
-            9,
+            5,
             8,
+            6,
             5,
-            5,
-            6
+            9,
+            13
           ],
           [
             "pending",
-            1,
-            0,
-            0,
             2,
+            null,
+            null,
             2,
-            0
+            null,
+            1
           ],
           [
             "refunded",
-            2,
-            0,
             1,
             1,
             1,
-            1
+            1,
+            null,
+            2
           ]
         ]
       }
@@ -46520,7 +46520,7 @@
         "pivot",
         "customer_orders"
       ],
-      "sql": "PIVOT (SELECT priority) BY (SELECT status) FROM customer_orders VALUES COUNT(*) AS orders",
+      "sql": "PIVOT FROM customer_orders\nROWS    priority\nCOLUMNS status\nVALUES  COUNT(*) AS orders;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -46577,7 +46577,7 @@
         "join",
         "warehouses"
       ],
-      "sql": "PIVOT (SELECT w.name AS warehouse) BY (SELECT co.priority) FROM customer_orders AS co INNER JOIN warehouses AS w ON w.id_warehouse = co.id_warehouse VALUES COUNT(*) AS orders",
+      "sql": "PIVOT FROM customer_orders AS co INNER JOIN warehouses AS w ON w.id_warehouse = co.id_warehouse\nROWS    w.name AS warehouse\nCOLUMNS co.priority\nVALUES  COUNT(*) AS orders;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -46591,59 +46591,59 @@
         "rows": [
           [
             "Barcelona Hub",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             15
           ],
           [
             "Bilbao Warehouse",
-            0,
-            0,
+            null,
+            null,
             15,
-            0
+            null
           ],
           [
             "Bogota Warehouse",
-            0,
-            0,
+            null,
+            null,
             15,
-            0
+            null
           ],
           [
             "Central Warehouse Madrid",
-            0,
+            null,
             15,
-            0,
-            0
+            null,
+            null
           ],
           [
             "Lisbon Warehouse",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             15
           ],
           [
             "Mexico City Warehouse",
             15,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ],
           [
             "Seville Depot",
             15,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ],
           [
             "Valencia Warehouse",
-            0,
+            null,
             15,
-            0,
-            0
+            null,
+            null
           ]
         ]
       }
@@ -46656,7 +46656,7 @@
         "pivot",
         "purchases"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM purchases VALUES COUNT(*) AS purchases",
+      "sql": "PIVOT FROM purchases\nROWS    status\nCOLUMNS payment_method\nVALUES  COUNT(*) AS purchases;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -46706,15 +46706,15 @@
     },
     {
       "name": "I09 · Supplier spend by status",
-      "description": "TOP five suppliers by purchase spend.",
+      "description": "LIMIT five suppliers ranked by purchase spend.",
       "keywords": [
         "enterprise",
         "pivot",
-        "top",
+        "limit",
         "suppliers",
         "sum"
       ],
-      "sql": "PIVOT (SELECT s.name AS supplier TOP 5 BY SUM(pl.quantity * pl.unit_cost * (1 - pl.discount_pct / 100.0))) BY (SELECT pu.status) FROM purchases AS pu INNER JOIN purchase_lines AS pl ON pl.id_purchase = pu.id_purchase INNER JOIN suppliers AS s ON s.id_supplier = pu.id_supplier VALUES SUM(pl.quantity * pl.unit_cost * (1 - pl.discount_pct / 100.0)) AS spend",
+      "sql": "PIVOT FROM purchases AS pu INNER JOIN purchase_lines AS pl ON pl.id_purchase = pu.id_purchase INNER JOIN suppliers AS s ON s.id_supplier = pu.id_supplier\nROWS    s.name AS supplier\n        LIMIT 5 RANKED BY SUM(pl.quantity * pl.unit_cost * (1 - pl.discount_pct / 100.0)) DESC\nCOLUMNS pu.status\nVALUES  SUM(pl.quantity * pl.unit_cost * (1 - pl.discount_pct / 100.0)) AS spend;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -46727,24 +46727,17 @@
         ],
         "rows": [
           [
-            "TecnoSur",
-            null,
-            null,
-            166504.5994,
-            7443.325
-          ],
-          [
-            "Rhein Technik GmbH",
-            null,
-            84683.94200000001,
-            45566.26499999999,
-            null
-          ],
-          [
             "HealthLine Europe",
             null,
             45998.759000000005,
             46179.6115,
+            null
+          ],
+          [
+            "Mediterránea Foods S.A.",
+            3821.0164000000004,
+            45495.282,
+            17365.53,
             null
           ],
           [
@@ -46755,11 +46748,18 @@
             14235.36
           ],
           [
-            "Mediterránea Foods S.A.",
-            3821.0164000000004,
-            45495.282,
-            17365.53,
+            "Rhein Technik GmbH",
+            null,
+            84683.94200000001,
+            45566.26499999999,
             null
+          ],
+          [
+            "TecnoSur",
+            null,
+            null,
+            166504.5994,
+            7443.325
           ]
         ]
       }
@@ -46773,7 +46773,7 @@
         "sum",
         "purchases"
       ],
-      "sql": "PIVOT (SELECT w.name AS warehouse) BY (SELECT pu.status) FROM purchases AS pu INNER JOIN purchase_lines AS pl ON pl.id_purchase = pu.id_purchase INNER JOIN warehouses AS w ON w.id_warehouse = pu.id_warehouse VALUES SUM(pl.quantity) AS units",
+      "sql": "PIVOT FROM purchases AS pu INNER JOIN purchase_lines AS pl ON pl.id_purchase = pu.id_purchase INNER JOIN warehouses AS w ON w.id_warehouse = pu.id_warehouse\nROWS    w.name AS warehouse\nCOLUMNS pu.status\nVALUES  SUM(pl.quantity) AS units;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -46853,35 +46853,35 @@
         "products",
         "avg"
       ],
-      "sql": "PIVOT (SELECT l.name AS line) BY (SELECT p.is_active) FROM products AS p INNER JOIN product_lines AS l ON l.id_line = p.id_line VALUES COUNT(*) AS products, AVG(p.unit_price) AS avg_price",
+      "sql": "PIVOT FROM products AS p INNER JOIN product_lines AS l ON l.id_line = p.id_line\nROWS    l.name AS line\nCOLUMNS p.is_active\nVALUES  COUNT(*) AS products,\n        AVG(p.unit_price) AS avg_price;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
         "columns": [
           "line",
-          "false products",
-          "false avg_price",
-          "true products",
-          "true avg_price"
+          "false · products",
+          "false · avg_price",
+          "true · products",
+          "true · avg_price"
         ],
         "rows": [
           [
             "Automotive",
-            0,
+            null,
             null,
             4,
             74.17500000000001
           ],
           [
             "Electronics",
-            0,
+            null,
             null,
             4,
             139.45
           ],
           [
             "Fashion",
-            0,
+            null,
             null,
             4,
             78.425
@@ -46895,42 +46895,42 @@
           ],
           [
             "Garden",
-            0,
+            null,
             null,
             4,
             134.45
           ],
           [
             "Health",
-            0,
+            null,
             null,
             4,
             32.15
           ],
           [
             "Home and kitchen",
-            0,
+            null,
             null,
             4,
             139.225
           ],
           [
             "Office",
-            0,
+            null,
             null,
             4,
             214.225
           ],
           [
             "Sports",
-            0,
+            null,
             null,
             4,
             69.67500000000001
           ],
           [
             "Toys",
-            0,
+            null,
             null,
             4,
             33.65
@@ -46947,27 +46947,27 @@
         "aggregates",
         "products"
       ],
-      "sql": "PIVOT (SELECT l.name AS line) BY (SELECT p.is_active) FROM products AS p INNER JOIN product_lines AS l ON l.id_line = p.id_line VALUES COUNT(*) AS products, SUM(p.unit_price) AS total_price, AVG(p.unit_price) AS avg_price, MIN(p.unit_price) AS min_price, MAX(p.unit_price) AS max_price",
+      "sql": "PIVOT FROM products AS p INNER JOIN product_lines AS l ON l.id_line = p.id_line\nROWS    l.name AS line\nCOLUMNS p.is_active\nVALUES  COUNT(*) AS products,\n        SUM(p.unit_price) AS total_price,\n        AVG(p.unit_price) AS avg_price,\n        MIN(p.unit_price) AS min_price,\n        MAX(p.unit_price) AS max_price;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
         "columns": [
           "line",
-          "false products",
-          "false total_price",
-          "false avg_price",
-          "false min_price",
-          "false max_price",
-          "true products",
-          "true total_price",
-          "true avg_price",
-          "true min_price",
-          "true max_price"
+          "false · products",
+          "false · total_price",
+          "false · avg_price",
+          "false · min_price",
+          "false · max_price",
+          "true · products",
+          "true · total_price",
+          "true · avg_price",
+          "true · min_price",
+          "true · max_price"
         ],
         "rows": [
           [
             "Automotive",
-            0,
+            null,
             null,
             null,
             null,
@@ -46980,7 +46980,7 @@
           ],
           [
             "Electronics",
-            0,
+            null,
             null,
             null,
             null,
@@ -46993,7 +46993,7 @@
           ],
           [
             "Fashion",
-            0,
+            null,
             null,
             null,
             null,
@@ -47019,7 +47019,7 @@
           ],
           [
             "Garden",
-            0,
+            null,
             null,
             null,
             null,
@@ -47032,7 +47032,7 @@
           ],
           [
             "Health",
-            0,
+            null,
             null,
             null,
             null,
@@ -47045,7 +47045,7 @@
           ],
           [
             "Home and kitchen",
-            0,
+            null,
             null,
             null,
             null,
@@ -47058,7 +47058,7 @@
           ],
           [
             "Office",
-            0,
+            null,
             null,
             null,
             null,
@@ -47071,7 +47071,7 @@
           ],
           [
             "Sports",
-            0,
+            null,
             null,
             null,
             null,
@@ -47084,7 +47084,7 @@
           ],
           [
             "Toys",
-            0,
+            null,
             null,
             null,
             null,
@@ -47107,7 +47107,7 @@
         "inventory",
         "sum"
       ],
-      "sql": "PIVOT (SELECT w.name AS warehouse) BY (SELECT l.name AS line) FROM inventory AS i INNER JOIN warehouses AS w ON w.id_warehouse = i.id_warehouse INNER JOIN products AS p ON p.id_product = i.id_product INNER JOIN product_lines AS l ON l.id_line = p.id_line VALUES SUM(i.quantity) AS units",
+      "sql": "PIVOT FROM inventory AS i INNER JOIN warehouses AS w ON w.id_warehouse = i.id_warehouse INNER JOIN products AS p ON p.id_product = i.id_product INNER JOIN product_lines AS l ON l.id_line = p.id_line\nROWS    w.name AS warehouse\nCOLUMNS l.name AS line\nVALUES  SUM(i.quantity) AS units;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -47228,7 +47228,7 @@
         "inventory",
         "axes"
       ],
-      "sql": "PIVOT (SELECT l.name AS line) BY (SELECT w.name AS warehouse) FROM inventory AS i INNER JOIN warehouses AS w ON w.id_warehouse = i.id_warehouse INNER JOIN products AS p ON p.id_product = i.id_product INNER JOIN product_lines AS l ON l.id_line = p.id_line VALUES SUM(i.quantity) AS units",
+      "sql": "PIVOT FROM inventory AS i INNER JOIN warehouses AS w ON w.id_warehouse = i.id_warehouse INNER JOIN products AS p ON p.id_product = i.id_product INNER JOIN product_lines AS l ON l.id_line = p.id_line\nROWS    l.name AS line\nCOLUMNS w.name AS warehouse\nVALUES  SUM(i.quantity) AS units;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -47354,7 +47354,7 @@
         "pivot",
         "invoices"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM invoices VALUES COUNT(*) AS invoices",
+      "sql": "PIVOT FROM invoices\nROWS    status\nCOLUMNS payment_method\nVALUES  COUNT(*) AS invoices;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -47411,7 +47411,7 @@
         "date",
         "invoices"
       ],
-      "sql": "PIVOT (SELECT SUBSTR(invoice_date, 1, 7) AS month) BY (SELECT status) FROM invoices VALUES COUNT(*) AS invoices",
+      "sql": "PIVOT FROM invoices\nROWS    SUBSTR(invoice_date, 1, 7) AS month\nCOLUMNS status\nVALUES  COUNT(*) AS invoices;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -47425,10 +47425,10 @@
         "rows": [
           [
             "2025-01",
-            0,
-            0,
+            null,
+            null,
             1,
-            0
+            null
           ],
           [
             "2025-02",
@@ -47439,8 +47439,8 @@
           ],
           [
             "2025-03",
-            0,
-            0,
+            null,
+            null,
             1,
             1
           ],
@@ -47453,7 +47453,7 @@
           ],
           [
             "2025-05",
-            0,
+            null,
             1,
             5,
             1
@@ -47463,18 +47463,18 @@
             2,
             2,
             2,
-            0
+            null
           ],
           [
             "2025-07",
             1,
-            0,
+            null,
             4,
             1
           ],
           [
             "2025-08",
-            0,
+            null,
             1,
             3,
             2
@@ -47483,15 +47483,15 @@
             "2025-09",
             1,
             1,
-            0,
-            0
+            null,
+            null
           ],
           [
             "2025-10",
-            0,
+            null,
             4,
             2,
-            0
+            null
           ],
           [
             "2025-11",
@@ -47502,10 +47502,10 @@
           ],
           [
             "2025-12",
-            0,
+            null,
             1,
             1,
-            0
+            null
           ],
           [
             "2026-01",
@@ -47516,14 +47516,14 @@
           ],
           [
             "2026-02",
-            0,
+            null,
             1,
             3,
             4
           ],
           [
             "2026-03",
-            0,
+            null,
             1,
             2,
             3
@@ -47531,9 +47531,9 @@
           [
             "2026-04",
             1,
-            0,
+            null,
             4,
-            0
+            null
           ],
           [
             "2026-05",
@@ -47545,7 +47545,7 @@
           [
             "2026-06",
             1,
-            0,
+            null,
             4,
             2
           ]
@@ -47561,63 +47561,63 @@
         "payments",
         "sum"
       ],
-      "sql": "PIVOT (SELECT method) BY (SELECT SUBSTR(payment_date, 1, 7) AS month TOP 6 BY SUM(amount)) FROM payments VALUES SUM(amount) AS amount",
+      "sql": "PIVOT FROM payments\nROWS    method\nCOLUMNS SUBSTR(payment_date, 1, 7) AS month\n        LIMIT 6 RANKED BY SUM(amount) DESC\nVALUES  SUM(amount) AS amount;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
         "columns": [
           "method",
           "2025-06",
-          "2026-04",
           "2025-08",
-          "2026-02",
           "2025-11",
+          "2026-02",
+          "2026-04",
           "2026-06"
         ],
         "rows": [
           [
             "card",
             20595.45,
-            1519.38,
             6928.29,
-            4709.37,
             19372.39,
+            4709.37,
+            1519.38,
             1879.57
           ],
           [
             "cash",
             null,
-            26554.389999999996,
             null,
-            18460.3,
             1397.31,
+            18460.3,
+            26554.389999999996,
             906.62
           ],
           [
             "cheque",
             16128.61,
-            8371.95,
             9431.23,
-            869.81,
             8293.83,
+            869.81,
+            8371.95,
             11460.18
           ],
           [
             "direct debit",
             5439.75,
-            null,
             19896.42,
-            null,
             1897.14,
+            null,
+            null,
             5257.92
           ],
           [
             "transfer",
             1686.53,
-            4229.55,
             4059.07,
-            15419.04,
             1836.3799999999999,
+            15419.04,
+            4229.55,
             9941.69
           ]
         ]
@@ -47631,7 +47631,7 @@
         "pivot",
         "delivery"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT carrier) FROM delivery_notes VALUES COUNT(*) AS deliveries",
+      "sql": "PIVOT FROM delivery_notes\nROWS    status\nCOLUMNS carrier\nVALUES  COUNT(*) AS deliveries;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -47649,7 +47649,7 @@
             "cancelled",
             1,
             1,
-            0,
+            null,
             1,
             1,
             1
@@ -47686,14 +47686,14 @@
     },
     {
       "name": "I19 · Deliveries by carrier and top statuses",
-      "description": "TOP three statuses as columns.",
+      "description": "LIMIT three statuses as columns.",
       "keywords": [
         "enterprise",
         "pivot",
-        "top",
+        "limit",
         "delivery"
       ],
-      "sql": "PIVOT (SELECT carrier) BY (SELECT status TOP 3 BY COUNT(*)) FROM delivery_notes VALUES COUNT(*) AS deliveries",
+      "sql": "PIVOT FROM delivery_notes\nROWS    carrier\nCOLUMNS status\n        LIMIT 3 RANKED BY COUNT(*) DESC\nVALUES  COUNT(*) AS deliveries;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -47752,16 +47752,16 @@
         "customers",
         "avg"
       ],
-      "sql": "PIVOT (SELECT segment) BY (SELECT is_active) FROM customers VALUES COUNT(*) AS customers, AVG(credit_limit) AS avg_credit",
+      "sql": "PIVOT FROM customers\nROWS    segment\nCOLUMNS is_active\nVALUES  COUNT(*) AS customers,\n        AVG(credit_limit) AS avg_credit;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
         "columns": [
           "segment",
-          "false customers",
-          "false avg_credit",
-          "true customers",
-          "true avg_credit"
+          "false · customers",
+          "false · avg_credit",
+          "true · customers",
+          "true · avg_credit"
         ],
         "rows": [
           [
@@ -47780,7 +47780,7 @@
           ],
           [
             "Public",
-            0,
+            null,
             null,
             7,
             19000
@@ -47794,14 +47794,14 @@
           ],
           [
             "VIP",
-            0,
+            null,
             null,
             7,
             19000
           ],
           [
             "Wholesale",
-            0,
+            null,
             null,
             7,
             19000
@@ -47819,7 +47819,7 @@
         "customers",
         "countries"
       ],
-      "sql": "PIVOT (SELECT co.name AS country) BY (SELECT cu.segment) FROM customers AS cu INNER JOIN cities AS ci ON ci.id_city = cu.id_city INNER JOIN countries AS co ON co.id_country = ci.id_country VALUES COUNT(*) AS customers",
+      "sql": "PIVOT FROM customers AS cu INNER JOIN cities AS ci ON ci.id_city = cu.id_city INNER JOIN countries AS co ON co.id_country = ci.id_country\nROWS    co.name AS country\nCOLUMNS cu.segment\nVALUES  COUNT(*) AS customers;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -47835,101 +47835,101 @@
         "rows": [
           [
             "Argentina",
-            0,
+            null,
             1,
-            0,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            null
           ],
           [
             "Chile",
-            0,
-            0,
+            null,
+            null,
             2,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ],
           [
             "Colombia",
             1,
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
             2
           ],
           [
             "France",
             1,
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
             2
           ],
           [
             "Germany",
-            0,
+            null,
             2,
             1,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ],
           [
             "Italy",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             2,
             1,
-            0
+            null
           ],
           [
             "Mexico",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             1,
             2,
-            0
+            null
           ],
           [
             "Morocco",
             2,
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
             1
           ],
           [
             "Netherlands",
-            0,
+            null,
             1,
             1,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ],
           [
             "Peru",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             1,
             1,
-            0
+            null
           ],
           [
             "Portugal",
             2,
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
             1
           ],
           [
@@ -47953,7 +47953,7 @@
         "suppliers",
         "countries"
       ],
-      "sql": "PIVOT (SELECT co.name AS country) BY (SELECT s.is_active) FROM suppliers AS s INNER JOIN cities AS ci ON ci.id_city = s.id_city INNER JOIN countries AS co ON co.id_country = ci.id_country VALUES COUNT(*) AS suppliers",
+      "sql": "PIVOT FROM suppliers AS s INNER JOIN cities AS ci ON ci.id_city = s.id_city INNER JOIN countries AS co ON co.id_country = ci.id_country\nROWS    co.name AS country\nCOLUMNS s.is_active\nVALUES  COUNT(*) AS suppliers;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -47965,7 +47965,7 @@
         "rows": [
           [
             "Argentina",
-            0,
+            null,
             6
           ],
           [
@@ -47975,12 +47975,12 @@
           ],
           [
             "Italy",
-            0,
+            null,
             6
           ],
           [
             "Mexico",
-            0,
+            null,
             6
           ],
           [
@@ -48000,7 +48000,7 @@
         "employees",
         "expression"
       ],
-      "sql": "PIVOT (SELECT role) BY (SELECT id_employee <= 6) FROM employees VALUES COUNT(*) AS employees",
+      "sql": "PIVOT FROM employees\nROWS    role\nCOLUMNS id_employee <= 6\nVALUES  COUNT(*) AS employees;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48013,22 +48013,22 @@
           [
             "accountant",
             2,
-            0
+            null
           ],
           [
             "purchasing agent",
             2,
-            0
+            null
           ],
           [
             "sales representative",
-            0,
+            null,
             6
           ],
           [
             "warehouse manager",
             2,
-            0
+            null
           ]
         ]
       }
@@ -48042,7 +48042,7 @@
         "employees",
         "sales"
       ],
-      "sql": "PIVOT (SELECT e.name AS representative) BY (SELECT s.status) FROM sales AS s INNER JOIN employees AS e ON e.id_employee = s.id_sales_rep VALUES COUNT(*) AS sales",
+      "sql": "PIVOT FROM sales AS s INNER JOIN employees AS e ON e.id_employee = s.id_sales_rep\nROWS    e.name AS representative\nCOLUMNS s.status\nVALUES  COUNT(*) AS sales;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48108,7 +48108,7 @@
         "where",
         "filter"
       ],
-      "sql": "PIVOT (SELECT status WHERE status <> 'cancelled') BY (SELECT payment_method WHERE payment_method IN ('card', 'transfer')) FROM sales VALUES COUNT(*) AS sales",
+      "sql": "PIVOT FROM sales\nWHERE (status <> 'cancelled')\nROWS    status\nCOLUMNS payment_method\n        KEEP payment_method IN ('card', 'transfer')\nVALUES  COUNT(*) AS sales;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48145,7 +48145,7 @@
         "nulls",
         "label"
       ],
-      "sql": "PIVOT (SELECT id_customer_order NULLS AS '(no order)' TOP 5 BY COUNT(*)) BY (SELECT status) FROM sales VALUES COUNT(*) AS sales",
+      "sql": "PIVOT FROM sales\nROWS    id_customer_order NULLS AS '(no order)'\n        LIMIT 5 RANKED BY COUNT(*) DESC\nCOLUMNS status\nVALUES  COUNT(*) AS sales;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48158,39 +48158,39 @@
         ],
         "rows": [
           [
+            "82",
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "83",
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "84",
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "85",
+            null,
+            null,
+            1,
+            null
+          ],
+          [
             "(no order)",
             12,
-            0,
+            null,
             15,
             8
-          ],
-          [
-            "1",
-            0,
-            1,
-            0,
-            0
-          ],
-          [
-            "2",
-            0,
-            1,
-            0,
-            0
-          ],
-          [
-            "3",
-            0,
-            1,
-            0,
-            0
-          ],
-          [
-            "4",
-            0,
-            1,
-            0,
-            0
           ]
         ]
       }
@@ -48204,7 +48204,7 @@
         "nulls",
         "hide"
       ],
-      "sql": "PIVOT (SELECT id_customer_order NULLS HIDE TOP 5 BY COUNT(*)) BY (SELECT status) FROM sales VALUES COUNT(*) AS sales",
+      "sql": "PIVOT FROM sales\nROWS    id_customer_order NULLS HIDE\n        LIMIT 5 RANKED BY COUNT(*) DESC\nCOLUMNS status\nVALUES  COUNT(*) AS sales;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48217,46 +48217,53 @@
         ],
         "rows": [
           [
-            "1",
-            0,
+            "81",
+            null,
+            null,
             1,
-            0,
-            0
+            null
           ],
           [
-            "2",
-            0,
+            "82",
+            null,
+            null,
             1,
-            0,
-            0
+            null
           ],
           [
-            "3",
-            0,
+            "83",
+            null,
+            null,
             1,
-            0,
-            0
+            null
           ],
           [
-            "4",
-            0,
+            "84",
+            null,
+            null,
             1,
-            0,
-            0
+            null
+          ],
+          [
+            "85",
+            null,
+            null,
+            1,
+            null
           ]
         ]
       }
     },
     {
       "name": "I28 · Excluded null rows",
-      "description": "NULLS EXCLUDE removes the source rows with a null dimension.",
+      "description": "Source rows with a null dimension are removed with WHERE expr IS NOT NULL.",
       "keywords": [
         "enterprise",
         "pivot",
         "nulls",
         "exclude"
       ],
-      "sql": "PIVOT (SELECT id_customer_order NULLS EXCLUDE TOP 5 BY COUNT(*)) BY (SELECT status) FROM sales VALUES COUNT(*) AS sales",
+      "sql": "PIVOT FROM sales\nWHERE (id_customer_order) IS NOT NULL\nROWS    id_customer_order\n        LIMIT 5 RANKED BY COUNT(*) DESC\nCOLUMNS status\nVALUES  COUNT(*) AS sales;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48267,43 +48274,43 @@
         ],
         "rows": [
           [
-            "1",
-            1,
-            0
+            "81",
+            null,
+            1
           ],
           [
-            "2",
-            1,
-            0
+            "82",
+            null,
+            1
           ],
           [
-            "3",
-            1,
-            0
+            "83",
+            null,
+            1
           ],
           [
-            "4",
-            1,
-            0
+            "84",
+            null,
+            1
           ],
           [
-            "5",
-            1,
-            0
+            "85",
+            null,
+            1
           ]
         ]
       }
     },
     {
       "name": "I29 · Top warehouses by revenue",
-      "description": "TOP with BY aggregate on the row axis.",
+      "description": "LIMIT n RANKED BY an aggregate on the row axis.",
       "keywords": [
         "enterprise",
         "pivot",
-        "top",
+        "limit",
         "revenue"
       ],
-      "sql": "PIVOT (SELECT w.name AS warehouse TOP 5 BY SUM(sl.quantity * sl.unit_price)) BY (SELECT s.status) FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES SUM(sl.quantity * sl.unit_price) AS revenue",
+      "sql": "PIVOT FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse\nROWS    w.name AS warehouse\n        LIMIT 5 RANKED BY SUM(sl.quantity * sl.unit_price) DESC\nCOLUMNS s.status\nVALUES  SUM(sl.quantity * sl.unit_price) AS revenue;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48316,18 +48323,25 @@
         ],
         "rows": [
           [
-            "Lisbon Warehouse",
-            51698.66,
-            117639.02000000003,
-            107272.61,
-            30252.449999999997
-          ],
-          [
             "Barcelona Hub",
             43596.38,
             105150.73,
             40421.7,
             46490.31
+          ],
+          [
+            "Bilbao Warehouse",
+            null,
+            76299.66,
+            3275.68,
+            null
+          ],
+          [
+            "Lisbon Warehouse",
+            51698.66,
+            117639.02000000003,
+            107272.61,
+            30252.449999999997
           ],
           [
             "Mexico City Warehouse",
@@ -48342,27 +48356,20 @@
             94024.02,
             null,
             null
-          ],
-          [
-            "Bilbao Warehouse",
-            null,
-            76299.66,
-            3275.68,
-            null
           ]
         ]
       }
     },
     {
       "name": "I30 · Bottom warehouses by revenue",
-      "description": "BOTTOM with BY aggregate on the row axis.",
+      "description": "LIMIT n RANKED BY an aggregate ASC on the row axis.",
       "keywords": [
         "enterprise",
         "pivot",
-        "bottom",
+        "limit",
         "revenue"
       ],
-      "sql": "PIVOT (SELECT w.name AS warehouse BOTTOM 5 BY SUM(sl.quantity * sl.unit_price)) BY (SELECT s.status) FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES SUM(sl.quantity * sl.unit_price) AS revenue",
+      "sql": "PIVOT FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse\nROWS    w.name AS warehouse\n        LIMIT 5 RANKED BY SUM(sl.quantity * sl.unit_price) ASC\nCOLUMNS s.status\nVALUES  SUM(sl.quantity * sl.unit_price) AS revenue;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48375,10 +48382,10 @@
         ],
         "rows": [
           [
-            "Central Warehouse Madrid",
+            "Bilbao Warehouse",
             null,
-            29372.45,
-            781.95,
+            76299.66,
+            3275.68,
             null
           ],
           [
@@ -48389,17 +48396,10 @@
             null
           ],
           [
-            "Valencia Warehouse",
+            "Central Warehouse Madrid",
             null,
-            53299.56,
-            887.28,
-            null
-          ],
-          [
-            "Bilbao Warehouse",
-            null,
-            76299.66,
-            3275.68,
+            29372.45,
+            781.95,
             null
           ],
           [
@@ -48407,6 +48407,13 @@
             null,
             94024.02,
             null,
+            null
+          ],
+          [
+            "Valencia Warehouse",
+            null,
+            53299.56,
+            887.28,
             null
           ]
         ]
@@ -48419,9 +48426,9 @@
         "enterprise",
         "pivot",
         "within-parent",
-        "top"
+        "limit"
       ],
-      "sql": "PIVOT (SELECT w.name AS warehouse, s.status TOP 2 BY COUNT(*) WITHIN PARENT) BY (SELECT s.payment_method) FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES COUNT(*) AS sales",
+      "sql": "PIVOT FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse\nROWS    w.name AS warehouse,\n        s.status\n        LIMIT 2 RANKED BY COUNT(*) DESC WITHIN PARENT\nCOLUMNS s.payment_method\nVALUES  COUNT(*) AS sales;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48465,11 +48472,11 @@
           [
             "Bilbao Warehouse",
             "pending",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             1,
-            0
+            null
           ],
           [
             "Bogota Warehouse",
@@ -48492,10 +48499,10 @@
           [
             "Central Warehouse Madrid",
             "pending",
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
             1
           ],
           [
@@ -48528,11 +48535,11 @@
           [
             "Mexico City Warehouse",
             "pending",
-            0,
-            0,
+            null,
+            null,
             1,
-            0,
-            0
+            null,
+            null
           ],
           [
             "Seville Depot",
@@ -48556,24 +48563,24 @@
             "Valencia Warehouse",
             "pending",
             1,
-            0,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            null
           ]
         ]
       }
     },
     {
       "name": "I32 · Other warehouses grouped",
-      "description": "OTHERS AS groups the members outside TOP into one row.",
+      "description": "OTHERS AS groups the members outside LIMIT into one row.",
       "keywords": [
         "enterprise",
         "pivot",
         "others",
-        "top"
+        "limit"
       ],
-      "sql": "PIVOT (SELECT w.name AS warehouse TOP 3 BY SUM(sl.quantity * sl.unit_price) OTHERS AS 'Other warehouses') BY (SELECT s.status) FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES SUM(sl.quantity * sl.unit_price) AS revenue",
+      "sql": "PIVOT FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse\nROWS    w.name AS warehouse\n        LIMIT 3 RANKED BY SUM(sl.quantity * sl.unit_price) DESC OTHERS AS 'Other warehouses'\nCOLUMNS s.status\nVALUES  SUM(sl.quantity * sl.unit_price) AS revenue;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48586,18 +48593,18 @@
         ],
         "rows": [
           [
-            "Lisbon Warehouse",
-            51698.66,
-            117639.02000000003,
-            107272.61,
-            30252.449999999997
-          ],
-          [
             "Barcelona Hub",
             43596.38,
             105150.73,
             40421.7,
             46490.31
+          ],
+          [
+            "Lisbon Warehouse",
+            51698.66,
+            117639.02000000003,
+            107272.61,
+            30252.449999999997
           ],
           [
             "Mexico City Warehouse",
@@ -48625,7 +48632,7 @@
         "others",
         "hide"
       ],
-      "sql": "PIVOT (SELECT w.name AS warehouse TOP 3 BY SUM(sl.quantity * sl.unit_price) OTHERS HIDE) BY (SELECT s.status) FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES SUM(sl.quantity * sl.unit_price) AS revenue",
+      "sql": "PIVOT FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse\nROWS    w.name AS warehouse\n        LIMIT 3 RANKED BY SUM(sl.quantity * sl.unit_price) DESC\nCOLUMNS s.status\nVALUES  SUM(sl.quantity * sl.unit_price) AS revenue;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48638,18 +48645,18 @@
         ],
         "rows": [
           [
-            "Lisbon Warehouse",
-            51698.66,
-            117639.02000000003,
-            107272.61,
-            30252.449999999997
-          ],
-          [
             "Barcelona Hub",
             43596.38,
             105150.73,
             40421.7,
             46490.31
+          ],
+          [
+            "Lisbon Warehouse",
+            51698.66,
+            117639.02000000003,
+            107272.61,
+            30252.449999999997
           ],
           [
             "Mexico City Warehouse",
@@ -48669,7 +48676,7 @@
         "pivot",
         "order"
       ],
-      "sql": "PIVOT (SELECT status ORDER BY COUNT(*) DESC) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales",
+      "sql": "PIVOT FROM sales\nROWS    status\n        ORDER BY COUNT(*) DESC\nCOLUMNS payment_method\nVALUES  COUNT(*) AS sales;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48718,14 +48725,14 @@
       }
     },
     {
-      "name": "I35 · Having on a measure",
-      "description": "HAVING filters row members after aggregating.",
+      "name": "I35 · KEEP on a measure",
+      "description": "KEEP filters the members of the axis after aggregating.",
       "keywords": [
         "enterprise",
         "pivot",
         "having"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales HAVING COUNT(*) > 10",
+      "sql": "PIVOT FROM sales\nROWS    status\n        KEEP COUNT(*) > 10\nCOLUMNS payment_method\nVALUES  COUNT(*) AS sales;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48767,13 +48774,13 @@
     },
     {
       "name": "I36 · No totals",
-      "description": "TOTALS NONE is explicit and equivalent to omitting TOTALS.",
+      "description": "To have no totals, omit TOTALS.",
       "keywords": [
         "enterprise",
         "pivot",
         "totals"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales TOTALS NONE",
+      "sql": "PIVOT FROM sales\nROWS    status\nCOLUMNS payment_method\nVALUES  COUNT(*) AS sales;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48829,7 +48836,7 @@
         "pivot",
         "totals"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales TOTALS ALL",
+      "sql": "PIVOT FROM sales\nROWS    status\nCOLUMNS payment_method\nVALUES  COUNT(*) AS sales\nTOTALS ALL COMPUTE FROM SOURCE;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48900,7 +48907,7 @@
         "totals",
         "position"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales TOTALS ROWS GRAND POSITION BEFORE AS 'Total rows'",
+      "sql": "PIVOT FROM sales\nROWS    status\nCOLUMNS payment_method\nVALUES  COUNT(*) AS sales\nTOTALS ON ROWS GRAND POSITION BEFORE AS 'Total rows' COMPUTE FROM SOURCE;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48910,7 +48917,8 @@
           "cash",
           "cheque",
           "direct debit",
-          "transfer"
+          "transfer",
+          "Grand total"
         ],
         "rows": [
           [
@@ -48919,7 +48927,8 @@
             24,
             24,
             24,
-            24
+            24,
+            120
           ],
           [
             "cancelled",
@@ -48927,7 +48936,8 @@
             2,
             2,
             3,
-            3
+            3,
+            12
           ],
           [
             "completed",
@@ -48935,7 +48945,8 @@
             16,
             16,
             16,
-            16
+            16,
+            80
           ],
           [
             "pending",
@@ -48943,7 +48954,8 @@
             4,
             4,
             4,
-            4
+            4,
+            20
           ],
           [
             "refunded",
@@ -48951,7 +48963,8 @@
             2,
             2,
             1,
-            1
+            1,
+            8
           ]
         ]
       }
@@ -48965,7 +48978,7 @@
         "totals",
         "position"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales TOTALS COLUMNS GRAND POSITION AFTER AS 'Total columns'",
+      "sql": "PIVOT FROM sales\nROWS    status\nCOLUMNS payment_method\nVALUES  COUNT(*) AS sales\nTOTALS ON COLUMNS GRAND AS 'Total columns' COMPUTE FROM SOURCE;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49014,6 +49027,15 @@
             1,
             1,
             8
+          ],
+          [
+            "Grand total",
+            24,
+            24,
+            24,
+            24,
+            24,
+            120
           ]
         ]
       }
@@ -49026,7 +49048,7 @@
         "pivot",
         "subtotal"
       ],
-      "sql": "PIVOT (SELECT w.name AS warehouse, s.status) BY (SELECT s.payment_method) FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES COUNT(*) AS sales TOTALS ROWS SUBTOTAL BY warehouse",
+      "sql": "PIVOT FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse\nROWS    w.name AS warehouse,\n        s.status\nCOLUMNS s.payment_method\nVALUES  COUNT(*) AS sales\nTOTALS ON ROWS SUBTOTAL BY warehouse COMPUTE FROM SOURCE;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49037,7 +49059,8 @@
           "cash",
           "cheque",
           "direct debit",
-          "transfer"
+          "transfer",
+          "Grand total"
         ],
         "rows": [
           [
@@ -49047,7 +49070,8 @@
             1,
             1,
             1,
-            2
+            2,
+            6
           ],
           [
             "Barcelona Hub",
@@ -49056,7 +49080,8 @@
             2,
             2,
             2,
-            3
+            3,
+            10
           ],
           [
             "Barcelona Hub",
@@ -49065,7 +49090,8 @@
             3,
             1,
             2,
-            1
+            1,
+            8
           ],
           [
             "Barcelona Hub",
@@ -49074,7 +49100,8 @@
             1,
             1,
             1,
-            0
+            null,
+            4
           ],
           [
             "Barcelona Hub Subtotal",
@@ -49083,7 +49110,8 @@
             7,
             5,
             6,
-            6
+            6,
+            28
           ],
           [
             "Bilbao Warehouse",
@@ -49092,16 +49120,18 @@
             3,
             1,
             2,
-            2
+            2,
+            10
           ],
           [
             "Bilbao Warehouse",
             "pending",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             1,
-            0
+            null,
+            1
           ],
           [
             "Bilbao Warehouse Subtotal",
@@ -49110,7 +49140,8 @@
             3,
             1,
             3,
-            2
+            2,
+            11
           ],
           [
             "Bogota Warehouse",
@@ -49119,7 +49150,8 @@
             2,
             2,
             2,
-            2
+            2,
+            10
           ],
           [
             "Bogota Warehouse Subtotal",
@@ -49128,7 +49160,8 @@
             2,
             2,
             2,
-            2
+            2,
+            10
           ],
           [
             "Central Warehouse Madrid",
@@ -49137,15 +49170,17 @@
             2,
             2,
             2,
-            1
+            1,
+            9
           ],
           [
             "Central Warehouse Madrid",
             "pending",
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
+            1,
             1
           ],
           [
@@ -49155,7 +49190,8 @@
             2,
             2,
             2,
-            2
+            2,
+            10
           ],
           [
             "Lisbon Warehouse",
@@ -49164,7 +49200,8 @@
             1,
             1,
             2,
-            1
+            1,
+            6
           ],
           [
             "Lisbon Warehouse",
@@ -49173,7 +49210,8 @@
             2,
             2,
             3,
-            2
+            2,
+            11
           ],
           [
             "Lisbon Warehouse",
@@ -49182,7 +49220,8 @@
             1,
             2,
             1,
-            2
+            2,
+            8
           ],
           [
             "Lisbon Warehouse",
@@ -49190,8 +49229,9 @@
             1,
             1,
             1,
-            0,
-            1
+            null,
+            1,
+            4
           ],
           [
             "Lisbon Warehouse Subtotal",
@@ -49200,7 +49240,8 @@
             5,
             6,
             6,
-            6
+            6,
+            29
           ],
           [
             "Mexico City Warehouse",
@@ -49209,16 +49250,18 @@
             2,
             2,
             2,
-            2
+            2,
+            10
           ],
           [
             "Mexico City Warehouse",
             "pending",
-            0,
-            0,
+            null,
+            null,
             1,
-            0,
-            0
+            null,
+            null,
+            1
           ],
           [
             "Mexico City Warehouse Subtotal",
@@ -49227,7 +49270,8 @@
             2,
             3,
             2,
-            2
+            2,
+            11
           ],
           [
             "Seville Depot",
@@ -49236,7 +49280,8 @@
             1,
             2,
             2,
-            2
+            2,
+            10
           ],
           [
             "Seville Depot Subtotal",
@@ -49245,7 +49290,8 @@
             1,
             2,
             2,
-            2
+            2,
+            10
           ],
           [
             "Valencia Warehouse",
@@ -49254,16 +49300,18 @@
             2,
             3,
             1,
-            2
+            2,
+            10
           ],
           [
             "Valencia Warehouse",
             "pending",
             1,
-            0,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            null,
+            1
           ],
           [
             "Valencia Warehouse Subtotal",
@@ -49272,21 +49320,32 @@
             2,
             3,
             1,
-            2
+            2,
+            11
+          ],
+          [
+            "Grand total",
+            "",
+            24,
+            24,
+            24,
+            24,
+            24,
+            120
           ]
         ]
       }
     },
     {
-      "name": "I41 · Totals computed from cells",
-      "description": "COMPUTE CELLS builds the total from the visible cells.",
+      "name": "I41 · Totals computed from visible rows",
+      "description": "COMPUTE FROM VISIBLE recomputes the total from the visible source rows.",
       "keywords": [
         "enterprise",
         "pivot",
         "totals",
         "compute"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales TOTALS ROWS GRAND COMPUTE CELLS",
+      "sql": "PIVOT FROM sales\nROWS    status\nCOLUMNS payment_method\nVALUES  COUNT(*) AS sales\nTOTALS ON ROWS GRAND COMPUTE FROM VISIBLE;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49296,7 +49355,8 @@
           "cash",
           "cheque",
           "direct debit",
-          "transfer"
+          "transfer",
+          "Grand total"
         ],
         "rows": [
           [
@@ -49305,7 +49365,8 @@
             2,
             2,
             3,
-            3
+            3,
+            12
           ],
           [
             "completed",
@@ -49313,7 +49374,8 @@
             16,
             16,
             16,
-            16
+            16,
+            80
           ],
           [
             "pending",
@@ -49321,7 +49383,8 @@
             4,
             4,
             4,
-            4
+            4,
+            20
           ],
           [
             "refunded",
@@ -49329,7 +49392,8 @@
             2,
             2,
             1,
-            1
+            1,
+            8
           ],
           [
             "Grand total",
@@ -49337,7 +49401,8 @@
             24,
             24,
             24,
-            24
+            24,
+            120
           ]
         ]
       }
@@ -49351,22 +49416,24 @@
         "totals",
         "only"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales, SUM(1) AS total TOTALS ROWS GRAND ONLY sales",
+      "sql": "PIVOT FROM sales\nROWS    status\nCOLUMNS payment_method\nVALUES  COUNT(*) AS sales,\n        SUM(1) AS total\nTOTALS ON ROWS GRAND ONLY sales COMPUTE FROM SOURCE;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
         "columns": [
           "status",
-          "card sales",
-          "card total",
-          "cash sales",
-          "cash total",
-          "cheque sales",
-          "cheque total",
-          "direct debit sales",
-          "direct debit total",
-          "transfer sales",
-          "transfer total"
+          "card · sales",
+          "card · total",
+          "cash · sales",
+          "cash · total",
+          "cheque · sales",
+          "cheque · total",
+          "direct debit · sales",
+          "direct debit · total",
+          "transfer · sales",
+          "transfer · total",
+          "Grand total · sales",
+          "Grand total · total"
         ],
         "rows": [
           [
@@ -49380,7 +49447,9 @@
             3,
             3,
             3,
-            3
+            3,
+            12,
+            12
           ],
           [
             "completed",
@@ -49393,7 +49462,9 @@
             16,
             16,
             16,
-            16
+            16,
+            80,
+            80
           ],
           [
             "pending",
@@ -49406,7 +49477,9 @@
             4,
             4,
             4,
-            4
+            4,
+            20,
+            20
           ],
           [
             "refunded",
@@ -49419,7 +49492,9 @@
             1,
             1,
             1,
-            1
+            1,
+            8,
+            8
           ],
           [
             "Grand total",
@@ -49432,6 +49507,8 @@
             24,
             null,
             24,
+            null,
+            120,
             null
           ]
         ]
@@ -49439,14 +49516,14 @@
     },
     {
       "name": "I43 · Exclude hidden members from totals",
-      "description": "EXCLUDE HIDDEN computes totals without the hidden members.",
+      "description": "COMPUTE FROM VISIBLE computes totals with the visible members only.",
       "keywords": [
         "enterprise",
         "pivot",
         "totals",
         "hidden"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales TOTALS ROWS GRAND EXCLUDE HIDDEN",
+      "sql": "PIVOT FROM sales\nROWS    status\nCOLUMNS payment_method\nVALUES  COUNT(*) AS sales\nTOTALS ON ROWS GRAND COMPUTE FROM VISIBLE;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49456,7 +49533,8 @@
           "cash",
           "cheque",
           "direct debit",
-          "transfer"
+          "transfer",
+          "Grand total"
         ],
         "rows": [
           [
@@ -49465,7 +49543,8 @@
             2,
             2,
             3,
-            3
+            3,
+            12
           ],
           [
             "completed",
@@ -49473,7 +49552,8 @@
             16,
             16,
             16,
-            16
+            16,
+            80
           ],
           [
             "pending",
@@ -49481,7 +49561,8 @@
             4,
             4,
             4,
-            4
+            4,
+            20
           ],
           [
             "refunded",
@@ -49489,7 +49570,8 @@
             2,
             2,
             1,
-            1
+            1,
+            8
           ],
           [
             "Grand total",
@@ -49497,21 +49579,22 @@
             24,
             24,
             24,
-            24
+            24,
+            120
           ]
         ]
       }
     },
     {
       "name": "I44 · Fill empty cells",
-      "description": "FILL EMPTY replaces intersections with no rows.",
+      "description": "NO_DATA replaces intersections with no rows.",
       "keywords": [
         "enterprise",
         "pivot",
         "fill",
         "empty"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT carrier) FROM delivery_notes VALUES COUNT(*) AS deliveries TOTALS NONE FILL EMPTY '-'",
+      "sql": "PIVOT FROM delivery_notes\nROWS    status\nCOLUMNS carrier\nVALUES  COUNT(*) AS deliveries\nDEFAULT FILL NO_DATA '-';",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49566,14 +49649,14 @@
     },
     {
       "name": "I45 · Fill null values",
-      "description": "FILL NULLVALUE replaces cells whose aggregate is null.",
+      "description": "NULL_RESULT replaces cells whose aggregate is null.",
       "keywords": [
         "enterprise",
         "pivot",
         "fill",
         "null"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES SUM(NULL) AS n TOTALS NONE FILL NULLVALUE 'n/a'",
+      "sql": "PIVOT FROM sales\nROWS    status\nCOLUMNS payment_method\nVALUES  SUM(NULL) AS n\nDEFAULT FILL NULL_RESULT 'n/a';",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49629,7 +49712,7 @@
         "pivot",
         "fill"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES SUM(NULL) AS n TOTALS NONE FILL '~'",
+      "sql": "PIVOT FROM sales\nROWS    status\nCOLUMNS payment_method\nVALUES  SUM(NULL) AS n\nDEFAULT FILL '~';",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49686,7 +49769,7 @@
         "fill",
         "measure"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES SUM(1) AS n FILL 0",
+      "sql": "PIVOT FROM sales\nROWS    status\nCOLUMNS payment_method\nVALUES  SUM(1) AS n FILL 0;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49736,13 +49819,13 @@
     },
     {
       "name": "I48 · Percentage of row",
-      "description": "SHOW AS PCT_OF ROW returns a proportion of the row.",
+      "description": "SHOW PCT_OF_ROW_TOTAL returns a proportion of its row total.",
       "keywords": [
         "enterprise",
         "pivot",
         "percentage"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) SHOW AS PCT_OF ROW AS pct",
+      "sql": "PIVOT FROM sales\nROWS    status\nCOLUMNS payment_method\nVALUES  COUNT(*) SHOW PCT_OF_ROW_TOTAL AS pct;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49792,13 +49875,13 @@
     },
     {
       "name": "I49 · Percentage of column",
-      "description": "SHOW AS PCT_OF COLUMN returns a proportion of the column.",
+      "description": "SHOW PCT_OF_COLUMN_TOTAL returns a proportion of its column total.",
       "keywords": [
         "enterprise",
         "pivot",
         "percentage"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) SHOW AS PCT_OF COLUMN AS pct",
+      "sql": "PIVOT FROM sales\nROWS    status\nCOLUMNS payment_method\nVALUES  COUNT(*) SHOW PCT_OF_COLUMN_TOTAL AS pct;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49848,13 +49931,13 @@
     },
     {
       "name": "I50 · Percentage of grand total",
-      "description": "SHOW AS PCT_OF GRAND divides by the grand total.",
+      "description": "SHOW PCT_OF_GRAND_TOTAL divides by the grand total.",
       "keywords": [
         "enterprise",
         "pivot",
         "percentage"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) SHOW AS PCT_OF GRAND AS pct",
+      "sql": "PIVOT FROM sales\nROWS    status\nCOLUMNS payment_method\nVALUES  COUNT(*) SHOW PCT_OF_GRAND_TOTAL AS pct;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49904,14 +49987,14 @@
     },
     {
       "name": "I51 · Percentage of parent row",
-      "description": "SHOW AS PCT_OF PARENT_ROW with two row dimensions.",
+      "description": "SHOW PCT_OF_ROW_PARENT with two row dimensions.",
       "keywords": [
         "enterprise",
         "pivot",
         "percentage",
         "parent"
       ],
-      "sql": "PIVOT (SELECT w.name AS warehouse, s.status) BY (SELECT s.payment_method) FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES COUNT(*) SHOW AS PCT_OF PARENT_ROW AS pct",
+      "sql": "PIVOT FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse\nROWS    w.name AS warehouse,\n        s.status\nCOLUMNS s.payment_method\nVALUES  COUNT(*) SHOW PCT_OF_ROW_PARENT AS pct;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49959,7 +50042,7 @@
             0.0083,
             0.0083,
             0.0083,
-            0
+            null
           ],
           [
             "Bilbao Warehouse",
@@ -49973,11 +50056,11 @@
           [
             "Bilbao Warehouse",
             "pending",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             0.0083,
-            0
+            null
           ],
           [
             "Bogota Warehouse",
@@ -50000,10 +50083,10 @@
           [
             "Central Warehouse Madrid",
             "pending",
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
             0.0083
           ],
           [
@@ -50039,7 +50122,7 @@
             0.0083,
             0.0083,
             0.0083,
-            0,
+            null,
             0.0083
           ],
           [
@@ -50054,11 +50137,11 @@
           [
             "Mexico City Warehouse",
             "pending",
-            0,
-            0,
+            null,
+            null,
             0.0083,
-            0,
-            0
+            null,
+            null
           ],
           [
             "Seville Depot",
@@ -50082,24 +50165,24 @@
             "Valencia Warehouse",
             "pending",
             0.0083,
-            0,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            null
           ]
         ]
       }
     },
     {
       "name": "I52 · Percentage of parent column",
-      "description": "SHOW AS PCT_OF PARENT_COLUMN with two column dimensions.",
+      "description": "SHOW PCT_OF_COLUMN_PARENT with two column dimensions.",
       "keywords": [
         "enterprise",
         "pivot",
         "percentage",
         "parent"
       ],
-      "sql": "PIVOT (SELECT s.status) BY (SELECT w.name AS warehouse, s.payment_method) FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES COUNT(*) SHOW AS PCT_OF PARENT_COLUMN AS pct",
+      "sql": "PIVOT FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse\nROWS    s.status\nCOLUMNS w.name AS warehouse,\n        s.payment_method\nVALUES  COUNT(*) SHOW PCT_OF_COLUMN_PARENT AS pct;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -50154,41 +50237,41 @@
             0.0083,
             0.0083,
             0.0167,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
             0.0083,
             0.0083,
             0.0083,
             0.0167,
             0.0083,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
           ],
           [
             "completed",
@@ -50240,41 +50323,41 @@
             0.0083,
             0.0167,
             0.0083,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             0.0083,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0.0083,
-            0.0167,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
             0.0083,
             0.0167,
             0.0083,
             0.0167,
-            0,
-            0,
             0.0083,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            0.0167,
+            null,
+            null,
             0.0083,
-            0,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            0.0083,
+            null,
+            null,
+            null,
+            null
           ],
           [
             "refunded",
@@ -50282,55 +50365,55 @@
             0.0083,
             0.0083,
             0.0083,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
             0.0083,
             0.0083,
             0.0083,
-            0,
+            null,
             0.0083,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
           ]
         ]
       }
     },
     {
-      "name": "I53 · Measures on rows",
-      "description": "MEASURES ON ROWS puts the measures in the row axis.",
+      "name": "I53 · MEASURES on the rows",
+      "description": "MEASURES placed in ROWS puts the measures on the row axis.",
       "keywords": [
         "enterprise",
         "pivot",
         "measures"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales, SUM(1) AS total MEASURES ON ROWS",
+      "sql": "PIVOT FROM sales\nROWS    status,\n        MEASURES\nCOLUMNS payment_method\nVALUES  COUNT(*) AS sales,\n        SUM(1) AS total;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -50421,28 +50504,28 @@
     },
     {
       "name": "I54 · Measures on columns",
-      "description": "MEASURES ON COLUMNS is the default layout.",
+      "description": "With several measures and no MEASURES, it goes in the innermost level of COLUMNS.",
       "keywords": [
         "enterprise",
         "pivot",
         "measures"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales, SUM(1) AS total MEASURES ON COLUMNS",
+      "sql": "PIVOT FROM sales\nROWS    status\nCOLUMNS payment_method,\n        MEASURES\nVALUES  COUNT(*) AS sales,\n        SUM(1) AS total;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
         "columns": [
           "status",
-          "card sales",
-          "card total",
-          "cash sales",
-          "cash total",
-          "cheque sales",
-          "cheque total",
-          "direct debit sales",
-          "direct debit total",
-          "transfer sales",
-          "transfer total"
+          "card · sales",
+          "card · total",
+          "cash · sales",
+          "cash · total",
+          "cheque · sales",
+          "cheque · total",
+          "direct debit · sales",
+          "direct debit · total",
+          "transfer · sales",
+          "transfer · total"
         ],
         "rows": [
           [
@@ -50509,22 +50592,22 @@
         "median",
         "stddev"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale VALUES MEDIAN(sl.quantity) AS median_units, STDDEV(sl.quantity) AS sd_units",
+      "sql": "PIVOT FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale\nROWS    status\nCOLUMNS payment_method\nVALUES  MEDIAN(sl.quantity) AS median_units,\n        STDDEV(sl.quantity) AS sd_units;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
         "columns": [
           "status",
-          "card median_units",
-          "card sd_units",
-          "cash median_units",
-          "cash sd_units",
-          "cheque median_units",
-          "cheque sd_units",
-          "direct debit median_units",
-          "direct debit sd_units",
-          "transfer median_units",
-          "transfer sd_units"
+          "card · median_units",
+          "card · sd_units",
+          "cash · median_units",
+          "cash · sd_units",
+          "cheque · median_units",
+          "cheque · sd_units",
+          "direct debit · median_units",
+          "direct debit · sd_units",
+          "transfer · median_units",
+          "transfer · sd_units"
         ],
         "rows": [
           [
@@ -50590,22 +50673,22 @@
         "pivot",
         "distinct"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(DISTINCT id_customer) AS customers, SUM(DISTINCT id_sale) AS sale_sum",
+      "sql": "PIVOT FROM sales\nROWS    status\nCOLUMNS payment_method\nVALUES  COUNT(DISTINCT id_customer) AS customers,\n        SUM(DISTINCT id_sale) AS sale_sum;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
         "columns": [
           "status",
-          "card customers",
-          "card sale_sum",
-          "cash customers",
-          "cash sale_sum",
-          "cheque customers",
-          "cheque sale_sum",
-          "direct debit customers",
-          "direct debit sale_sum",
-          "transfer customers",
-          "transfer sale_sum"
+          "card · customers",
+          "card · sale_sum",
+          "cash · customers",
+          "cash · sale_sum",
+          "cheque · customers",
+          "cheque · sale_sum",
+          "direct debit · customers",
+          "direct debit · sale_sum",
+          "transfer · customers",
+          "transfer · sale_sum"
         ],
         "rows": [
           [
@@ -50671,7 +50754,7 @@
         "pivot",
         "derived-table"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM (SELECT status, payment_method FROM sales) AS t VALUES COUNT(*) AS sales",
+      "sql": "PIVOT FROM (SELECT status, payment_method FROM sales) AS t\nROWS    status\nCOLUMNS payment_method\nVALUES  COUNT(*) AS sales;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -50728,7 +50811,7 @@
         "where",
         "columns"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT w.name AS warehouse WHERE w.id_warehouse <= 4) FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES COUNT(*) AS sales",
+      "sql": "PIVOT FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse\nROWS    status\nCOLUMNS w.name AS warehouse\n        KEEP MIN(w.id_warehouse) <= 4\nVALUES  COUNT(*) AS sales;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -50743,9 +50826,9 @@
           [
             "cancelled",
             6,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ],
           [
             "completed",
@@ -50759,28 +50842,28 @@
             8,
             1,
             1,
-            0
+            null
           ],
           [
             "refunded",
             4,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ]
         ]
       }
     },
     {
       "name": "I59 · PIVOT with totals and percentages",
-      "description": "PCT_OF ROW combined with TOTALS ALL.",
+      "description": "PCT_OF_ROW_TOTAL combined with TOTALS ALL.",
       "keywords": [
         "enterprise",
         "pivot",
         "percentage",
         "totals"
       ],
-      "sql": "PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) SHOW AS PCT_OF ROW AS pct TOTALS ALL",
+      "sql": "PIVOT FROM sales\nROWS    status\nCOLUMNS payment_method\nVALUES  COUNT(*) SHOW PCT_OF_ROW_TOTAL AS pct\nTOTALS ALL COMPUTE FROM SOURCE;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -50801,7 +50884,7 @@
             0.1667,
             0.25,
             0.25,
-            null
+            1
           ],
           [
             "completed",
@@ -50810,7 +50893,7 @@
             0.2,
             0.2,
             0.2,
-            null
+            1
           ],
           [
             "pending",
@@ -50819,7 +50902,7 @@
             0.2,
             0.2,
             0.2,
-            null
+            1
           ],
           [
             "refunded",
@@ -50828,16 +50911,16 @@
             0.25,
             0.125,
             0.125,
-            null
+            1
           ],
           [
             "Grand total",
-            null,
-            null,
-            null,
-            null,
-            null,
-            null
+            0.2,
+            0.2,
+            0.2,
+            0.2,
+            0.2,
+            1
           ]
         ]
       }
@@ -50851,7 +50934,7 @@
         "axes",
         "columns"
       ],
-      "sql": "PIVOT (SELECT payment_method) BY (SELECT w.name AS warehouse, s.status) FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES COUNT(*) AS sales",
+      "sql": "PIVOT FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse\nROWS    payment_method\nCOLUMNS w.name AS warehouse,\n        s.status\nVALUES  COUNT(*) AS sales;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -50884,16 +50967,16 @@
             1,
             1,
             2,
-            0,
+            null,
             2,
             2,
-            0,
+            null,
             1,
             2,
             2,
             1,
             2,
-            0,
+            null,
             3,
             2,
             1
@@ -50905,19 +50988,19 @@
             3,
             1,
             3,
-            0,
+            null,
             2,
             2,
-            0,
+            null,
             1,
             2,
             1,
             1,
             2,
-            0,
+            null,
             1,
             2,
-            0
+            null
           ],
           [
             "cheque",
@@ -50926,10 +51009,10 @@
             1,
             1,
             1,
-            0,
+            null,
             2,
             2,
-            0,
+            null,
             1,
             2,
             2,
@@ -50938,7 +51021,7 @@
             1,
             2,
             3,
-            0
+            null
           ],
           [
             "direct debit",
@@ -50950,37 +51033,37 @@
             1,
             2,
             2,
-            0,
+            null,
             2,
             3,
             1,
-            0,
+            null,
             2,
-            0,
+            null,
             2,
             1,
-            0
+            null
           ],
           [
             "transfer",
             2,
             3,
             1,
-            0,
+            null,
             2,
-            0,
-            2,
-            1,
-            1,
-            1,
-            2,
+            null,
             2,
             1,
+            1,
+            1,
             2,
-            0,
+            2,
+            1,
+            2,
+            null,
             2,
             2,
-            0
+            null
           ]
         ]
       }
@@ -50994,7 +51077,7 @@
         "case",
         "expression"
       ],
-      "sql": "-- CASE creates a calculated dimension; the month is the other row dimension.\nPIVOT\n  (SELECT SUBSTR(s.sale_date, 1, 7) AS month,\n          CASE WHEN s.sale_date >= '2025-01-01' THEN 'recent' ELSE 'old' END AS period)\nBY\n  (SELECT s.status)\nFROM sales AS s\nVALUES COUNT(*) AS sales\nTOTALS ROWS GRAND;",
+      "sql": "-- CASE creates a calculated dimension; the month is the other row dimension.\nPIVOT FROM sales AS s\nROWS    SUBSTR(s.sale_date, 1, 7) AS month,\n        CASE WHEN s.sale_date >= '2025-01-01' THEN 'recent' ELSE 'old' END AS period\nCOLUMNS s.status\nVALUES  COUNT(*) AS sales\nTOTALS ON ROWS GRAND COMPUTE FROM SOURCE;",
       "assert": {
         "columns": [
           "month",
@@ -51002,16 +51085,18 @@
           "cancelled",
           "completed",
           "pending",
-          "refunded"
+          "refunded",
+          "Grand total"
         ],
         "rows": [
           [
             "2025-01",
             "recent",
-            0,
+            null,
             1,
-            0,
-            0
+            null,
+            null,
+            1
           ],
           [
             "2025-02",
@@ -51019,31 +51104,35 @@
             1,
             3,
             2,
-            0
+            null,
+            6
           ],
           [
             "2025-03",
             "recent",
-            0,
+            null,
             2,
-            0,
-            0
+            null,
+            null,
+            2
           ],
           [
             "2025-04",
             "recent",
-            0,
+            null,
             5,
             2,
-            1
+            1,
+            8
           ],
           [
             "2025-05",
             "recent",
-            0,
+            null,
             8,
-            0,
-            1
+            null,
+            1,
+            9
           ],
           [
             "2025-06",
@@ -51051,7 +51140,8 @@
             1,
             1,
             3,
-            1
+            1,
+            6
           ],
           [
             "2025-07",
@@ -51059,31 +51149,35 @@
             1,
             5,
             1,
-            0
+            null,
+            7
           ],
           [
             "2025-08",
             "recent",
             1,
             6,
-            0,
-            1
+            null,
+            1,
+            8
           ],
           [
             "2025-09",
             "recent",
-            0,
-            0,
+            null,
+            null,
             2,
-            0
+            null,
+            2
           ],
           [
             "2025-10",
             "recent",
-            0,
+            null,
             5,
             2,
-            0
+            null,
+            7
           ],
           [
             "2025-11",
@@ -51091,7 +51185,8 @@
             1,
             5,
             2,
-            1
+            1,
+            9
           ],
           [
             "2025-12",
@@ -51099,39 +51194,44 @@
             2,
             1,
             1,
-            1
+            1,
+            5
           ],
           [
             "2026-01",
             "recent",
-            0,
+            null,
             4,
             1,
-            0
+            null,
+            5
           ],
           [
             "2026-02",
             "recent",
             2,
             9,
-            0,
-            0
+            null,
+            null,
+            11
           ],
           [
             "2026-03",
             "recent",
-            0,
+            null,
             4,
             2,
-            0
+            null,
+            6
           ],
           [
             "2026-04",
             "recent",
             1,
             4,
-            0,
-            0
+            null,
+            null,
+            5
           ],
           [
             "2026-05",
@@ -51139,7 +51239,8 @@
             1,
             13,
             1,
-            2
+            2,
+            17
           ],
           [
             "2026-06",
@@ -51147,7 +51248,8 @@
             1,
             4,
             1,
-            0
+            null,
+            6
           ],
           [
             "Grand total",
@@ -51155,7 +51257,8 @@
             12,
             80,
             20,
-            8
+            8,
+            120
           ]
         ]
       },
@@ -51171,14 +51274,15 @@
         "nulos",
         "columnas"
       ],
-      "sql": "-- NULLIF makes a null on purpose and NULLS AS labels it.\nPIVOT\n  (SELECT w.name AS warehouse)\nBY\n  (SELECT NULLIF(s.status, 'cancelled') AS status NULLS AS '(not cancelled)')\nFROM sales AS s\nINNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse\nVALUES COUNT(*) AS sales\nTOTALS ROWS GRAND;",
+      "sql": "-- NULLIF makes a null on purpose and NULLS AS labels it.\nPIVOT FROM sales AS s\nINNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse\nROWS    w.name AS warehouse\nCOLUMNS NULLIF(s.status, 'cancelled') AS status NULLS AS '(not cancelled)'\nVALUES  COUNT(*) AS sales\nTOTALS ON ROWS GRAND COMPUTE FROM SOURCE;",
       "assert": {
         "columns": [
           "warehouse",
           "completed",
           "pending",
           "refunded",
-          "(not cancelled)"
+          "(not cancelled)",
+          "Grand total"
         ],
         "rows": [
           [
@@ -51186,63 +51290,72 @@
             10,
             8,
             4,
-            6
+            6,
+            28
           ],
           [
             "Bilbao Warehouse",
             10,
             1,
-            0,
-            0
+            null,
+            null,
+            11
           ],
           [
             "Bogota Warehouse",
             10,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            10
           ],
           [
             "Central Warehouse Madrid",
             9,
             1,
-            0,
-            0
+            null,
+            null,
+            10
           ],
           [
             "Lisbon Warehouse",
             11,
             8,
             4,
-            6
+            6,
+            29
           ],
           [
             "Mexico City Warehouse",
             10,
             1,
-            0,
-            0
+            null,
+            null,
+            11
           ],
           [
             "Seville Depot",
             10,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            10
           ],
           [
             "Valencia Warehouse",
             10,
             1,
-            0,
-            0
+            null,
+            null,
+            11
           ],
           [
             "Grand total",
             80,
             20,
             8,
-            12
+            12,
+            120
           ]
         ]
       },
@@ -51251,14 +51364,14 @@
     },
     {
       "name": "I63 · WITHIN PARENT and OTHERS on columns",
-      "description": "WITHIN PARENT runs the TOP inside each group of the previous level, also on the column axis. OTHERS AS groups the payment methods left out of each status into a synthetic column at the end.",
+      "description": "WITHIN PARENT runs LIMIT inside each group of the previous level, also on the column axis. OTHERS AS groups the payment methods left out of the LIMIT of each status into a synthetic column at the end.",
       "keywords": [
         "pivot",
         "pivot table",
         "within parent",
         "others"
       ],
-      "sql": "-- TOP 2 payment methods INSIDE each status; the rest goes to OTHERS.\nPIVOT\n  (SELECT w.name AS warehouse)\nBY\n  (SELECT s.status, s.payment_method TOP 2 BY COUNT(*) WITHIN PARENT OTHERS AS 'Other methods')\nFROM sales AS s\nINNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse\nVALUES COUNT(*) AS sales;",
+      "sql": "-- LIMIT 2 payment methods INSIDE each status; the rest goes to OTHERS.\nPIVOT FROM sales AS s\nINNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse\nROWS    w.name AS warehouse\nCOLUMNS s.status,\n        s.payment_method\n        LIMIT 2 RANKED BY COUNT(*) DESC WITHIN PARENT OTHERS AS 'Other methods'\nVALUES  COUNT(*) AS sales;",
       "assert": {
         "columns": [
           "warehouse",
@@ -51293,48 +51406,48 @@
           ],
           [
             "Bilbao Warehouse",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             2,
             3,
             5,
-            0,
-            0,
+            null,
+            null,
             1,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ],
           [
             "Bogota Warehouse",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             2,
             2,
             6,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
           ],
           [
             "Central Warehouse Madrid",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             2,
             2,
             5,
-            0,
-            0,
+            null,
+            null,
             1,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ],
           [
             "Lisbon Warehouse",
@@ -51353,48 +51466,48 @@
           ],
           [
             "Mexico City Warehouse",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             2,
             2,
             6,
-            0,
-            0,
+            null,
+            null,
             1,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ],
           [
             "Seville Depot",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             3,
             1,
             6,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
           ],
           [
             "Valencia Warehouse",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             2,
             2,
             6,
             1,
-            0,
-            0,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            null,
+            null
           ]
         ]
       },
@@ -51403,35 +51516,37 @@
     },
     {
       "name": "I64 · TOTALS ALL with POSITION, ONLY and COMPUTE",
-      "description": "TOTALS ALL combines the subtotals of every level with the grand total. The POSITION BEFORE, ONLY and COMPUTE CELLS options apply to all of them; COMPUTE CELLS adds the visible cells instead of reading the source again.",
+      "description": "TOTALS ALL combines the subtotals of every level with the grand total. The POSITION BEFORE and ONLY options apply to all of them; COMPUTE FROM VISIBLE recomputes the total from the rows whose members are visible.",
       "keywords": [
         "pivot",
         "pivot table",
         "totales",
         "compute cells"
       ],
-      "sql": "-- Every total first and computed from the visible cells.\nPIVOT\n  (SELECT w.name AS warehouse, s.status)\nBY\n  (SELECT s.payment_method)\nFROM sales AS s\nINNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse\nINNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale\nVALUES COUNT(*) AS lines,\n       SUM(sl.quantity * sl.unit_price) AS revenue\nTOTALS ALL POSITION BEFORE ONLY lines COMPUTE CELLS;",
+      "sql": "-- Every total first and computed from the visible source rows.\nPIVOT FROM sales AS s\nINNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse\nINNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale\nROWS    w.name AS warehouse,\n        s.status\nCOLUMNS s.payment_method\nVALUES  COUNT(*) AS lines,\n        SUM(sl.quantity * sl.unit_price) AS revenue\nTOTALS ALL POSITION BEFORE ONLY lines COMPUTE FROM VISIBLE;",
       "assert": {
         "columns": [
           "warehouse",
           "s.status",
-          "Grand total lines",
-          "card lines",
-          "card revenue",
-          "cash lines",
-          "cash revenue",
-          "cheque lines",
-          "cheque revenue",
-          "direct debit lines",
-          "direct debit revenue",
-          "transfer lines",
-          "transfer revenue"
+          "Grand total · lines",
+          "Grand total · revenue",
+          "card · lines",
+          "card · revenue",
+          "cash · lines",
+          "cash · revenue",
+          "cheque · lines",
+          "cheque · revenue",
+          "direct debit · lines",
+          "direct debit · revenue",
+          "transfer · lines",
+          "transfer · revenue"
         ],
         "rows": [
           [
             "Grand total",
             "",
             420,
+            null,
             84,
             null,
             84,
@@ -51447,6 +51562,7 @@
             "Barcelona Hub Subtotal",
             "",
             104,
+            null,
             15,
             null,
             27,
@@ -51462,6 +51578,7 @@
             "Barcelona Hub",
             "cancelled",
             18,
+            null,
             2,
             4116,
             2,
@@ -51477,6 +51594,7 @@
             "Barcelona Hub",
             "completed",
             47,
+            null,
             5,
             6936.73,
             10,
@@ -51492,6 +51610,7 @@
             "Barcelona Hub",
             "pending",
             27,
+            null,
             4,
             8461.060000000001,
             11,
@@ -51507,6 +51626,7 @@
             "Barcelona Hub",
             "refunded",
             12,
+            null,
             4,
             21681.809999999998,
             4,
@@ -51515,13 +51635,14 @@
             7192.469999999999,
             2,
             1500.2199999999998,
-            0,
+            null,
             null
           ],
           [
             "Bilbao Warehouse Subtotal",
             "",
             34,
+            null,
             6,
             null,
             10,
@@ -51537,6 +51658,7 @@
             "Bilbao Warehouse",
             "completed",
             31,
+            null,
             6,
             21460.93,
             10,
@@ -51552,21 +51674,23 @@
             "Bilbao Warehouse",
             "pending",
             3,
-            0,
             null,
-            0,
             null,
-            0,
+            null,
+            null,
+            null,
+            null,
             null,
             3,
             3275.68,
-            0,
+            null,
             null
           ],
           [
             "Bogota Warehouse Subtotal",
             "",
             30,
+            null,
             6,
             null,
             6,
@@ -51582,6 +51706,7 @@
             "Bogota Warehouse",
             "completed",
             30,
+            null,
             6,
             6859.500000000001,
             6,
@@ -51597,6 +51722,7 @@
             "Central Warehouse Madrid Subtotal",
             "",
             20,
+            null,
             4,
             null,
             4,
@@ -51612,6 +51738,7 @@
             "Central Warehouse Madrid",
             "completed",
             18,
+            null,
             4,
             4258.6,
             4,
@@ -51627,13 +51754,14 @@
             "Central Warehouse Madrid",
             "pending",
             2,
-            0,
             null,
-            0,
             null,
-            0,
             null,
-            0,
+            null,
+            null,
+            null,
+            null,
+            null,
             null,
             2,
             781.95
@@ -51642,6 +51770,7 @@
             "Lisbon Warehouse Subtotal",
             "",
             124,
+            null,
             26,
             null,
             21,
@@ -51657,6 +51786,7 @@
             "Lisbon Warehouse",
             "cancelled",
             24,
+            null,
             3,
             5591.35,
             5,
@@ -51672,6 +51802,7 @@
             "Lisbon Warehouse",
             "completed",
             52,
+            null,
             10,
             11969.21,
             10,
@@ -51687,6 +51818,7 @@
             "Lisbon Warehouse",
             "pending",
             32,
+            null,
             8,
             21041.910000000003,
             3,
@@ -51702,13 +51834,14 @@
             "Lisbon Warehouse",
             "refunded",
             16,
+            null,
             5,
             5425.23,
             3,
             4452.46,
             3,
             3905.379999999999,
-            0,
+            null,
             null,
             5,
             16469.379999999997
@@ -51717,6 +51850,7 @@
             "Mexico City Warehouse Subtotal",
             "",
             44,
+            null,
             8,
             null,
             8,
@@ -51732,6 +51866,7 @@
             "Mexico City Warehouse",
             "completed",
             40,
+            null,
             8,
             12727.350000000002,
             8,
@@ -51747,21 +51882,23 @@
             "Mexico City Warehouse",
             "pending",
             4,
-            0,
             null,
-            0,
+            null,
+            null,
+            null,
             null,
             4,
             22883.440000000002,
-            0,
             null,
-            0,
+            null,
+            null,
             null
           ],
           [
             "Seville Depot Subtotal",
             "",
             41,
+            null,
             13,
             null,
             4,
@@ -51777,6 +51914,7 @@
             "Seville Depot",
             "completed",
             41,
+            null,
             13,
             34538.12999999999,
             4,
@@ -51792,6 +51930,7 @@
             "Valencia Warehouse Subtotal",
             "",
             23,
+            null,
             6,
             null,
             4,
@@ -51807,6 +51946,7 @@
             "Valencia Warehouse",
             "completed",
             21,
+            null,
             4,
             21886.65,
             4,
@@ -51822,15 +51962,16 @@
             "Valencia Warehouse",
             "pending",
             2,
+            null,
             2,
             887.28,
-            0,
             null,
-            0,
             null,
-            0,
             null,
-            0,
+            null,
+            null,
+            null,
+            null,
             null
           ]
         ]
@@ -51847,20 +51988,27 @@
         "vista",
         "consulta"
       ],
-      "sql": "-- The source is view G02, not a base table.\nPIVOT\n  (SELECT product TOP 5 BY SUM(revenue))\nBY\n  (SELECT units >= 250 AS many_units)\nFROM [G02 · Product sales summary]\nVALUES SUM(revenue) AS revenue,\n       SUM(units) AS units;",
+      "sql": "-- The source is view G02, not a base table.\nPIVOT FROM [G02 · Product sales summary]\nROWS    product\n        LIMIT 5 RANKED BY SUM(revenue) DESC\nCOLUMNS units >= 250 AS many_units\nVALUES  SUM(revenue) AS revenue,\n        SUM(units) AS units;",
       "assert": {
         "columns": [
           "product",
-          "false revenue",
-          "false units",
-          "true revenue",
-          "true units"
+          "false · revenue",
+          "false · units",
+          "true · revenue",
+          "true · units"
         ],
         "rows": [
           [
-            "Standing Desk",
-            86179.24,
-            215,
+            "27-inch Monitor",
+            null,
+            null,
+            70763.53,
+            273
+          ],
+          [
+            "Espresso Machine",
+            48830.52,
+            212,
             null,
             null
           ],
@@ -51872,13 +52020,6 @@
             274
           ],
           [
-            "27-inch Monitor",
-            null,
-            null,
-            70763.53,
-            273
-          ],
-          [
             "Noise-Cancelling Headphones",
             null,
             null,
@@ -51886,9 +52027,9 @@
             344
           ],
           [
-            "Espresso Machine",
-            48830.52,
-            212,
+            "Standing Desk",
+            86179.24,
+            215,
             null,
             null
           ]
@@ -51906,7 +52047,7 @@
         "script",
         "origen"
       ],
-      "sql": "-- A script as a table: it runs first and then its result is pivoted.\nPIVOT\n  (SELECT customer TOP 5 BY SUM(revenue))\nBY\n  (SELECT revenue >= 35000 AS big_customer)\nFROM [Customer revenue (script)]\nVALUES SUM(revenue) AS revenue;",
+      "sql": "-- A script as a table: it runs first and then its result is pivoted.\nPIVOT FROM [Customer revenue (script)]\nROWS    customer\n        LIMIT 5 RANKED BY SUM(revenue) DESC\nCOLUMNS revenue >= 35000 AS big_customer\nVALUES  SUM(revenue) AS revenue;",
       "assert": {
         "columns": [
           "customer",
@@ -51915,14 +52056,9 @@
         ],
         "rows": [
           [
-            "Worten",
-            null,
-            46481.51
-          ],
-          [
-            "Springfield",
-            null,
-            36573.32
+            "Alcampo Retail",
+            34455.27,
+            null
           ],
           [
             "Amazon Spain",
@@ -51930,14 +52066,19 @@
             35106.42
           ],
           [
-            "Alcampo Retail",
-            34455.27,
-            null
-          ],
-          [
             "Carrefour City",
             34128.19,
             null
+          ],
+          [
+            "Springfield",
+            null,
+            36573.32
+          ],
+          [
+            "Worten",
+            null,
+            46481.51
           ]
         ]
       },

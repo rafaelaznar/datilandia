@@ -4709,7 +4709,11 @@ Un parámetro de rango filtra la fuente del PIVOT.
 Palabras clave: `enterprise`, `parameters`, `pivot`
 
 ```sql
-PIVOT (SELECT estado WHERE id_almacen = {{1..8 | Almacén}}) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas
+PIVOT FROM ventas
+WHERE (id_almacen = {{1..8 | Almacén}})
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  COUNT(*) AS ventas;
 ```
 
 {{query:H18 · Parámetro en el filtro base de PIVOT}}
@@ -4721,7 +4725,11 @@ El parámetro elige los miembros de fila de un eje PIVOT.
 Palabras clave: `enterprise`, `parameters`, `pivot`
 
 ```sql
-PIVOT (SELECT estado WHERE id_almacen = {{1..8 | Almacén}}) BY (SELECT prioridad) FROM pedidos_clientes VALUES COUNT(*) AS pedidos
+PIVOT FROM pedidos_clientes
+WHERE (id_almacen = {{1..8 | Almacén}})
+ROWS    estado
+COLUMNS prioridad
+VALUES  COUNT(*) AS pedidos;
 ```
 
 {{query:H19 · Parámetro en el eje de PIVOT}}
@@ -4771,7 +4779,10 @@ Un PIVOT básico con un eje de filas, un eje de columnas y COUNT(*) como medida.
 Palabras clave: `enterprise`, `pivot`, `count`, `sales`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas
+PIVOT FROM ventas
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  COUNT(*) AS ventas;
 ```
 
 {{query:I01 · Ventas por estado y método de pago}}
@@ -4783,7 +4794,10 @@ PIVOT sobre una reunión de tres tablas; SUM es la medida.
 Palabras clave: `enterprise`, `pivot`, `sum`, `join`, `revenue`
 
 ```sql
-PIVOT (SELECT w.nombre AS almacen) BY (SELECT s.estado) FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES SUM(sl.cantidad * sl.precio_unitario * (1 - sl.descuento_pct / 100.0)) AS ingresos
+PIVOT FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen
+ROWS    w.nombre AS almacen
+COLUMNS s.estado
+VALUES  SUM(sl.cantidad * sl.precio_unitario * (1 - sl.descuento_pct / 100.0)) AS ingresos;
 ```
 
 {{query:I02 · Ingresos por almacén y estado}}
@@ -4795,7 +4809,10 @@ SUM de la cantidad vendida por almacén y estado.
 Palabras clave: `enterprise`, `pivot`, `sum`, `units`, `warehouses`
 
 ```sql
-PIVOT (SELECT w.nombre AS almacen) BY (SELECT s.estado) FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES SUM(sl.cantidad) AS unidades
+PIVOT FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen
+ROWS    w.nombre AS almacen
+COLUMNS s.estado
+VALUES  SUM(sl.cantidad) AS unidades;
 ```
 
 {{query:I03 · Unidades por almacén y estado}}
@@ -4807,19 +4824,26 @@ Una expresión SUBSTR como dimensión de fila.
 Palabras clave: `enterprise`, `pivot`, `date`, `expression`
 
 ```sql
-PIVOT (SELECT SUBSTR(fecha_venta, 1, 7) AS mes) BY (SELECT estado) FROM ventas VALUES COUNT(*) AS ventas
+PIVOT FROM ventas
+ROWS    SUBSTR(fecha_venta, 1, 7) AS mes
+COLUMNS estado
+VALUES  COUNT(*) AS ventas;
 ```
 
 {{query:I04 · Ventas por mes y estado}}
 
 #### I05 · Ventas por estado y meses principales
 
-TOP limita la última dimensión de columna a seis meses.
+LIMIT limita la última dimensión de columna a seis meses.
 
-Palabras clave: `enterprise`, `pivot`, `top`, `date`
+Palabras clave: `enterprise`, `pivot`, `limit`, `date`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT SUBSTR(fecha_venta, 1, 7) AS mes TOP 6 BY COUNT(*)) FROM ventas VALUES COUNT(*) AS ventas
+PIVOT FROM ventas
+ROWS    estado
+COLUMNS SUBSTR(fecha_venta, 1, 7) AS mes
+        LIMIT 6 RANKED BY COUNT(*) DESC
+VALUES  COUNT(*) AS ventas;
 ```
 
 {{query:I05 · Ventas por estado y meses principales}}
@@ -4831,7 +4855,10 @@ PIVOT sobre pedidos_clientes con COUNT(*).
 Palabras clave: `enterprise`, `pivot`, `customer_orders`
 
 ```sql
-PIVOT (SELECT prioridad) BY (SELECT estado) FROM pedidos_clientes VALUES COUNT(*) AS pedidos
+PIVOT FROM pedidos_clientes
+ROWS    prioridad
+COLUMNS estado
+VALUES  COUNT(*) AS pedidos;
 ```
 
 {{query:I06 · Pedidos por prioridad y estado}}
@@ -4843,7 +4870,10 @@ Une almacenes para mostrar sus nombres en el eje de filas.
 Palabras clave: `enterprise`, `pivot`, `join`, `warehouses`
 
 ```sql
-PIVOT (SELECT w.nombre AS almacen) BY (SELECT co.prioridad) FROM pedidos_clientes AS co INNER JOIN almacenes AS w ON w.id_almacen = co.id_almacen VALUES COUNT(*) AS pedidos
+PIVOT FROM pedidos_clientes AS co INNER JOIN almacenes AS w ON w.id_almacen = co.id_almacen
+ROWS    w.nombre AS almacen
+COLUMNS co.prioridad
+VALUES  COUNT(*) AS pedidos;
 ```
 
 {{query:I07 · Pedidos por almacén y prioridad}}
@@ -4855,7 +4885,10 @@ PIVOT sobre compras.
 Palabras clave: `enterprise`, `pivot`, `purchases`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM compras VALUES COUNT(*) AS compras
+PIVOT FROM compras
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  COUNT(*) AS compras;
 ```
 
 {{query:I08 · Compras por estado y método de pago}}
@@ -4864,10 +4897,14 @@ PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM compras VALUES COUNT(*) AS co
 
 Los cinco proveedores principales por gasto de compra.
 
-Palabras clave: `enterprise`, `pivot`, `top`, `suppliers`, `sum`
+Palabras clave: `enterprise`, `pivot`, `limit`, `suppliers`, `sum`
 
 ```sql
-PIVOT (SELECT s.nombre AS proveedor TOP 5 BY SUM(pl.cantidad * pl.coste_unitario * (1 - pl.descuento_pct / 100.0))) BY (SELECT pu.estado) FROM compras AS pu INNER JOIN lineas_compra AS pl ON pl.id_compra = pu.id_compra INNER JOIN proveedores AS s ON s.id_proveedor = pu.id_proveedor VALUES SUM(pl.cantidad * pl.coste_unitario * (1 - pl.descuento_pct / 100.0)) AS gasto
+PIVOT FROM compras AS pu INNER JOIN lineas_compra AS pl ON pl.id_compra = pu.id_compra INNER JOIN proveedores AS s ON s.id_proveedor = pu.id_proveedor
+ROWS    s.nombre AS proveedor
+        LIMIT 5 RANKED BY SUM(pl.cantidad * pl.coste_unitario * (1 - pl.descuento_pct / 100.0)) DESC
+COLUMNS pu.estado
+VALUES  SUM(pl.cantidad * pl.coste_unitario * (1 - pl.descuento_pct / 100.0)) AS gasto;
 ```
 
 {{query:I09 · Gasto por proveedor y estado}}
@@ -4879,7 +4916,10 @@ SUM de las cantidades compradas.
 Palabras clave: `enterprise`, `pivot`, `sum`, `purchases`
 
 ```sql
-PIVOT (SELECT w.nombre AS almacen) BY (SELECT pu.estado) FROM compras AS pu INNER JOIN lineas_compra AS pl ON pl.id_compra = pu.id_compra INNER JOIN almacenes AS w ON w.id_almacen = pu.id_almacen VALUES SUM(pl.cantidad) AS unidades
+PIVOT FROM compras AS pu INNER JOIN lineas_compra AS pl ON pl.id_compra = pu.id_compra INNER JOIN almacenes AS w ON w.id_almacen = pu.id_almacen
+ROWS    w.nombre AS almacen
+COLUMNS pu.estado
+VALUES  SUM(pl.cantidad) AS unidades;
 ```
 
 {{query:I10 · Unidades compradas por almacén y estado}}
@@ -4891,7 +4931,11 @@ COUNT y AVG sobre el catálogo de productos.
 Palabras clave: `enterprise`, `pivot`, `products`, `avg`
 
 ```sql
-PIVOT (SELECT l.nombre AS linea) BY (SELECT p.es_activo) FROM productos AS p INNER JOIN lineas_producto AS l ON l.id_linea = p.id_linea VALUES COUNT(*) AS productos, AVG(p.precio_unitario) AS precio_medio
+PIVOT FROM productos AS p INNER JOIN lineas_producto AS l ON l.id_linea = p.id_linea
+ROWS    l.nombre AS linea
+COLUMNS p.es_activo
+VALUES  COUNT(*) AS productos,
+        AVG(p.precio_unitario) AS precio_medio;
 ```
 
 {{query:I11 · Productos por línea y actividad}}
@@ -4903,7 +4947,14 @@ COUNT, SUM, AVG, MIN y MAX en el mismo PIVOT.
 Palabras clave: `enterprise`, `pivot`, `aggregates`, `products`
 
 ```sql
-PIVOT (SELECT l.nombre AS linea) BY (SELECT p.es_activo) FROM productos AS p INNER JOIN lineas_producto AS l ON l.id_linea = p.id_linea VALUES COUNT(*) AS productos, SUM(p.precio_unitario) AS precio_total, AVG(p.precio_unitario) AS precio_medio, MIN(p.precio_unitario) AS precio_minimo, MAX(p.precio_unitario) AS precio_maximo
+PIVOT FROM productos AS p INNER JOIN lineas_producto AS l ON l.id_linea = p.id_linea
+ROWS    l.nombre AS linea
+COLUMNS p.es_activo
+VALUES  COUNT(*) AS productos,
+        SUM(p.precio_unitario) AS precio_total,
+        AVG(p.precio_unitario) AS precio_medio,
+        MIN(p.precio_unitario) AS precio_minimo,
+        MAX(p.precio_unitario) AS precio_maximo;
 ```
 
 {{query:I12 · Precios de producto: todas las agregaciones}}
@@ -4915,7 +4966,10 @@ SUM de las cantidades de existencias por almacén y línea de producto.
 Palabras clave: `enterprise`, `pivot`, `inventory`, `sum`
 
 ```sql
-PIVOT (SELECT w.nombre AS almacen) BY (SELECT l.nombre AS linea) FROM existencias AS i INNER JOIN almacenes AS w ON w.id_almacen = i.id_almacen INNER JOIN productos AS p ON p.id_producto = i.id_producto INNER JOIN lineas_producto AS l ON l.id_linea = p.id_linea VALUES SUM(i.cantidad) AS unidades
+PIVOT FROM existencias AS i INNER JOIN almacenes AS w ON w.id_almacen = i.id_almacen INNER JOIN productos AS p ON p.id_producto = i.id_producto INNER JOIN lineas_producto AS l ON l.id_linea = p.id_linea
+ROWS    w.nombre AS almacen
+COLUMNS l.nombre AS linea
+VALUES  SUM(i.cantidad) AS unidades;
 ```
 
 {{query:I13 · Stock por almacén y línea}}
@@ -4927,7 +4981,10 @@ Los mismos datos con los ejes intercambiados.
 Palabras clave: `enterprise`, `pivot`, `inventory`, `axes`
 
 ```sql
-PIVOT (SELECT l.nombre AS linea) BY (SELECT w.nombre AS almacen) FROM existencias AS i INNER JOIN almacenes AS w ON w.id_almacen = i.id_almacen INNER JOIN productos AS p ON p.id_producto = i.id_producto INNER JOIN lineas_producto AS l ON l.id_linea = p.id_linea VALUES SUM(i.cantidad) AS unidades
+PIVOT FROM existencias AS i INNER JOIN almacenes AS w ON w.id_almacen = i.id_almacen INNER JOIN productos AS p ON p.id_producto = i.id_producto INNER JOIN lineas_producto AS l ON l.id_linea = p.id_linea
+ROWS    l.nombre AS linea
+COLUMNS w.nombre AS almacen
+VALUES  SUM(i.cantidad) AS unidades;
 ```
 
 {{query:I14 · Stock por línea y almacén}}
@@ -4939,7 +4996,10 @@ COUNT sobre facturas.
 Palabras clave: `enterprise`, `pivot`, `invoices`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM facturas VALUES COUNT(*) AS facturas
+PIVOT FROM facturas
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  COUNT(*) AS facturas;
 ```
 
 {{query:I15 · Facturas por estado y método de pago}}
@@ -4951,7 +5011,10 @@ Una expresión de fecha en el eje de filas.
 Palabras clave: `enterprise`, `pivot`, `date`, `invoices`
 
 ```sql
-PIVOT (SELECT SUBSTR(fecha_factura, 1, 7) AS mes) BY (SELECT estado) FROM facturas VALUES COUNT(*) AS facturas
+PIVOT FROM facturas
+ROWS    SUBSTR(fecha_factura, 1, 7) AS mes
+COLUMNS estado
+VALUES  COUNT(*) AS facturas;
 ```
 
 {{query:I16 · Facturas por mes y estado}}
@@ -4963,7 +5026,11 @@ SUM de los importes de pago.
 Palabras clave: `enterprise`, `pivot`, `payments`, `sum`
 
 ```sql
-PIVOT (SELECT metodo) BY (SELECT SUBSTR(fecha_pago, 1, 7) AS mes TOP 6 BY SUM(importe)) FROM pagos VALUES SUM(importe) AS importe
+PIVOT FROM pagos
+ROWS    metodo
+COLUMNS SUBSTR(fecha_pago, 1, 7) AS mes
+        LIMIT 6 RANKED BY SUM(importe) DESC
+VALUES  SUM(importe) AS importe;
 ```
 
 {{query:I17 · Pagos por método y mes}}
@@ -4975,7 +5042,10 @@ COUNT sobre albaranes.
 Palabras clave: `enterprise`, `pivot`, `delivery`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT transportista) FROM albaranes VALUES COUNT(*) AS deliveries
+PIVOT FROM albaranes
+ROWS    estado
+COLUMNS transportista
+VALUES  COUNT(*) AS deliveries;
 ```
 
 {{query:I18 · Entregas por estado y transportista}}
@@ -4984,10 +5054,14 @@ PIVOT (SELECT estado) BY (SELECT transportista) FROM albaranes VALUES COUNT(*) A
 
 Los tres estados principales como columnas.
 
-Palabras clave: `enterprise`, `pivot`, `top`, `delivery`
+Palabras clave: `enterprise`, `pivot`, `limit`, `delivery`
 
 ```sql
-PIVOT (SELECT transportista) BY (SELECT estado TOP 3 BY COUNT(*)) FROM albaranes VALUES COUNT(*) AS deliveries
+PIVOT FROM albaranes
+ROWS    transportista
+COLUMNS estado
+        LIMIT 3 RANKED BY COUNT(*) DESC
+VALUES  COUNT(*) AS deliveries;
 ```
 
 {{query:I19 · Entregas por transportista y estados principales}}
@@ -4999,7 +5073,11 @@ COUNT y AVG del límite de crédito.
 Palabras clave: `enterprise`, `pivot`, `customers`, `avg`
 
 ```sql
-PIVOT (SELECT segmento) BY (SELECT es_activo) FROM clientes VALUES COUNT(*) AS clientes, AVG(limite_credito) AS credito_medio
+PIVOT FROM clientes
+ROWS    segmento
+COLUMNS es_activo
+VALUES  COUNT(*) AS clientes,
+        AVG(limite_credito) AS credito_medio;
 ```
 
 {{query:I20 · Clientes por segmento y actividad}}
@@ -5011,7 +5089,10 @@ PIVOT sobre una reunión de tres tablas.
 Palabras clave: `enterprise`, `pivot`, `join`, `customers`, `countries`
 
 ```sql
-PIVOT (SELECT co.nombre AS pais) BY (SELECT cu.segmento) FROM clientes AS cu INNER JOIN ciudades AS ci ON ci.id_ciudad = cu.id_ciudad INNER JOIN paises AS co ON co.id_pais = ci.id_pais VALUES COUNT(*) AS clientes
+PIVOT FROM clientes AS cu INNER JOIN ciudades AS ci ON ci.id_ciudad = cu.id_ciudad INNER JOIN paises AS co ON co.id_pais = ci.id_pais
+ROWS    co.nombre AS pais
+COLUMNS cu.segmento
+VALUES  COUNT(*) AS clientes;
 ```
 
 {{query:I21 · Clientes por país y segmento}}
@@ -5023,7 +5104,10 @@ COUNT de proveedores por país y actividad.
 Palabras clave: `enterprise`, `pivot`, `suppliers`, `countries`
 
 ```sql
-PIVOT (SELECT co.nombre AS pais) BY (SELECT s.es_activo) FROM proveedores AS s INNER JOIN ciudades AS ci ON ci.id_ciudad = s.id_ciudad INNER JOIN paises AS co ON co.id_pais = ci.id_pais VALUES COUNT(*) AS proveedores
+PIVOT FROM proveedores AS s INNER JOIN ciudades AS ci ON ci.id_ciudad = s.id_ciudad INNER JOIN paises AS co ON co.id_pais = ci.id_pais
+ROWS    co.nombre AS pais
+COLUMNS s.es_activo
+VALUES  COUNT(*) AS proveedores;
 ```
 
 {{query:I22 · Proveedores por país y actividad}}
@@ -5035,7 +5119,10 @@ Una expresión booleana como dimensión de columna.
 Palabras clave: `enterprise`, `pivot`, `employees`, `expression`
 
 ```sql
-PIVOT (SELECT puesto) BY (SELECT id_empleado <= 6) FROM empleados VALUES COUNT(*) AS empleados
+PIVOT FROM empleados
+ROWS    puesto
+COLUMNS id_empleado <= 6
+VALUES  COUNT(*) AS empleados;
 ```
 
 {{query:I23 · Empleados por puesto y antigüedad}}
@@ -5047,7 +5134,10 @@ Une empleados para mostrar el nombre del comercial.
 Palabras clave: `enterprise`, `pivot`, `employees`, `sales`
 
 ```sql
-PIVOT (SELECT e.nombre AS representative) BY (SELECT s.estado) FROM ventas AS s INNER JOIN empleados AS e ON e.id_empleado = s.id_comercial VALUES COUNT(*) AS ventas
+PIVOT FROM ventas AS s INNER JOIN empleados AS e ON e.id_empleado = s.id_comercial
+ROWS    e.nombre AS representative
+COLUMNS s.estado
+VALUES  COUNT(*) AS ventas;
 ```
 
 {{query:I24 · Ventas por comercial y estado}}
@@ -5059,7 +5149,12 @@ El WHERE del PIVOT filtra filas de origen; el WHERE del BY elige columnas visibl
 Palabras clave: `enterprise`, `pivot`, `where`, `filter`
 
 ```sql
-PIVOT (SELECT estado WHERE estado <> 'cancelado') BY (SELECT metodo_pago WHERE metodo_pago IN ('tarjeta', 'transferencia')) FROM ventas VALUES COUNT(*) AS ventas
+PIVOT FROM ventas
+WHERE (estado <> 'cancelado')
+ROWS    estado
+COLUMNS metodo_pago
+        KEEP metodo_pago IN ('tarjeta', 'transferencia')
+VALUES  COUNT(*) AS ventas;
 ```
 
 {{query:I25 · Filtros base y de columna}}
@@ -5071,7 +5166,11 @@ NULLS AS etiqueta el miembro nulo del eje de filas.
 Palabras clave: `enterprise`, `pivot`, `nulls`, `label`
 
 ```sql
-PIVOT (SELECT id_pedido_cliente NULLS AS '(sin pedido)' TOP 5 BY COUNT(*)) BY (SELECT estado) FROM ventas VALUES COUNT(*) AS ventas
+PIVOT FROM ventas
+ROWS    id_pedido_cliente NULLS AS '(sin pedido)'
+        LIMIT 5 RANKED BY COUNT(*) DESC
+COLUMNS estado
+VALUES  COUNT(*) AS ventas;
 ```
 
 {{query:I26 · Miembro nulo con etiqueta}}
@@ -5083,43 +5182,60 @@ NULLS HIDE quita el miembro nulo de la presentación.
 Palabras clave: `enterprise`, `pivot`, `nulls`, `hide`
 
 ```sql
-PIVOT (SELECT id_pedido_cliente NULLS HIDE TOP 5 BY COUNT(*)) BY (SELECT estado) FROM ventas VALUES COUNT(*) AS ventas
+PIVOT FROM ventas
+ROWS    id_pedido_cliente NULLS HIDE
+        LIMIT 5 RANKED BY COUNT(*) DESC
+COLUMNS estado
+VALUES  COUNT(*) AS ventas;
 ```
 
 {{query:I27 · Miembro nulo oculto}}
 
 #### I28 · Filas nulas excluidas
 
-NULLS EXCLUDE elimina las filas de origen con dimensión nula.
+Las filas de origen con dimensión nula se quitan con WHERE expr IS NOT NULL.
 
 Palabras clave: `enterprise`, `pivot`, `nulls`, `exclude`
 
 ```sql
-PIVOT (SELECT id_pedido_cliente NULLS EXCLUDE TOP 5 BY COUNT(*)) BY (SELECT estado) FROM ventas VALUES COUNT(*) AS ventas
+PIVOT FROM ventas
+WHERE (id_pedido_cliente) IS NOT NULL
+ROWS    id_pedido_cliente
+        LIMIT 5 RANKED BY COUNT(*) DESC
+COLUMNS estado
+VALUES  COUNT(*) AS ventas;
 ```
 
 {{query:I28 · Filas nulas excluidas}}
 
 #### I29 · Almacenes principales por ingresos
 
-TOP con agregación BY en el eje de filas.
+LIMIT n RANKED BY agregado en el eje de filas.
 
-Palabras clave: `enterprise`, `pivot`, `top`, `revenue`
+Palabras clave: `enterprise`, `pivot`, `limit`, `revenue`
 
 ```sql
-PIVOT (SELECT w.nombre AS almacen TOP 5 BY SUM(sl.cantidad * sl.precio_unitario)) BY (SELECT s.estado) FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES SUM(sl.cantidad * sl.precio_unitario) AS ingresos
+PIVOT FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen
+ROWS    w.nombre AS almacen
+        LIMIT 5 RANKED BY SUM(sl.cantidad * sl.precio_unitario) DESC
+COLUMNS s.estado
+VALUES  SUM(sl.cantidad * sl.precio_unitario) AS ingresos;
 ```
 
 {{query:I29 · Almacenes principales por ingresos}}
 
 #### I30 · Almacenes con menos ingresos
 
-BOTTOM con agregación BY en el eje de filas.
+LIMIT n RANKED BY agregado ASC en el eje de filas.
 
-Palabras clave: `enterprise`, `pivot`, `bottom`, `revenue`
+Palabras clave: `enterprise`, `pivot`, `limit`, `revenue`
 
 ```sql
-PIVOT (SELECT w.nombre AS almacen BOTTOM 5 BY SUM(sl.cantidad * sl.precio_unitario)) BY (SELECT s.estado) FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES SUM(sl.cantidad * sl.precio_unitario) AS ingresos
+PIVOT FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen
+ROWS    w.nombre AS almacen
+        LIMIT 5 RANKED BY SUM(sl.cantidad * sl.precio_unitario) ASC
+COLUMNS s.estado
+VALUES  SUM(sl.cantidad * sl.precio_unitario) AS ingresos;
 ```
 
 {{query:I30 · Almacenes con menos ingresos}}
@@ -5128,22 +5244,31 @@ PIVOT (SELECT w.nombre AS almacen BOTTOM 5 BY SUM(sl.cantidad * sl.precio_unitar
 
 WITHIN PARENT clasifica la segunda dimensión de fila dentro de cada almacén.
 
-Palabras clave: `enterprise`, `pivot`, `within-parent`, `top`
+Palabras clave: `enterprise`, `pivot`, `within-parent`, `limit`
 
 ```sql
-PIVOT (SELECT w.nombre AS almacen, s.estado TOP 2 BY COUNT(*) WITHIN PARENT) BY (SELECT s.metodo_pago) FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES COUNT(*) AS ventas
+PIVOT FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen
+ROWS    w.nombre AS almacen,
+        s.estado
+        LIMIT 2 RANKED BY COUNT(*) DESC WITHIN PARENT
+COLUMNS s.metodo_pago
+VALUES  COUNT(*) AS ventas;
 ```
 
 {{query:I31 · Estados principales dentro de cada almacén}}
 
 #### I32 · Otros almacenes agrupados
 
-OTHERS AS agrupa en una fila los miembros fuera del TOP.
+OTHERS AS agrupa en una fila los miembros fuera del LIMIT.
 
-Palabras clave: `enterprise`, `pivot`, `others`, `top`
+Palabras clave: `enterprise`, `pivot`, `others`, `limit`
 
 ```sql
-PIVOT (SELECT w.nombre AS almacen TOP 3 BY SUM(sl.cantidad * sl.precio_unitario) OTHERS AS 'Otros almacenes') BY (SELECT s.estado) FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES SUM(sl.cantidad * sl.precio_unitario) AS ingresos
+PIVOT FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen
+ROWS    w.nombre AS almacen
+        LIMIT 3 RANKED BY SUM(sl.cantidad * sl.precio_unitario) DESC OTHERS AS 'Otros almacenes'
+COLUMNS s.estado
+VALUES  SUM(sl.cantidad * sl.precio_unitario) AS ingresos;
 ```
 
 {{query:I32 · Otros almacenes agrupados}}
@@ -5155,7 +5280,11 @@ OTHERS HIDE elimina los miembros restantes.
 Palabras clave: `enterprise`, `pivot`, `others`, `hide`
 
 ```sql
-PIVOT (SELECT w.nombre AS almacen TOP 3 BY SUM(sl.cantidad * sl.precio_unitario) OTHERS HIDE) BY (SELECT s.estado) FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES SUM(sl.cantidad * sl.precio_unitario) AS ingresos
+PIVOT FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen
+ROWS    w.nombre AS almacen
+        LIMIT 3 RANKED BY SUM(sl.cantidad * sl.precio_unitario) DESC
+COLUMNS s.estado
+VALUES  SUM(sl.cantidad * sl.precio_unitario) AS ingresos;
 ```
 
 {{query:I33 · Otros almacenes ocultos}}
@@ -5167,31 +5296,42 @@ El ORDER BY del eje usa la medida.
 Palabras clave: `enterprise`, `pivot`, `order`
 
 ```sql
-PIVOT (SELECT estado ORDER BY COUNT(*) DESC) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas
+PIVOT FROM ventas
+ROWS    estado
+        ORDER BY COUNT(*) DESC
+COLUMNS metodo_pago
+VALUES  COUNT(*) AS ventas;
 ```
 
 {{query:I34 · Ordenar filas por una medida}}
 
-#### I35 · Having sobre una medida
+#### I35 · KEEP sobre una medida
 
-HAVING filtra miembros de fila después de agregar.
+KEEP filtra miembros del eje después de agregar.
 
 Palabras clave: `enterprise`, `pivot`, `having`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas HAVING COUNT(*) > 10
+PIVOT FROM ventas
+ROWS    estado
+        KEEP COUNT(*) > 10
+COLUMNS metodo_pago
+VALUES  COUNT(*) AS ventas;
 ```
 
-{{query:I35 · Having sobre una medida}}
+{{query:I35 · KEEP sobre una medida}}
 
 #### I36 · Sin totales
 
-TOTALS NONE es explícito y equivalente a omitir TOTALS.
+Para no tener totales se omite TOTALS.
 
 Palabras clave: `enterprise`, `pivot`, `totals`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas TOTALS NONE
+PIVOT FROM ventas
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  COUNT(*) AS ventas;
 ```
 
 {{query:I36 · Sin totales}}
@@ -5203,7 +5343,11 @@ TOTALS ALL añade un total general a filas y columnas.
 Palabras clave: `enterprise`, `pivot`, `totals`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas TOTALS ALL
+PIVOT FROM ventas
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  COUNT(*) AS ventas
+TOTALS ALL COMPUTE FROM SOURCE;
 ```
 
 {{query:I37 · Totales en ambos ejes}}
@@ -5215,7 +5359,11 @@ Un total general de filas con etiqueta y POSITION BEFORE.
 Palabras clave: `enterprise`, `pivot`, `totals`, `position`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas TOTALS ROWS GRAND POSITION BEFORE AS 'Total filas'
+PIVOT FROM ventas
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  COUNT(*) AS ventas
+TOTALS ON ROWS GRAND POSITION BEFORE AS 'Total filas' COMPUTE FROM SOURCE;
 ```
 
 {{query:I38 · Total de filas antes de las filas}}
@@ -5227,7 +5375,11 @@ Un total general de columnas con etiqueta y POSITION AFTER.
 Palabras clave: `enterprise`, `pivot`, `totals`, `position`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas TOTALS COLUMNS GRAND POSITION AFTER AS 'Total columnas'
+PIVOT FROM ventas
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  COUNT(*) AS ventas
+TOTALS ON COLUMNS GRAND AS 'Total columnas' COMPUTE FROM SOURCE;
 ```
 
 {{query:I39 · Total de columnas después de las columnas}}
@@ -5239,22 +5391,31 @@ SUBTOTAL BY añade un total parcial para cada almacén.
 Palabras clave: `enterprise`, `pivot`, `subtotal`
 
 ```sql
-PIVOT (SELECT w.nombre AS almacen, s.estado) BY (SELECT s.metodo_pago) FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES COUNT(*) AS ventas TOTALS ROWS SUBTOTAL BY almacen
+PIVOT FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen
+ROWS    w.nombre AS almacen,
+        s.estado
+COLUMNS s.metodo_pago
+VALUES  COUNT(*) AS ventas
+TOTALS ON ROWS SUBTOTAL BY almacen COMPUTE FROM SOURCE;
 ```
 
 {{query:I40 · Subtotal por almacén}}
 
-#### I41 · Totales calculados desde las celdas
+#### I41 · Totales calculados desde las filas visibles
 
-COMPUTE CELLS construye el total desde las celdas visibles.
+COMPUTE FROM VISIBLE recalcula el total desde las filas de origen visibles.
 
 Palabras clave: `enterprise`, `pivot`, `totals`, `compute`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas TOTALS ROWS GRAND COMPUTE CELLS
+PIVOT FROM ventas
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  COUNT(*) AS ventas
+TOTALS ON ROWS GRAND COMPUTE FROM VISIBLE;
 ```
 
-{{query:I41 · Totales calculados desde las celdas}}
+{{query:I41 · Totales calculados desde las filas visibles}}
 
 #### I42 · Solo una medida en los totales
 
@@ -5263,43 +5424,60 @@ ONLY limita el total a una medida.
 Palabras clave: `enterprise`, `pivot`, `totals`, `only`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas, SUM(1) AS total TOTALS ROWS GRAND ONLY ventas
+PIVOT FROM ventas
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  COUNT(*) AS ventas,
+        SUM(1) AS total
+TOTALS ON ROWS GRAND ONLY ventas COMPUTE FROM SOURCE;
 ```
 
 {{query:I42 · Solo una medida en los totales}}
 
 #### I43 · Excluir miembros ocultos de los totales
 
-EXCLUDE HIDDEN calcula los totales sin los miembros ocultos.
+COMPUTE FROM VISIBLE calcula los totales solo con los miembros visibles.
 
 Palabras clave: `enterprise`, `pivot`, `totals`, `hidden`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas TOTALS ROWS GRAND EXCLUDE HIDDEN
+PIVOT FROM ventas
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  COUNT(*) AS ventas
+TOTALS ON ROWS GRAND COMPUTE FROM VISIBLE;
 ```
 
 {{query:I43 · Excluir miembros ocultos de los totales}}
 
 #### I44 · Rellenar celdas vacías
 
-FILL EMPTY sustituye las intersecciones sin filas.
+NO_DATA sustituye las intersecciones sin filas.
 
 Palabras clave: `enterprise`, `pivot`, `fill`, `empty`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT transportista) FROM albaranes VALUES COUNT(*) AS deliveries TOTALS NONE FILL EMPTY '-'
+PIVOT FROM albaranes
+ROWS    estado
+COLUMNS transportista
+VALUES  COUNT(*) AS deliveries
+DEFAULT FILL NO_DATA '-';
 ```
 
 {{query:I44 · Rellenar celdas vacías}}
 
 #### I45 · Rellenar valores nulos
 
-FILL NULLVALUE sustituye celdas cuya agregación es nula.
+NULL_RESULT sustituye celdas cuya agregación es nula.
 
 Palabras clave: `enterprise`, `pivot`, `fill`, `null`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES SUM(NULL) AS n TOTALS NONE FILL NULLVALUE 'n/a'
+PIVOT FROM ventas
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  SUM(NULL) AS n
+DEFAULT FILL NULL_RESULT 'n/a';
 ```
 
 {{query:I45 · Rellenar valores nulos}}
@@ -5311,7 +5489,11 @@ Un FILL global se aplica a celdas vacías y nulas.
 Palabras clave: `enterprise`, `pivot`, `fill`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES SUM(NULL) AS n TOTALS NONE FILL '~'
+PIVOT FROM ventas
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  SUM(NULL) AS n
+DEFAULT FILL '~';
 ```
 
 {{query:I46 · Relleno global}}
@@ -5323,91 +5505,121 @@ Una medida puede llevar su propio valor FILL.
 Palabras clave: `enterprise`, `pivot`, `fill`, `measure`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES SUM(1) AS n FILL 0
+PIVOT FROM ventas
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  SUM(1) AS n FILL 0;
 ```
 
 {{query:I47 · Relleno por medida}}
 
 #### I48 · Porcentaje de fila
 
-SHOW AS PCT_OF ROW devuelve una proporción de la fila.
+SHOW PCT_OF_ROW_TOTAL devuelve una proporción del total de su fila.
 
 Palabras clave: `enterprise`, `pivot`, `percentage`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) SHOW AS PCT_OF ROW AS pct
+PIVOT FROM ventas
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  COUNT(*) SHOW PCT_OF_ROW_TOTAL AS pct;
 ```
 
 {{query:I48 · Porcentaje de fila}}
 
 #### I49 · Porcentaje de columna
 
-SHOW AS PCT_OF COLUMN devuelve una proporción de la columna.
+SHOW PCT_OF_COLUMN_TOTAL devuelve una proporción del total de su columna.
 
 Palabras clave: `enterprise`, `pivot`, `percentage`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) SHOW AS PCT_OF COLUMN AS pct
+PIVOT FROM ventas
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  COUNT(*) SHOW PCT_OF_COLUMN_TOTAL AS pct;
 ```
 
 {{query:I49 · Porcentaje de columna}}
 
 #### I50 · Porcentaje del total general
 
-SHOW AS PCT_OF GRAND divide por el total general.
+SHOW PCT_OF_GRAND_TOTAL divide por el total general.
 
 Palabras clave: `enterprise`, `pivot`, `percentage`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) SHOW AS PCT_OF GRAND AS pct
+PIVOT FROM ventas
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  COUNT(*) SHOW PCT_OF_GRAND_TOTAL AS pct;
 ```
 
 {{query:I50 · Porcentaje del total general}}
 
 #### I51 · Porcentaje de fila padre
 
-SHOW AS PCT_OF PARENT_ROW con dos dimensiones de fila.
+SHOW PCT_OF_ROW_PARENT con dos dimensiones de fila.
 
 Palabras clave: `enterprise`, `pivot`, `percentage`, `parent`
 
 ```sql
-PIVOT (SELECT w.nombre AS almacen, s.estado) BY (SELECT s.metodo_pago) FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES COUNT(*) SHOW AS PCT_OF PARENT_ROW AS pct
+PIVOT FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen
+ROWS    w.nombre AS almacen,
+        s.estado
+COLUMNS s.metodo_pago
+VALUES  COUNT(*) SHOW PCT_OF_ROW_PARENT AS pct;
 ```
 
 {{query:I51 · Porcentaje de fila padre}}
 
 #### I52 · Porcentaje de columna padre
 
-SHOW AS PCT_OF PARENT_COLUMN con dos dimensiones de columna.
+SHOW PCT_OF_COLUMN_PARENT con dos dimensiones de columna.
 
 Palabras clave: `enterprise`, `pivot`, `percentage`, `parent`
 
 ```sql
-PIVOT (SELECT s.estado) BY (SELECT w.nombre AS almacen, s.metodo_pago) FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES COUNT(*) SHOW AS PCT_OF PARENT_COLUMN AS pct
+PIVOT FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen
+ROWS    s.estado
+COLUMNS w.nombre AS almacen,
+        s.metodo_pago
+VALUES  COUNT(*) SHOW PCT_OF_COLUMN_PARENT AS pct;
 ```
 
 {{query:I52 · Porcentaje de columna padre}}
 
 #### I53 · Medidas en filas
 
-MEASURES ON ROWS coloca las medidas en el eje de filas.
+MEASURES colocado en ROWS pone las medidas en el eje de filas.
 
 Palabras clave: `enterprise`, `pivot`, `measures`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas, SUM(1) AS total MEASURES ON ROWS
+PIVOT FROM ventas
+ROWS    estado,
+        MEASURES
+COLUMNS metodo_pago
+VALUES  COUNT(*) AS ventas,
+        SUM(1) AS total;
 ```
 
 {{query:I53 · Medidas en filas}}
 
 #### I54 · Medidas en columnas
 
-MEASURES ON COLUMNS es la disposición por defecto.
+Si no se escribe MEASURES y hay varias medidas, va en el nivel interior de COLUMNS.
 
 Palabras clave: `enterprise`, `pivot`, `measures`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas, SUM(1) AS total MEASURES ON COLUMNS
+PIVOT FROM ventas
+ROWS    estado
+COLUMNS metodo_pago,
+        MEASURES
+VALUES  COUNT(*) AS ventas,
+        SUM(1) AS total;
 ```
 
 {{query:I54 · Medidas en columnas}}
@@ -5419,7 +5631,11 @@ Medidas MEDIAN y STDDEV.
 Palabras clave: `enterprise`, `pivot`, `median`, `stddev`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta VALUES MEDIAN(sl.cantidad) AS mediana_unidades, STDDEV(sl.cantidad) AS desviacion_unidades
+PIVOT FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  MEDIAN(sl.cantidad) AS mediana_unidades,
+        STDDEV(sl.cantidad) AS desviacion_unidades;
 ```
 
 {{query:I55 · Mediana y desviación típica}}
@@ -5431,7 +5647,11 @@ COUNT(DISTINCT) y SUM(DISTINCT) dentro de PIVOT.
 Palabras clave: `enterprise`, `pivot`, `distinct`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(DISTINCT id_cliente) AS clientes, SUM(DISTINCT id_venta) AS suma_ventas
+PIVOT FROM ventas
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  COUNT(DISTINCT id_cliente) AS clientes,
+        SUM(DISTINCT id_venta) AS suma_ventas;
 ```
 
 {{query:I56 · Agregaciones distintas}}
@@ -5443,7 +5663,10 @@ La fuente es una tabla derivada con alias.
 Palabras clave: `enterprise`, `pivot`, `derived-table`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM (SELECT estado, metodo_pago FROM ventas) AS t VALUES COUNT(*) AS ventas
+PIVOT FROM (SELECT estado, metodo_pago FROM ventas) AS t
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  COUNT(*) AS ventas;
 ```
 
 {{query:I57 · PIVOT desde una tabla derivada}}
@@ -5455,19 +5678,27 @@ El WHERE del BY oculta columnas sin cambiar las celdas.
 Palabras clave: `enterprise`, `pivot`, `where`, `columns`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT w.nombre AS almacen WHERE w.id_almacen <= 4) FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES COUNT(*) AS ventas
+PIVOT FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen
+ROWS    estado
+COLUMNS w.nombre AS almacen
+        KEEP MIN(w.id_almacen) <= 4
+VALUES  COUNT(*) AS ventas;
 ```
 
 {{query:I58 · PIVOT con filtro de columna}}
 
 #### I59 · PIVOT con totales y porcentajes
 
-PCT_OF ROW combinado con TOTALS ALL.
+PCT_OF_ROW_TOTAL combinado con TOTALS ALL.
 
 Palabras clave: `enterprise`, `pivot`, `percentage`, `totals`
 
 ```sql
-PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) SHOW AS PCT_OF ROW AS pct TOTALS ALL
+PIVOT FROM ventas
+ROWS    estado
+COLUMNS metodo_pago
+VALUES  COUNT(*) SHOW PCT_OF_ROW_TOTAL AS pct
+TOTALS ALL COMPUTE FROM SOURCE;
 ```
 
 {{query:I59 · PIVOT con totales y porcentajes}}
@@ -5479,7 +5710,11 @@ El eje de columnas tiene almacén y estado.
 Palabras clave: `enterprise`, `pivot`, `axes`, `columns`
 
 ```sql
-PIVOT (SELECT metodo_pago) BY (SELECT w.nombre AS almacen, s.estado) FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES COUNT(*) AS ventas
+PIVOT FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen
+ROWS    metodo_pago
+COLUMNS w.nombre AS almacen,
+        s.estado
+VALUES  COUNT(*) AS ventas;
 ```
 
 {{query:I60 · PIVOT con dos dimensiones de columna}}
@@ -5492,14 +5727,12 @@ Palabras clave: `pivot`, `tabla dinámica`, `case`, `expresion`
 
 ```sql
 -- CASE crea una dimensión calculada; el mes es la otra dimensión de fila.
-PIVOT
-  (SELECT SUBSTR(v.fecha_venta, 1, 7) AS mes,
-          CASE WHEN v.fecha_venta >= '2025-01-01' THEN 'reciente' ELSE 'antigua' END AS periodo)
-BY
-  (SELECT v.estado)
-FROM ventas AS v
-VALUES COUNT(*) AS ventas
-TOTALS ROWS GRAND;
+PIVOT FROM ventas AS v
+ROWS    SUBSTR(v.fecha_venta, 1, 7) AS mes,
+        CASE WHEN v.fecha_venta >= '2025-01-01' THEN 'reciente' ELSE 'antigua' END AS periodo
+COLUMNS v.estado
+VALUES  COUNT(*) AS ventas
+TOTALS ON ROWS GRAND COMPUTE FROM SOURCE;
 ```
 
 {{query:I61 · CASE en una dimensión y dos niveles}}
@@ -5512,55 +5745,52 @@ Palabras clave: `pivot`, `tabla dinámica`, `nulos`, `columnas`
 
 ```sql
 -- NULLIF crea un nulo a propósito y NULLS AS le da una etiqueta.
-PIVOT
-  (SELECT a.nombre AS almacen)
-BY
-  (SELECT NULLIF(v.estado, 'cancelado') AS estado NULLS AS '(no cancelado)')
-FROM ventas AS v
+PIVOT FROM ventas AS v
 INNER JOIN almacenes AS a ON a.id_almacen = v.id_almacen
-VALUES COUNT(*) AS ventas
-TOTALS ROWS GRAND;
+ROWS    a.nombre AS almacen
+COLUMNS NULLIF(v.estado, 'cancelado') AS estado NULLS AS '(no cancelado)'
+VALUES  COUNT(*) AS ventas
+TOTALS ON ROWS GRAND COMPUTE FROM SOURCE;
 ```
 
 {{query:I62 · Nulos con etiqueta en las columnas}}
 
 #### I63 · WITHIN PARENT y OTHERS en columnas
 
-WITHIN PARENT hace el TOP dentro de cada grupo del nivel anterior, también en el eje de columnas. OTHERS AS agrupa los métodos que no entran en el TOP de cada estado en una columna sintética al final.
+WITHIN PARENT aplica el LIMIT dentro de cada grupo del nivel anterior, también en el eje de columnas. OTHERS AS agrupa los métodos que no entran en el LIMIT de cada estado en una columna sintética al final.
 
 Palabras clave: `pivot`, `tabla dinámica`, `within parent`, `others`
 
 ```sql
--- TOP 2 métodos de pago DENTRO de cada estado; el resto va a OTHERS.
-PIVOT
-  (SELECT a.nombre AS almacen)
-BY
-  (SELECT v.estado, v.metodo_pago TOP 2 BY COUNT(*) WITHIN PARENT OTHERS AS 'Otros métodos')
-FROM ventas AS v
+-- LIMIT 2 métodos de pago DENTRO de cada estado; el resto va a OTHERS.
+PIVOT FROM ventas AS v
 INNER JOIN almacenes AS a ON a.id_almacen = v.id_almacen
-VALUES COUNT(*) AS ventas;
+ROWS    a.nombre AS almacen
+COLUMNS v.estado,
+        v.metodo_pago
+        LIMIT 2 RANKED BY COUNT(*) DESC WITHIN PARENT OTHERS AS 'Otros métodos'
+VALUES  COUNT(*) AS ventas;
 ```
 
 {{query:I63 · WITHIN PARENT y OTHERS en columnas}}
 
 #### I64 · TOTALS ALL con POSITION, ONLY y COMPUTE
 
-TOTALS ALL combina los subtotales de todos los niveles con el total general. Las opciones POSITION BEFORE, ONLY y COMPUTE CELLS se aplican a todos ellos; COMPUTE CELLS suma las celdas visibles en lugar de releer el origen.
+TOTALS ALL combina los subtotales de todos los niveles con el total general. Las opciones POSITION BEFORE y ONLY se aplican a todos ellos; COMPUTE FROM VISIBLE recalcula desde el origen las filas visibles en lugar de sumar las celdas ya agregadas.
 
 Palabras clave: `pivot`, `tabla dinámica`, `totales`, `compute cells`
 
 ```sql
--- Todos los totales delante y calculados desde las celdas visibles.
-PIVOT
-  (SELECT a.nombre AS almacen, v.estado)
-BY
-  (SELECT v.metodo_pago)
-FROM ventas AS v
+-- Todos los totales delante y calculados desde las filas de origen visibles.
+PIVOT FROM ventas AS v
 INNER JOIN almacenes AS a ON a.id_almacen = v.id_almacen
 INNER JOIN lineas_venta AS sl ON sl.id_venta = v.id_venta
-VALUES COUNT(*) AS lineas,
-       SUM(sl.cantidad * sl.precio_unitario) AS ingresos
-TOTALS ALL POSITION BEFORE ONLY lineas COMPUTE CELLS;
+ROWS    a.nombre AS almacen,
+        v.estado
+COLUMNS v.metodo_pago
+VALUES  COUNT(*) AS lineas,
+        SUM(sl.cantidad * sl.precio_unitario) AS ingresos
+TOTALS ALL POSITION BEFORE ONLY lineas COMPUTE FROM VISIBLE;
 ```
 
 {{query:I64 · TOTALS ALL con POSITION, ONLY y COMPUTE}}
@@ -5573,13 +5803,12 @@ Palabras clave: `pivot`, `tabla dinámica`, `vista`, `consulta`
 
 ```sql
 -- El origen es la vista G02, no una tabla base.
-PIVOT
-  (SELECT producto TOP 5 BY SUM(ingresos))
-BY
-  (SELECT unidades >= 250 AS muchas_unidades)
-FROM [G02 · Resumen de ventas por producto]
-VALUES SUM(ingresos) AS ingresos,
-       SUM(unidades) AS unidades;
+PIVOT FROM [G02 · Resumen de ventas por producto]
+ROWS    producto
+        LIMIT 5 RANKED BY SUM(ingresos) DESC
+COLUMNS unidades >= 250 AS muchas_unidades
+VALUES  SUM(ingresos) AS ingresos,
+        SUM(unidades) AS unidades;
 ```
 
 {{query:I65 · PIVOT desde una vista}}
@@ -5592,12 +5821,11 @@ Palabras clave: `pivot`, `tabla dinámica`, `script`, `origen`
 
 ```sql
 -- Un script como tabla: primero se ejecuta y luego se pivota su resultado.
-PIVOT
-  (SELECT cliente TOP 5 BY SUM(ingresos))
-BY
-  (SELECT ingresos >= 35000 AS cliente_grande)
-FROM [Ingresos por cliente (script)]
-VALUES SUM(ingresos) AS ingresos;
+PIVOT FROM [Ingresos por cliente (script)]
+ROWS    cliente
+        LIMIT 5 RANKED BY SUM(ingresos) DESC
+COLUMNS ingresos >= 35000 AS cliente_grande
+VALUES  SUM(ingresos) AS ingresos;
 ```
 
 {{query:I66 · PIVOT desde un script}}
@@ -7397,7 +7625,7 @@ return out;
 
 Este proyecto añade deliberadamente casos que los ejemplos `salud` y `educación` no prueban, o prueban menos:
 
-- **PIVOT en profundidad:** ambos ejes con dos dimensiones, `TOP`/`BOTTOM` con `BY`, `WITHIN PARENT`, `OTHERS AS/HIDE`, `NULLS AS/HIDE/EXCLUDE`, `HAVING`, `ORDER BY` de eje, `TOTALS ALL/ROWS/COLUMNS`, `GRAND`, `SUBTOTAL BY`, `POSITION BEFORE/AFTER`, `COMPUTE CELLS`, `ONLY`, `INCLUDE/EXCLUDE HIDDEN`, `FILL` global y por medida, `PCT_OF ROW/COLUMN/GRAND/PARENT_ROW/PARENT_COLUMN`, `MEDIAN`, `STDDEV`, `MEASURES ON ROWS/COLUMNS`, reuniones, tablas derivadas y parámetros.
+- **PIVOT en profundidad:** ambos ejes con dos dimensiones, `KEEP`, `LIMIT` con `RANKED BY` y `WITHIN PARENT`, `OTHERS AS`, `NULLS AS/HIDE`, `WHERE` global, `ORDER BY` de eje, `TOTALS ALL` y `ON ROWS`/`ON COLUMNS`, `GRAND`, `SUBTOTAL BY`, `POSITION BEFORE/AFTER`, `COMPUTE FROM VISIBLE/SOURCE`, `ONLY`, `FILL` global y por medida (`NO_DATA`/`NULL_RESULT`), medidas derivadas, `FILTER`, `SHOW PCT_OF_*`, `MEDIAN`, `STDDEV`, `MEASURES` en filas o columnas, reuniones, tablas derivadas y parámetros.
 - **Casos límite de parámetros:** rangos, subconsultas, referencias a tablas, consultas y scripts, etiquetas, varios parámetros, `IN`/`NOT IN` con «Todos», parámetros en `SELECT`, `WHERE`, `HAVING`, `ORDER BY`, `JOIN ON`, `VALUES`, `CASE`, `PIVOT` y código JavaScript, y la concatenación `||` que no debe confundirse con el separador de etiqueta.
 - **Rincones de la EBNF:** `VALUES` como consulta, como tabla derivada y como operando de conjuntos; `IN`/`EXISTS`/`ANY`/`ALL` sobre `VALUES`; `INTERSECT ALL` y `EXCEPT ALL`; comparaciones encadenadas; precedencia de concatenación; comparación de texto numérico; booleano frente a número; identificadores entre corchetes, alias de palabras reservadas, alias Unicode, comentarios, punto y coma y palabras clave en minúsculas.
 - **Vistas y scripts como tablas:** vista de una vista, vista con `LIMIT`, doble agregación, nombres de columna duplicados en una vista, vistas vacías, vistas parametrizadas, scripts que leen consultas, scripts que leen scripts y una consulta que reúne un script.

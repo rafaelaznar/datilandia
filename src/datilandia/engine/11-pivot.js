@@ -2,17 +2,30 @@
 "use strict";
 
     /* =====================================================================
-       5.6a PIVOT QUERY
+       5.6a PIVOT QUERY (version 2)
        PIVOT is a small declarative dialect on top of the SELECT engine:
        the query is parsed here, translated into a few SELECT statements and
        the rows are post-processed into the final pivot table. The SELECT
        engine still does the scanning, filtering, grouping, ordering and
        HAVING work; this module only knows how to turn a PIVOT query into
        those SELECTs and how to assemble their results.
+
+       Shape of the language (see src/datilandia/sql.ebnf):
+
+         PIVOT FROM source [WHERE predicate]
+           ROWS    axis
+           COLUMNS axis
+           VALUES  measure, ...
+           [ TOTALS ... [COMPUTE FROM VISIBLE|SOURCE] ]
+           [ DEFAULT FILL fill_spec ]
+
+         axis = member, ... [KEEP predicate] [ORDER BY ...] [LIMIT ...]
+         member = MEASURES | dimension [AS name] [NULLS ...]
        ===================================================================== */
 
-    /** Parser of the PIVOT dialect. It uses the SQL lexer, keeps the original
-     *  text of every expression and produces a plain object (the AST). */
+    /** Parser of the PIVOT v2 dialect. It uses the SQL lexer, keeps the
+     *  original text of every expression and produces a plain object (the
+     *  AST). Parameters are kept as nodes and bound on the AST later. */
     class PivotParser {
       constructor(sql) {
         this.sql = String(sql);
@@ -39,6 +52,7 @@
       isWord(token, word) {
         return Boolean(token)
           && (token.type === "identifier" || token.type === "keyword")
+          && this.sql[token.start] !== "["
           && String(token.value).toUpperCase() === String(word).toUpperCase();
       }
 
@@ -84,8 +98,65 @@
         return token;
       }
 
+      /** A name: an identifier, not a bare reserved word of PIVOT. A reserved
+       *  word is written between brackets, as in the rest of the SQL. */
+      isBareReserved(token) {
+        return Boolean(token)
+          && PivotEngine.RESERVED.includes(String(token.value).toUpperCase())
+          && this.sql[token.start] !== "[";
+      }
+
+      expectName(token) {
+        if (token.type !== "identifier" || this.isBareReserved(token)) {
+          this.error(token, "pivot.parse.identifier", { found: this.describe(token) });
+        }
+        return token;
+      }
+
       raw(start, end) {
         return end > start ? this.sql.slice(this.tokens[start].start, this.tokens[end - 1].end) : "";
+      }
+
+      /** Tokens of an expression as an object: raw text plus its parameters.
+       *  Parameter starts are absolute in the complete SQL text; `relStart`
+       *  and `relEnd` index the expression text, which is what rendering
+       *  needs. */
+      expression(start, end) {
+        if (end <= start) {
+          return null;
+        }
+        const base = this.tokens[start].start;
+        const text = this.sql.slice(base, this.tokens[end - 1].end);
+        const params = [];
+        for (let index = start; index < end; index += 1) {
+          const token = this.tokens[index];
+          if (token.type !== "param") {
+            continue;
+          }
+          const previous = this.tokens[index - 1];
+          const listContext = Boolean(previous)
+            && (previous.type === "keyword" || previous.type === "identifier")
+            && String(previous.value).toUpperCase() === "IN";
+          params.push({
+            type: "param",
+            raw: token.value,
+            start: token.start,
+            end: token.end,
+            line: token.line,
+            col: token.col,
+            relStart: token.start - base,
+            relEnd: token.end - base,
+            listContext: listContext,
+            ident: false,
+          });
+        }
+        return {
+          text: text,
+          base: base,
+          start: start,
+          end: end,
+          params: params,
+        };
       }
 
       /** Consumes tokens until one of the stop words/punctuation at depth 0.
@@ -108,7 +179,8 @@
               return;
             }
           }
-          if (depth === 0 && (token.type === "identifier" || token.type === "keyword")) {
+          if (depth === 0 && (token.type === "identifier" || token.type === "keyword")
+            && this.sql[token.start] !== "[") {
             if (words.includes(String(token.value).toUpperCase())) {
               return;
             }
@@ -117,137 +189,67 @@
         }
       }
 
-      /** Finds where the expression of a dimension ends: the alias and the
-       *  options are parsed separately. */
-      dimensionBoundary() {
-        let depth = 0;
-        for (let index = this.pos; index < this.tokens.length; index += 1) {
-          const token = this.tokens[index];
-          if (token.type === "eof") {
-            return { exprEnd: index, optionsStart: index, alias: null };
-          }
-          if (token.type === "punct") {
-            if (token.value === "(") {
-              depth += 1;
-              continue;
-            }
-            if (token.value === ")") {
-              if (depth === 0) {
-                return { exprEnd: index, optionsStart: index, alias: null };
-              }
-              depth -= 1;
-              continue;
-            }
-            if (depth === 0 && token.value === ",") {
-              return { exprEnd: index, optionsStart: index, alias: null };
-            }
-          }
-          if (depth !== 0) {
-            continue;
-          }
-          if (this.isWord(token, "WHERE") || this.isWord(token, "ORDER") || this.isWord(token, "FROM")) {
-            return { exprEnd: index, optionsStart: index, alias: null };
-          }
-          if (this.isWord(token, "NULLS") || this.isWord(token, "TOP") || this.isWord(token, "BOTTOM")) {
-            return { exprEnd: index, optionsStart: index, alias: null };
-          }
-          if (this.isWord(token, "AS")) {
-            const aliasToken = this.tokens[index + 1];
-            const after = this.tokens[index + 2];
-            const aliasOk = aliasToken
-              && (aliasToken.type === "identifier" || aliasToken.type === "keyword")
-              && after
-              && (this.isWord(after, "NULLS") || this.isWord(after, "TOP") || this.isWord(after, "BOTTOM")
-                || this.isWord(after, "WHERE") || this.isWord(after, "ORDER")
-                || this.isPunct(after, ",") || this.isPunct(after, ")") || after.type === "eof");
-            if (aliasOk) {
-              return { exprEnd: index, optionsStart: index + 2, alias: aliasToken.value };
-            }
-          }
-        }
-        return { exprEnd: this.tokens.length - 1, optionsStart: this.tokens.length - 1, alias: null };
+      /** Words that end a member expression (alias, options or the next
+       *  clause). */
+      memberStopWords() {
+        return ["AS", "NULLS", "KEEP", "ORDER", "LIMIT", "MEASURES", "ROWS",
+          "COLUMNS", "VALUES", "TOTALS", "DEFAULT"];
+      }
+
+      axisEndWords(kind) {
+        return kind === "row"
+          ? ["COLUMNS", "VALUES", "TOTALS", "DEFAULT"]
+          : ["VALUES", "TOTALS", "DEFAULT"];
       }
 
       parseDimension() {
         const start = this.pos;
-        const boundary = this.dimensionBoundary();
-        const expr = this.raw(start, boundary.exprEnd).trim();
-        if (!expr) {
+        this.takeUntil(this.memberStopWords(), [",", ";", ")"]);
+        const end = this.pos;
+        const expr = this.expression(start, end);
+        if (!expr || !expr.text.trim()) {
           this.error(this.peek(), "pivot.parse.axisDim");
         }
-        this.pos = boundary.optionsStart;
-        let nulls = null;
-        let limit = null;
-        while (true) {
-          if (this.peekWord("NULLS")) {
-            this.next();
-            if (this.peekWord("AS")) {
-              this.next();
-              const label = this.next();
-              if (label.type !== "string") {
-                this.error(label, "pivot.parse.expected", { expected: "a quoted label", found: this.describe(label) });
-              }
-              nulls = { mode: "label", label: label.value };
-            } else if (this.peekWord("HIDE")) {
-              this.next();
-              nulls = { mode: "hide", label: null };
-            } else if (this.peekWord("EXCLUDE")) {
-              this.next();
-              nulls = { mode: "exclude", label: null };
-            } else {
-              this.error(this.peek(), "pivot.parse.expected", { expected: "AS, HIDE or EXCLUDE", found: this.describe(this.peek()) });
-            }
-            continue;
-          }
-          if (this.peekWord("TOP") || this.peekWord("BOTTOM")) {
-            const kind = String(this.next().value).toLowerCase();
-            const count = this.next();
-            if (count.type !== "number" || !Number.isInteger(count.value) || count.value < 0) {
-              this.error(count, "pivot.parse.number");
-            }
-            limit = { kind, n: count.value, by: null, withinParent: false, others: null };
-            if (this.peekWord("BY")) {
-              this.next();
-              const byStart = this.pos;
-              this.takeUntil(["WITHIN", "OTHERS", "WHERE", "ORDER"], [",", ")"]);
-              limit.by = this.raw(byStart, this.pos).trim();
-              if (!limit.by) {
-                this.error(this.peek(), "pivot.parse.aggregate");
-              }
-            }
-            if (this.peekWord("WITHIN")) {
-              this.next();
-              this.expectWord("PARENT");
-              limit.withinParent = true;
-            }
-            if (this.peekWord("OTHERS")) {
-              this.next();
-              if (this.peekWord("AS")) {
-                this.next();
-                const label = this.next();
-                if (label.type !== "string") {
-                  this.error(label, "pivot.parse.expected", { expected: "a quoted label", found: this.describe(label) });
-                }
-                limit.others = { mode: "label", label: label.value };
-              } else if (this.peekWord("HIDE")) {
-                this.next();
-                limit.others = { mode: "hide", label: null };
-              } else {
-                this.error(this.peek(), "pivot.parse.expected", { expected: "AS or HIDE", found: this.describe(this.peek()) });
-              }
-            }
-            continue;
-          }
-          break;
+        const trimmed = expr.text.trim();
+        if (expr.params.length === 1 && trimmed === this.sql.slice(expr.params[0].start, expr.params[0].end)) {
+          expr.params[0].ident = true;
         }
-        return { expr, alias: boundary.alias || null, nulls, limit };
+        const dimension = { expr: expr, alias: null, nulls: null };
+        if (this.peekWord("AS")) {
+          this.next();
+          const alias = this.expectName(this.next());
+          dimension.alias = alias.value;
+        }
+        if (this.peekWord("NULLS")) {
+          this.next();
+          if (this.peekWord("AS")) {
+            this.next();
+            const label = this.next();
+            if (label.type !== "string") {
+              this.error(label, "pivot.parse.expected", { expected: "a quoted label", found: this.describe(label) });
+            }
+            dimension.nulls = { mode: "label", label: label.value };
+          } else if (this.peekWord("HIDE")) {
+            this.next();
+            dimension.nulls = { mode: "hide", label: null };
+          } else {
+            this.error(this.peek(), "pivot.parse.expected", { expected: "AS or HIDE", found: this.describe(this.peek()) });
+          }
+        }
+        return dimension;
       }
 
-      parseOrderItems(stopPuncts) {
+      parseOrderItems(stopWords) {
         const items = [];
-        while (!this.atEnd() && !this.peekPunct(")")) {
+        const stops = (stopWords || []).concat(this.axisEndWords(this.currentAxisKind || "col"));
+        while (!this.atEnd()) {
+          if (this.peekWord("LIMIT") || this.peekWord("KEEP")
+            || (this.currentAxisKind === "row" && this.peekWord("COLUMNS"))
+            || this.peekPunct(";")) {
+            break;
+          }
           const start = this.pos;
-          this.takeUntil([], stopPuncts || [",", ")"]);
+          this.takeUntil(stops.concat(["WITHIN", "OTHERS", "LIMIT", "KEEP"]), [",", ";", ")"]);
           let end = this.pos;
           if (end <= start) {
             this.error(this.peek(), "pivot.parse.expected", { expected: "an expression in ORDER BY", found: this.describe(this.peek()) });
@@ -263,171 +265,194 @@
             direction = String(this.tokens[end - 1].value).toLowerCase();
             end -= 1;
           }
-          const expr = this.raw(start, end).trim();
-          if (!expr) {
+          const expr = this.expression(start, end);
+          if (!expr || !expr.text.trim()) {
             this.error(this.tokens[start], "pivot.parse.expected", { expected: "an expression in ORDER BY", found: this.describe(this.tokens[start]) });
           }
-          items.push({ expr, direction, nulls });
-          if (this.peekPunct(",")) {
-            this.next();
-          } else {
-            break;
-          }
-        }
-        return items;
-      }
-
-      parseAxis(kind) {
-        this.expectPunct("(");
-        this.expectWord("SELECT");
-        const dims = [];
-        while (true) {
-          dims.push(this.parseDimension());
+          items.push({ expr: expr, direction: direction, nulls: nulls });
           if (this.peekPunct(",")) {
             this.next();
             continue;
           }
           break;
         }
-        if (this.peekWord("FROM")) {
-          this.error(this.peek(), "pivot.parse.fromInsideAxis");
+        return items;
+      }
+
+      parseIntValue() {
+        const token = this.next();
+        if (token.type === "param") {
+          const param = this.expression(this.pos - 1, this.pos).params[0];
+          param.ident = false;
+          return { param: param };
         }
-        let where = null;
-        if (this.peekWord("WHERE")) {
+        if (token.type !== "number" || !Number.isInteger(token.value) || token.value < 0) {
+          this.error(token, "pivot.parse.number");
+        }
+        return { value: token.value, param: null };
+      }
+
+      parseLimit() {
+        const limit = {
+          value: null,
+          param: null,
+          ranked: [],
+          withinParent: false,
+          others: null,
+        };
+        const parsed = this.parseIntValue();
+        limit.value = parsed.value === undefined ? null : parsed.value;
+        limit.param = parsed.param;
+        if (this.peekWord("RANKED")) {
+          this.next();
+          this.expectWord("BY");
+          limit.ranked = this.parseOrderItems(["WITHIN", "OTHERS"]);
+          if (limit.ranked.length === 0) {
+            this.error(this.peek(), "pivot.parse.expected", { expected: "an expression after RANKED BY", found: this.describe(this.peek()) });
+          }
+        }
+        if (this.peekWord("WITHIN")) {
+          this.next();
+          this.expectWord("PARENT");
+          limit.withinParent = true;
+        }
+        if (this.peekWord("OTHERS")) {
+          this.next();
+          this.expectWord("AS");
+          const label = this.next();
+          if (label.type !== "string") {
+            this.error(label, "pivot.parse.expected", { expected: "a quoted label", found: this.describe(label) });
+          }
+          limit.others = { label: label.value };
+        }
+        return limit;
+      }
+
+      parseAxis(kind) {
+        this.currentAxisKind = kind;
+        const members = [];
+        while (true) {
+          if (this.peekWord("MEASURES")) {
+            this.next();
+            members.push({ type: "measures" });
+          } else {
+            members.push({ type: "dimension", dimension: this.parseDimension() });
+          }
+          if (this.peekPunct(",")) {
+            this.next();
+            continue;
+          }
+          break;
+        }
+        let keep = null;
+        if (this.peekWord("KEEP")) {
           this.next();
           const start = this.pos;
-          this.takeUntil(["ORDER"], [")"]);
-          where = this.raw(start, this.pos).trim();
-          if (!where) {
-            this.error(this.peek(), "pivot.parse.expected", { expected: "a predicate after WHERE", found: this.describe(this.peek()) });
+          this.takeUntil(["ORDER", "LIMIT"].concat(this.axisEndWords(kind)), [";", ")"]);
+          keep = this.expression(start, this.pos);
+          if (!keep || !keep.text.trim()) {
+            this.error(this.peek(), "pivot.parse.expected", { expected: "a predicate after KEEP", found: this.describe(this.peek()) });
           }
         }
         let orderBy = [];
         if (this.peekWord("ORDER")) {
           this.next();
           this.expectWord("BY");
-          orderBy = this.parseOrderItems([",", ")"]);
+          orderBy = this.parseOrderItems([]);
         }
-        this.expectPunct(")");
-        return { dims, where, orderBy, kind };
+        let limit = null;
+        if (this.peekWord("LIMIT")) {
+          this.next();
+          limit = this.parseLimit();
+        }
+        return { members: members, keep: keep, orderBy: orderBy, limit: limit, kind: kind };
       }
 
-      parseAggregate(expr, token) {
-        const tokens = new SqlLexer(expr).tokenize();
-        const first = tokens[0];
-        if (!first || (first.type !== "identifier" && first.type !== "keyword")) {
-          this.error(token, "pivot.parse.aggregate");
+      parseFillValue() {
+        if (this.peekPunct("-") && this.peek(1) && this.peek(1).type === "number") {
+          this.next();
+          const number = this.next();
+          return { value: -number.value, defined: true, param: null };
         }
-        const fn = String(first.value).toUpperCase();
-        if (!PivotEngine.AGGREGATES[fn]) {
-          throw new SqlValidationError(
-            I18n.t("pivot.validation.unsupportedAggregate", { name: fn }),
-            { hint: I18n.t("pivot.validation.unsupportedAggregateHint") },
-          );
+        const token = this.next();
+        if (token.type === "number" || token.type === "string") {
+          return { value: token.value, defined: true, param: null };
         }
-        if (!this.isPunct(tokens[1], "(")) {
-          this.error(token, "pivot.parse.aggregate");
+        if (token.type === "param") {
+          const param = this.expression(this.pos - 1, this.pos).params[0];
+          param.ident = false;
+          return { value: null, defined: true, param: param };
         }
-        let index = 2;
-        let distinct = false;
-        if (this.isWord(tokens[index], "DISTINCT")) {
-          distinct = true;
-          index += 1;
+        if (this.isWord(token, "NULL")) {
+          return { value: null, defined: true, param: null };
         }
-        let star = false;
-        let arg = null;
-        let close = -1;
-        if (this.isPunct(tokens[index], "*")) {
-          star = true;
-          index += 1;
-          if (!this.isPunct(tokens[index], ")")) {
-            this.error(token, "pivot.parse.aggregate");
-          }
-          close = index;
-        } else {
-          const argStart = index;
-          let depth = 1;
-          for (; index < tokens.length; index += 1) {
-            if (this.isPunct(tokens[index], "(")) {
-              depth += 1;
-            } else if (this.isPunct(tokens[index], ")")) {
-              depth -= 1;
-              if (depth === 0) {
-                close = index;
-                break;
-              }
+        this.error(token, "pivot.parse.value");
+        return { value: null, defined: false, param: null };
+      }
+
+      /** fill_spec: one value for both cases, or NO_DATA / NULL_RESULT items
+       *  separated by spaces (never by commas: the comma belongs to the list
+       *  of measures). */
+      parseFillSpec(stopWords) {
+        const spec = { bare: null, noData: null, nullResult: null };
+        if (this.peekWord("NO_DATA") || this.peekWord("NULL_RESULT")) {
+          while (this.peekWord("NO_DATA") || this.peekWord("NULL_RESULT")) {
+            const kind = String(this.next().value).toUpperCase();
+            const value = this.parseFillValue();
+            if (kind === "NO_DATA") {
+              spec.noData = value;
+            } else {
+              spec.nullResult = value;
             }
           }
-          if (close < 0 || close === argStart) {
-            this.error(token, "pivot.parse.aggregate");
+          return spec;
+        }
+        const value = this.parseFillValue();
+        spec.bare = value;
+        return spec;
+      }
+
+      measureEnd(stopWords) {
+        const start = this.pos;
+        this.takeUntil(stopWords, [",", ";"]);
+        return { start: start, end: this.pos };
+      }
+
+      parseMeasure() {
+        const range = this.measureEnd(["SHOW", "AS", "FILL", "TOTALS", "DEFAULT"]);
+        const root = this.parseMeasureRoot(range.start, range.end);
+        const measure = { root: root, show: null, alias: null, fill: null, name: null };
+        if (this.peekWord("SHOW")) {
+          this.next();
+          const mode = this.next();
+          if (mode.type !== "identifier" && mode.type !== "keyword") {
+            this.error(mode, "pivot.parse.show");
           }
-          arg = expr.slice(tokens[argStart].start, tokens[close].start).trim();
+          const text = String(mode.value).toUpperCase();
+          if (!PivotEngine.SHOW_MODES.includes(text)) {
+            this.error(mode, "pivot.parse.show", { found: this.describe(mode) });
+          }
+          measure.show = text;
         }
-        const trailing = tokens[close + 1];
-        if (trailing && trailing.type !== "eof") {
-          this.error(token, "pivot.parse.aggregate");
+        if (this.peekWord("AS")) {
+          this.next();
+          const alias = this.expectName(this.next());
+          measure.alias = alias.value;
         }
-        if (star && fn !== "COUNT") {
-          throw new SqlValidationError(
-            I18n.t("pivot.validation.starOnlyCount", { name: fn }),
-            { hint: I18n.t("pivot.validation.starOnlyCountHint") },
-          );
+        if (this.peekWord("FILL")) {
+          this.next();
+          measure.fill = this.parseFillSpec(["TOTALS", "DEFAULT"]);
         }
-        if (star && distinct) {
-          throw new SqlValidationError(I18n.t("pivot.validation.distinctStar"), {});
-        }
-        return { expr, fn, distinct, star, arg, alias: null, show: null, fill: null, argIndex: null };
+        return measure;
       }
 
       parseMeasures() {
         const measures = [];
-        while (!this.atEnd() && !this.peekPunct(";")) {
-          if (this.peekWord("HAVING") || this.peekWord("TOTALS") || this.peekWord("FILL") || this.peekWord("MEASURES")) {
+        while (!this.atEnd()) {
+          if (this.peekWord("TOTALS") || this.peekWord("DEFAULT") || this.peekPunct(";")) {
             break;
           }
-          const start = this.pos;
-          this.takeUntil(["SHOW", "AS", "FILL", "HAVING", "TOTALS", "MEASURES"], [",", ";"]);
-          const expr = this.raw(start, this.pos).trim();
-          if (!expr) {
-            this.error(this.peek(), "pivot.parse.aggregate");
-          }
-          const measure = this.parseAggregate(expr, this.tokens[start]);
-          if (this.peekWord("SHOW")) {
-            this.next();
-            this.expectWord("AS");
-            const modeToken = this.next();
-            if (!this.isWord(modeToken, "PCT_OF")) {
-              this.error(modeToken, "pivot.parse.expected", { expected: "PCT_OF", found: this.describe(modeToken) });
-            }
-            const part = this.next();
-            const mode = String(part.value).toUpperCase();
-            if (!["ROW", "COLUMN", "GRAND", "PARENT_ROW", "PARENT_COLUMN"].includes(mode)) {
-              this.error(part, "pivot.parse.expected", { expected: "ROW, COLUMN, GRAND, PARENT_ROW or PARENT_COLUMN", found: this.describe(part) });
-            }
-            measure.show = `PCT_OF ${mode}`;
-          }
-          if (this.peekWord("AS")) {
-            this.next();
-            const alias = this.next();
-            if (alias.type !== "identifier" && alias.type !== "keyword") {
-              this.error(alias, "pivot.parse.expected", { expected: "a measure alias", found: this.describe(alias) });
-            }
-            measure.alias = alias.value;
-          }
-          let globalFill = false;
-          if (this.peekWord("FILL")) {
-            const after = this.peek(1);
-            if (this.isWord(after, "EMPTY") || this.isWord(after, "NULLVALUE")) {
-              globalFill = true;
-            } else {
-              this.next();
-              measure.fill = this.parseFillValue();
-            }
-          }
-          measures.push(measure);
-          if (globalFill) {
-            break;
-          }
+          measures.push(this.parseMeasure());
           if (this.peekPunct(",")) {
             this.next();
             continue;
@@ -440,22 +465,13 @@
         return measures;
       }
 
-      parseFillValue() {
-        const token = this.next();
-        if (token.type === "number" || token.type === "string") {
-          return { value: token.value, defined: true };
-        }
-        if (this.isWord(token, "NULL")) {
-          return { value: null, defined: true };
-        }
-        this.error(token, "pivot.parse.value");
-        return { value: null, defined: false };
-      }
-
-      parseTotalOpts() {
-        const opts = { position: "after", label: null, compute: "source", only: null };
-        let any = false;
-        while (true) {
+      parseTotalOpts(stopWords) {
+        const opts = { position: "after", label: null, only: null };
+        const stops = stopWords || [];
+        while (!this.atEnd()) {
+          if (stops.some((word) => this.peekWord(word)) || this.peekPunct(";")) {
+            break;
+          }
           if (this.peekWord("POSITION")) {
             this.next();
             const token = this.next();
@@ -466,7 +482,6 @@
             } else {
               this.error(token, "pivot.parse.expected", { expected: "BEFORE or AFTER", found: this.describe(token) });
             }
-            any = true;
             continue;
           }
           if (this.peekWord("AS")) {
@@ -476,36 +491,16 @@
               this.error(label, "pivot.parse.expected", { expected: "a quoted label", found: this.describe(label) });
             }
             opts.label = label.value;
-            any = true;
-            continue;
-          }
-          if (this.peekWord("COMPUTE")) {
-            this.next();
-            const token = this.next();
-            if (this.isWord(token, "SOURCE")) {
-              opts.compute = "source";
-            } else if (this.isWord(token, "CELLS")) {
-              opts.compute = "cells";
-            } else {
-              this.error(token, "pivot.parse.expected", { expected: "SOURCE or CELLS", found: this.describe(token) });
-            }
-            any = true;
             continue;
           }
           if (this.peekWord("ONLY")) {
             this.next();
             const only = [];
             while (true) {
-              if (this.peekWord("GRAND") || this.peekWord("SUBTOTAL") || this.peekWord("ROWS")
-                || this.peekWord("COLUMNS") || this.peekWord("INCLUDE") || this.peekWord("EXCLUDE")
-                || this.peekWord("POSITION") || this.peekWord("COMPUTE") || this.peekWord("FILL")
-                || this.peekWord("MEASURES")) {
+              if (stops.some((word) => this.peekWord(word)) || this.peekPunct(";")) {
                 break;
               }
-              const token = this.next();
-              if (token.type !== "identifier" && token.type !== "keyword") {
-                this.error(token, "pivot.parse.expected", { expected: "a measure alias", found: this.describe(token) });
-              }
+              const token = this.expectName(this.next());
               only.push(token.value);
               if (this.peekPunct(",")) {
                 this.next();
@@ -514,111 +509,101 @@
               break;
             }
             opts.only = only;
-            any = true;
             continue;
           }
           break;
         }
-        return any ? opts : null;
+        return opts;
+      }
+
+      parseTotalItem() {
+        let kind = null;
+        let by = null;
+        if (this.peekWord("GRAND")) {
+          this.next();
+          kind = "grand";
+        } else if (this.peekWord("SUBTOTAL")) {
+          this.next();
+          this.expectWord("BY");
+          const token = this.expectName(this.next());
+          kind = "subtotal";
+          by = token.value;
+        } else {
+          this.error(this.peek(), "pivot.parse.expected", { expected: "GRAND or SUBTOTAL BY", found: this.describe(this.peek()) });
+        }
+        const opts = this.parseTotalOpts(["GRAND", "SUBTOTAL", "ON", "COMPUTE", "TOTALS", "DEFAULT"]);
+        return {
+          kind: kind,
+          by: by,
+          position: opts.position,
+          label: opts.label,
+          only: opts.only,
+        };
       }
 
       parseTotals() {
-        const totals = { mode: "none", rows: [], columns: [], hidden: "include", allOpts: null };
-        if (this.peekWord("NONE")) {
-          this.next();
-          return totals;
-        }
+        const totals = { mode: "none", rows: [], columns: [], compute: "visible", allOpts: null };
         if (this.peekWord("ALL")) {
           this.next();
           totals.mode = "all";
-          totals.allOpts = this.parseTotalOpts();
+          totals.allOpts = this.parseTotalOpts(["COMPUTE", "TOTALS", "DEFAULT"]);
+          if (this.peekWord("COMPUTE")) {
+            this.next();
+            this.expectWord("FROM");
+            const token = this.next();
+            if (this.isWord(token, "VISIBLE")) {
+              totals.compute = "visible";
+            } else if (this.isWord(token, "SOURCE")) {
+              totals.compute = "source";
+            } else {
+              this.error(token, "pivot.parse.expected", { expected: "VISIBLE or SOURCE", found: this.describe(token) });
+            }
+          }
           return totals;
         }
         totals.mode = "axes";
-        let axis = null;
         while (!this.atEnd() && !this.peekPunct(";")) {
-          if (this.peekWord("ROWS") || this.peekWord("COLUMNS")) {
-            axis = String(this.next().value).toLowerCase();
-            continue;
+          if (this.peekWord("DEFAULT") || this.peekWord("TOTALS")) {
+            break;
           }
-          if (this.peekWord("INCLUDE") || this.peekWord("EXCLUDE")) {
+          if (this.peekWord("COMPUTE")) {
+            this.next();
+            this.expectWord("FROM");
             const token = this.next();
-            this.expectWord("HIDDEN");
-            totals.hidden = this.isWord(token, "INCLUDE") ? "include" : "exclude";
-            break;
-          }
-          if (this.peekWord("FILL") || this.peekWord("MEASURES")) {
-            break;
-          }
-          if (!axis) {
-            this.error(this.peek(), "pivot.parse.expected", { expected: "ROWS or COLUMNS", found: this.describe(this.peek()) });
-          }
-          if (this.peekWord("GRAND")) {
-            this.next();
-            const opts = this.parseTotalOpts() || {};
-            totals[axis].push(Object.assign({ kind: "grand", by: null }, opts));
-            continue;
-          }
-          if (this.peekWord("SUBTOTAL")) {
-            this.next();
-            this.expectWord("BY");
-            const by = this.next();
-            if (by.type !== "identifier" && by.type !== "keyword") {
-              this.error(by, "pivot.parse.expected", { expected: "a dimension", found: this.describe(by) });
+            if (this.isWord(token, "VISIBLE")) {
+              totals.compute = "visible";
+            } else if (this.isWord(token, "SOURCE")) {
+              totals.compute = "source";
+            } else {
+              this.error(token, "pivot.parse.expected", { expected: "VISIBLE or SOURCE", found: this.describe(token) });
             }
-            const opts = this.parseTotalOpts() || {};
-            totals[axis].push(Object.assign({ kind: "subtotal", by: by.value }, opts));
-            continue;
+            break;
           }
-          this.error(this.peek(), "pivot.parse.expected", { expected: "GRAND, SUBTOTAL, INCLUDE or EXCLUDE", found: this.describe(this.peek()) });
+          this.expectWord("ON");
+          const axisToken = this.next();
+          let axisName;
+          if (this.isWord(axisToken, "ROWS")) {
+            axisName = "rows";
+          } else if (this.isWord(axisToken, "COLUMNS")) {
+            axisName = "columns";
+          } else {
+            this.error(axisToken, "pivot.parse.expected", { expected: "ROWS or COLUMNS", found: this.describe(axisToken) });
+          }
+          let any = false;
+          while (this.peekWord("GRAND") || this.peekWord("SUBTOTAL")) {
+            totals[axisName].push(this.parseTotalItem());
+            any = true;
+          }
+          if (!any) {
+            this.error(this.peek(), "pivot.parse.expected", { expected: "GRAND or SUBTOTAL BY", found: this.describe(this.peek()) });
+          }
         }
         return totals;
       }
 
-      parseFill() {
-        const fill = { empty: null, nullValue: null };
-        if (this.peekWord("EMPTY") || this.peekWord("NULLVALUE")) {
-          while (true) {
-            if (this.peekWord("EMPTY")) {
-              this.next();
-              fill.empty = this.parseFillValue();
-            } else if (this.peekWord("NULLVALUE")) {
-              this.next();
-              fill.nullValue = this.parseFillValue();
-            } else {
-              break;
-            }
-            if (this.peekPunct(",")) {
-              this.next();
-              continue;
-            }
-            break;
-          }
-        } else {
-          const value = this.parseFillValue();
-          fill.empty = value;
-          fill.nullValue = value;
-        }
-        return fill;
-      }
-
-      parseMeasuresOn() {
-        this.expectWord("MEASURES");
-        this.expectWord("ON");
-        const token = this.next();
-        if (this.isWord(token, "ROWS")) {
-          return "rows";
-        }
-        if (this.isWord(token, "COLUMNS")) {
-          return "columns";
-        }
-        this.error(token, "pivot.parse.expected", { expected: "ROWS or COLUMNS", found: this.describe(token) });
-        return "columns";
-      }
-
       parseSource() {
         const start = this.pos;
-        this.takeUntil(["VALUES"], []);
+        this.takeUntil(["WHERE", "ROWS"], [";"]);
         const source = this.raw(start, this.pos).trim();
         if (!source) {
           this.error(this.peek(), "pivot.parse.expected", { expected: "a source after FROM", found: this.describe(this.peek()) });
@@ -628,36 +613,37 @@
 
       parse() {
         this.expectWord("PIVOT");
-        const row = this.parseAxis("row");
-        this.expectWord("BY");
-        const col = this.parseAxis("col");
-        this.expectWord("FROM");
+        if (!this.peekWord("FROM")) {
+          this.error(this.peek(), "pivot.parse.fromFirst", { found: this.describe(this.peek()) });
+        }
+        this.next();
         const source = this.parseSource();
-        this.expectWord("VALUES");
-        const values = this.parseMeasures();
-        let having = null;
-        if (this.peekWord("HAVING")) {
+        let where = null;
+        if (this.peekWord("WHERE")) {
           this.next();
           const start = this.pos;
-          this.takeUntil(["TOTALS", "FILL", "MEASURES"], [";"]);
-          having = this.raw(start, this.pos).trim();
-          if (!having) {
-            this.error(this.peek(), "pivot.parse.expected", { expected: "a predicate after HAVING", found: this.describe(this.peek()) });
+          this.takeUntil(["ROWS"], [";"]);
+          where = this.expression(start, this.pos);
+          if (!where || !where.text.trim()) {
+            this.error(this.peek(), "pivot.parse.expected", { expected: "a predicate after WHERE", found: this.describe(this.peek()) });
           }
         }
-        let totals = { mode: "none", rows: [], columns: [], hidden: "include", allOpts: null };
+        this.expectWord("ROWS");
+        const row = this.parseAxis("row");
+        this.expectWord("COLUMNS");
+        const col = this.parseAxis("col");
+        this.expectWord("VALUES");
+        const values = this.parseMeasures();
+        let totals = { mode: "none", rows: [], columns: [], compute: "visible", allOpts: null };
         if (this.peekWord("TOTALS")) {
           this.next();
           totals = this.parseTotals();
         }
-        let fill = { empty: null, nullValue: null };
-        if (this.peekWord("FILL")) {
+        let defaultFill = { bare: null, noData: null, nullResult: null };
+        if (this.peekWord("DEFAULT")) {
           this.next();
-          fill = this.parseFill();
-        }
-        let measuresOn = "columns";
-        if (this.peekWord("MEASURES")) {
-          measuresOn = this.parseMeasuresOn();
+          this.expectWord("FILL");
+          defaultFill = this.parseFillSpec(["TOTALS", ";"]);
         }
         if (this.peekPunct(";")) {
           this.next();
@@ -665,16 +651,211 @@
         if (!this.atEnd()) {
           this.error(this.peek(), "pivot.parse.expected", { expected: "the end of the query", found: this.describe(this.peek()) });
         }
-        return { sql: this.sql, row, col, source, values, having, totals, fill, measuresOn };
+        return {
+          sql: this.sql,
+          source: source,
+          where: where,
+          row: row,
+          col: col,
+          values: values,
+          totals: totals,
+          defaultFill: defaultFill,
+          measuresOn: null,
+          measureLevel: null,
+        };
+      }
+
+      /* --- Measure expression (arithmetic over aggregates) ---------------- */
+
+      parseMeasureRoot(start, end) {
+        const cursor = { pos: start, end: end };
+        const root = this.parseMExpr(cursor);
+        if (cursor.pos !== end) {
+          this.error(this.tokens[cursor.pos] || this.peek(), "pivot.parse.aggregate");
+        }
+        return root;
+      }
+
+      parseMExpr(cursor) {
+        let left = this.parseMTerm(cursor);
+        while (cursor.pos < cursor.end
+          && (this.isPunct(this.tokens[cursor.pos], "+") || this.isPunct(this.tokens[cursor.pos], "-"))) {
+          const op = this.tokens[cursor.pos].value;
+          cursor.pos += 1;
+          const right = this.parseMTerm(cursor);
+          left = { kind: "binary", op: op, left: left, right: right };
+        }
+        return left;
+      }
+
+      parseMTerm(cursor) {
+        let left = this.parseMFactor(cursor);
+        while (cursor.pos < cursor.end
+          && (this.isPunct(this.tokens[cursor.pos], "*") || this.isPunct(this.tokens[cursor.pos], "/"))) {
+          const op = this.tokens[cursor.pos].value;
+          cursor.pos += 1;
+          const right = this.parseMFactor(cursor);
+          left = { kind: "binary", op: op, left: left, right: right };
+        }
+        return left;
+      }
+
+      parseMFactor(cursor) {
+        if (cursor.pos >= cursor.end) {
+          this.error(this.tokens[cursor.pos - 1] || this.peek(), "pivot.parse.aggregate");
+        }
+        const token = this.tokens[cursor.pos];
+        if (this.isPunct(token, "-")) {
+          cursor.pos += 1;
+          return { kind: "negative", operand: this.parseMFactor(cursor) };
+        }
+        if (this.isPunct(token, "(")) {
+          cursor.pos += 1;
+          const inner = this.parseMExpr(cursor);
+          if (!this.isPunct(this.tokens[cursor.pos], ")")) {
+            this.error(this.tokens[cursor.pos] || token, "pivot.parse.expected", { expected: ")", found: this.describe(this.tokens[cursor.pos]) });
+          }
+          cursor.pos += 1;
+          return inner;
+        }
+        if (token.type === "number") {
+          cursor.pos += 1;
+          return { kind: "number", value: token.value };
+        }
+        if ((token.type === "identifier" || token.type === "keyword") && this.sql[token.start] !== "[") {
+          const fn = String(token.value).toUpperCase();
+          if (!PivotEngine.AGGREGATES[fn]) {
+            throw new SqlValidationError(
+              I18n.t("pivot.validation.unsupportedAggregate", { name: String(token.value) }),
+              { hint: I18n.t("pivot.validation.unsupportedAggregateHint") },
+            );
+          }
+          return this.parseAggregateNode(cursor);
+        }
+        this.error(token, "pivot.parse.aggregate");
+        return null;
+      }
+
+      parseAggregateNode(cursor) {
+        const nameToken = this.tokens[cursor.pos];
+        const fn = String(nameToken.value).toUpperCase();
+        cursor.pos += 1;
+        if (!this.isPunct(this.tokens[cursor.pos], "(")) {
+          this.error(this.tokens[cursor.pos] || nameToken, "pivot.parse.expected", { expected: "(", found: this.describe(this.tokens[cursor.pos]) });
+        }
+        cursor.pos += 1;
+        let distinct = false;
+        if (this.isWord(this.tokens[cursor.pos], "DISTINCT")) {
+          distinct = true;
+          cursor.pos += 1;
+        }
+        let star = false;
+        let arg = null;
+        if (this.isPunct(this.tokens[cursor.pos], "*")) {
+          star = true;
+          cursor.pos += 1;
+          if (fn !== "COUNT") {
+            throw new SqlValidationError(
+              I18n.t("pivot.validation.starOnlyCount", { name: fn }),
+              { hint: I18n.t("pivot.validation.starOnlyCountHint") },
+            );
+          }
+          if (distinct) {
+            throw new SqlValidationError(I18n.t("pivot.validation.distinctStar"), {});
+          }
+          if (!this.isPunct(this.tokens[cursor.pos], ")")) {
+            this.error(this.tokens[cursor.pos] || nameToken, "pivot.parse.aggregate");
+          }
+        } else {
+          const argStart = cursor.pos;
+          let depth = 1;
+          while (cursor.pos < cursor.end) {
+            const token = this.tokens[cursor.pos];
+            if (this.isPunct(token, "(")) {
+              depth += 1;
+            } else if (this.isPunct(token, ")")) {
+              depth -= 1;
+              if (depth === 0) {
+                break;
+              }
+            }
+            cursor.pos += 1;
+          }
+          if (cursor.pos >= cursor.end || cursor.pos === argStart) {
+            this.error(this.tokens[cursor.pos] || nameToken, "pivot.parse.aggregate");
+          }
+          arg = this.expression(argStart, cursor.pos);
+        }
+        cursor.pos += 1; // closing parenthesis
+        let filter = null;
+        if (this.isWord(this.tokens[cursor.pos], "FILTER")) {
+          cursor.pos += 1;
+          if (!this.isPunct(this.tokens[cursor.pos], "(")) {
+            this.error(this.tokens[cursor.pos] || nameToken, "pivot.parse.expected", { expected: "(", found: this.describe(this.tokens[cursor.pos]) });
+          }
+          cursor.pos += 1;
+          if (!this.isWord(this.tokens[cursor.pos], "WHERE")) {
+            this.error(this.tokens[cursor.pos] || nameToken, "pivot.parse.expected", { expected: "WHERE", found: this.describe(this.tokens[cursor.pos]) });
+          }
+          cursor.pos += 1;
+          const filterStart = cursor.pos;
+          let depth = 1;
+          while (cursor.pos < cursor.end) {
+            const token = this.tokens[cursor.pos];
+            if (this.isPunct(token, "(")) {
+              depth += 1;
+            } else if (this.isPunct(token, ")")) {
+              depth -= 1;
+              if (depth === 0) {
+                break;
+              }
+            }
+            cursor.pos += 1;
+          }
+          if (cursor.pos >= cursor.end) {
+            this.error(this.tokens[cursor.pos] || nameToken, "pivot.parse.aggregate");
+          }
+          filter = this.expression(filterStart, cursor.pos);
+          cursor.pos += 1; // closing parenthesis of FILTER
+        }
+        return {
+          kind: "aggregate",
+          fn: fn,
+          distinct: distinct,
+          star: star,
+          arg: arg,
+          filter: filter,
+          argSlot: null,
+          filterSlot: null,
+        };
       }
     }
 
-    /** Runs a PIVOT query: parse, validate, translate to SELECTs, execute and
-     *  build the pivot table. */
+    /** Runs a PIVOT v2 query: parse, validate, translate to SELECTs,
+     *  execute and build the pivot table. */
     const PivotEngine = {
       /** Aggregate functions the PIVOT post-processor knows. */
       AGGREGATES: {
         SUM: true, COUNT: true, AVG: true, MIN: true, MAX: true, MEDIAN: true, STDDEV: true,
+      },
+
+      SHOW_MODES: [
+        "PCT_OF_ROW_TOTAL", "PCT_OF_COLUMN_TOTAL", "PCT_OF_GRAND_TOTAL",
+        "PCT_OF_ROW_PARENT", "PCT_OF_COLUMN_PARENT",
+      ],
+
+      MAX_MEMBERS_DEFAULT: 200,
+
+      /** Words that cannot be used as a bare alias inside PIVOT. */
+      RESERVED: ["ROWS", "COLUMNS", "VALUES", "TOTALS", "DEFAULT", "KEEP", "MEASURES", "LIMIT"],
+
+      /** A name ready to be written inside a PIVOT: a reserved word of PIVOT
+       *  goes between brackets even though it is not reserved in the host SQL. */
+      sqlIdentifier(name) {
+        const text = String(name);
+        return PivotEngine.RESERVED.includes(text.toUpperCase())
+          ? `[${text}]`
+          : Utils.sqlIdentifier(text);
       },
 
       /** Is this SQL a PIVOT query? Comments are skipped by the lexer. */
@@ -687,7 +868,6 @@
         }
       },
 
-      /** Safe entry point, mirroring SqlEngine.runSafe. */
       runSafe(sql, project, state, selections) {
         try {
           return { ok: true, result: PivotEngine.run(sql, project, state, selections) };
@@ -698,11 +878,13 @@
 
       /** Runs a PIVOT query and returns { columns, rows, steps, ms }. */
       run(sql, project, state, selections) {
-        // The placeholders are resolved on the original PIVOT text: the
-        // generated SELECTs carry literals and there is nothing left to bind.
-        const resolved = PivotEngine.resolveParams(sql, project, state, selections);
-        const ast = new PivotParser(resolved).parse();
-        PivotEngine.validate(ast);
+        // Parameters are bound on the AST: the generated SELECTs carry the
+        // chosen values already quoted, and the structure of the query cannot
+        // be changed by a value.
+        const ast = new PivotParser(sql).parse();
+        PivotEngine.bindParams(ast, project, state, selections, String(sql));
+        PivotEngine.prepare(ast, project);
+        PivotEngine.validate(ast, project);
         const builder = new PivotBuilder(ast, project, state);
         return builder.build();
       },
@@ -718,265 +900,54 @@
 
       /** Fields that a PIVOT query returns without reading a single row: the
        *  dimensions of the row axis (and the measure column, when the
-       *  measures go on the rows). The columns of the result depend on the
-       *  members of the column axis, so they cannot be known without running
-       *  the query; tips use this instead of paying that cost. */
+       *  measures go on the rows). */
       staticColumns(sql) {
         try {
           const ast = new PivotParser(sql).parse();
-          PivotEngine.validate(ast);
-          const columns = ast.row.dims.map((dim) => dim.alias || dim.expr);
-          if (ast.measuresOn === "rows") {
-            columns.push(I18n.t("pivot.measureColumn"));
+          PivotEngine.prepare(ast, null);
+          PivotEngine.validate(ast, null);
+          const dims = PivotEngine.dimensions(ast.row);
+          const columns = dims.map((dim) => dim.alias || PivotEngine.renderExpression(dim.expr).trim());
+          if (PivotEngine.measuresOn(ast, "row")) {
+            columns.splice(ast.row.measureLevel, 0, I18n.t("pivot.measureColumn"));
           }
-          return { ok: true, columns };
+          return { ok: true, columns: columns };
         } catch (err) {
           return { ok: false, error: err };
         }
       },
 
-      /** Is the parameter at `index` the list of an IN / NOT IN? The lexer
-       *  discards spaces and comments, so the token before it is the operator
-       *  when the parameter is written directly after IN. */
-      paramListContext(tokens, index) {
-        const previous = tokens[index - 1];
-        return Boolean(previous)
-          && (previous.type === "keyword" || previous.type === "identifier")
-          && String(previous.value).toUpperCase() === "IN";
+      /* --- Axis helpers -------------------------------------------------- */
+
+      dimensions(axis) {
+        return (axis.members || [])
+          .filter((member) => member.type === "dimension")
+          .map((member) => member.dimension);
       },
 
-      /** Parameters of a PIVOT query for the drop-down bar. The SQL parser does
-       *  not understand PIVOT, so the param tokens are read directly. */
-      analyzeParams(sql, project, state) {
-        const ejecucion = SqlParams.stateOf(state);
-        const params = [];
-        try {
-          const tokens = new SqlLexer(String(sql)).tokenize();
-          tokens.forEach((token, index) => {
-            if (token.type !== "param") {
-              return;
-            }
-            const info = SqlParams.describe(token.value);
-            const listContext = PivotEngine.paramListContext(tokens, index);
-            const base = {
-              raw: token.value,
-              source: info.source,
-              label: info.label,
-              start: token.start,
-              end: token.end,
-              line: token.line,
-              col: token.col,
-              listContext: listContext,
-              header: info.label || info.source || "",
-            };
-            try {
-              const options = SqlParams.optionsOf(token.value, project, ejecucion, listContext);
-              params.push(Object.assign(base, {
-                kind: options.info.kind,
-                options: options.options,
-                defaultIndex: options.defaultIndex,
-                error: "",
-                hint: "",
-              }));
-            } catch (err) {
-              params.push(Object.assign(base, {
-                kind: "invalid",
-                options: [],
-                defaultIndex: 0,
-                error: err.message,
-                hint: err.hint || "",
-              }));
-            }
-          });
-          return { ok: true, params, error: null };
-        } catch (err) {
-          return { ok: false, error: err, params: [] };
-        }
+      measuresMemberIndex(axis) {
+        return (axis.members || []).findIndex((member) => member.type === "measures");
       },
 
-      /** SQL of a PIVOT with every {{ … }} replaced by its chosen value. The
-       *  generated SELECTs then carry literals, so a selection is never bound
-       *  twice or matched by position against a different SELECT. */
-      resolveParams(sql, project, state, selections) {
-        const text = String(sql);
-        if (!text.includes("{{")) {
-          return text;
-        }
-        const analysis = PivotEngine.analyzeParams(text, project, state);
-        if (!analysis.ok) {
-          throw analysis.error;
-        }
-        let result = "";
-        let cursor = 0;
-        analysis.params.forEach((param, index) => {
-          if (param.error) {
-            const error = new SqlValidationError(param.error, {
-              hint: param.hint || "",
-              snippet: sqlSnippet(text, param.line, param.col),
-            });
-            error.line = param.line;
-            error.col = param.col;
-            throw error;
-          }
-          let selected = selections && Number.isInteger(selections[index])
-            ? selections[index]
-            : param.defaultIndex;
-          if (selected < 0 || selected >= param.options.length) {
-            selected = param.defaultIndex;
-          }
-          const values = param.options[selected].values;
-          let literal;
-          if (param.listContext) {
-            // An empty list has to stay a list: a subquery with no rows keeps
-            // IN false and NOT IN true, like the empty list of the binder.
-            literal = values.length > 0
-              ? `(${values.map((value) => SqlParams.sqlLiteral(value)).join(", ")})`
-              : "(SELECT NULL WHERE 1 = 0)";
-          } else {
-            literal = SqlParams.sqlLiteral(values.length > 0 ? values[0] : null);
-          }
-          result += text.slice(cursor, param.start) + literal;
-          cursor = param.end;
-        });
-        return result + text.slice(cursor);
+      measuresOn(ast, axisName) {
+        const axis = axisName === "row" ? ast.row : ast.col;
+        return PivotEngine.measuresMemberIndex(axis) >= 0;
       },
 
-      /** Semantic checks that the grammar alone cannot express. */
-      validate(ast) {
-        [ast.row, ast.col].forEach((axis) => {
-          if (!axis.dims || axis.dims.length === 0) {
-            throw new SqlValidationError(I18n.t("pivot.validation.axisEmpty"), {});
-          }
-          axis.dims.forEach((dim, index) => {
-            if (PivotEngine.hasAggregateCall(dim.expr)) {
-              throw new SqlValidationError(
-                I18n.t("pivot.validation.aggregateDimension", { expression: dim.expr }),
-                { hint: I18n.t("pivot.validation.aggregateDimensionHint") },
-              );
-            }
-            if (dim.limit) {
-              if (index !== axis.dims.length - 1) {
-                throw new SqlValidationError(
-                  I18n.t("pivot.validation.limitLast", { dimension: dim.alias || dim.expr }),
-                  { hint: I18n.t("pivot.validation.limitLastHint") },
-                );
-              }
-              if (dim.limit.withinParent && index === 0) {
-                throw new SqlValidationError(
-                  I18n.t("pivot.validation.withinParentFirst", { dimension: dim.alias || dim.expr }),
-                  { hint: I18n.t("pivot.validation.withinParentFirstHint") },
-                );
-              }
-              if (dim.limit.by && !PivotEngine.hasAggregateCall(dim.limit.by)) {
-                throw new SqlValidationError(
-                  I18n.t("pivot.validation.limitByAggregate", { expression: dim.limit.by }),
-                  {},
-                );
-              }
-            }
-          });
-        });
-        const aliases = new Map();
-        ast.values.forEach((measure) => {
-          if (measure.alias) {
-            const key = measure.alias.toLowerCase();
-            if (aliases.has(key)) {
-              throw new SqlValidationError(I18n.t("pivot.validation.duplicateMeasure", { name: measure.alias }), {});
-            }
-            aliases.set(key, measure);
-          }
-          if (measure.star && measure.fn !== "COUNT") {
-            throw new SqlValidationError(I18n.t("pivot.validation.starOnlyCount", { name: measure.fn }), {});
-          }
-          if (measure.distinct && measure.star) {
-            throw new SqlValidationError(I18n.t("pivot.validation.distinctStar"), {});
-          }
-        });
-        const checkTotals = (axis, items) => {
-          items.forEach((item) => {
-            if (item.kind === "subtotal") {
-              const index = PivotEngine.dimensionIndex(axis, item.by);
-              if (index < 0) {
-                throw new SqlValidationError(I18n.t("pivot.validation.unknownDimension", { name: item.by }), {});
-              }
-              if (index === axis.dims.length - 1) {
-                throw new SqlValidationError(
-                  I18n.t("pivot.validation.subtotalLast", { dimension: item.by }),
-                  { hint: I18n.t("pivot.validation.subtotalLastHint") },
-                );
-              }
-            }
-            if (item.only) {
-              item.only.forEach((name) => {
-                const found = ast.values.some((measure) => PivotEngine.measureName(measure).toLowerCase() === String(name).toLowerCase());
-                if (!found) {
-                  throw new SqlValidationError(I18n.t("pivot.validation.onlyUnknown", { name }), {});
-                }
-              });
-            }
-            if (item.compute === "cells") {
-              const allowed = item.only
-                ? ast.values.filter((measure) => item.only.some((name) => String(name).toLowerCase() === PivotEngine.measureName(measure).toLowerCase()))
-                : ast.values;
-              allowed.forEach((measure) => {
-                if (measure.show || measure.distinct || !["SUM", "COUNT", "MIN", "MAX"].includes(measure.fn)) {
-                  throw new SqlValidationError(
-                    I18n.t("pivot.validation.computeCells", { name: PivotEngine.measureName(measure) }),
-                    { hint: I18n.t("pivot.validation.computeCellsHint") },
-                  );
-                }
-              });
-            }
-          });
-        };
-        checkTotals(ast.row, ast.totals.rows);
-        checkTotals(ast.col, ast.totals.columns);
-        // TOTALS ALL carries its options once for every generated total.
-        if (ast.totals.mode === "all" && ast.totals.allOpts) {
-          const item = ast.totals.allOpts;
-          if (item.only) {
-            item.only.forEach((name) => {
-              const found = ast.values.some((measure) => PivotEngine.measureName(measure).toLowerCase() === String(name).toLowerCase());
-              if (!found) {
-                throw new SqlValidationError(I18n.t("pivot.validation.onlyUnknown", { name }), {});
-              }
-            });
-          }
-          if (item.compute === "cells") {
-            const allowed = item.only
-              ? ast.values.filter((measure) => item.only.some((name) => String(name).toLowerCase() === PivotEngine.measureName(measure).toLowerCase()))
-              : ast.values;
-            allowed.forEach((measure) => {
-              if (measure.show || measure.distinct || !["SUM", "COUNT", "MIN", "MAX"].includes(measure.fn)) {
-                throw new SqlValidationError(
-                  I18n.t("pivot.validation.computeCells", { name: PivotEngine.measureName(measure) }),
-                  { hint: I18n.t("pivot.validation.computeCellsHint") },
-                );
-              }
-            });
-          }
-        }
-      },
-
-      /** Does the expression contain an aggregate call? Dimensions are not
-       *  allowed to aggregate. */
-      hasAggregateCall(expr) {
-        return /\b(SUM|COUNT|AVG|MIN|MAX|MEDIAN|STDDEV)\s*\(/i.test(String(expr || ""));
-      },
-
-      /** Position of a dimension in an axis, by alias or expression. */
+      /** The dimension an axis member alias (or expression) names, or -1. */
       dimensionIndex(axis, name) {
-        const wanted = String(name || "").toLowerCase();
-        return axis.dims.findIndex((dim, index) => {
+        const wanted = String(name === undefined || name === null ? "" : name).trim().toLowerCase();
+        const dims = PivotEngine.dimensions(axis);
+        return dims.findIndex((dim, index) => {
           const alias = dim.alias ? String(dim.alias).toLowerCase() : "";
-          const expr = String(dim.expr).toLowerCase();
-          return alias === wanted || expr === wanted || String(index + 1) === wanted;
+          const expr = String(dim.expr.text).trim().toLowerCase();
+          return (alias && alias === wanted) || expr === wanted || String(index + 1) === wanted;
         });
       },
 
       /** Visible name of a measure. */
       measureName(measure) {
-        return measure.alias || measure.expr;
+        return measure.alias || measure.defaultName || measure.exprText || "";
       },
 
       /** Key of a tuple of values for the PIVOT axes. It delegates to the SQL
@@ -1011,6 +982,549 @@
       isOthersValue(value) {
         return Boolean(value && typeof value === "object" && value.pivotOthers === true);
       },
+
+      /* --- Parameters ---------------------------------------------------- */
+
+      /** Is the parameter at `index` the list of an IN / NOT IN? */
+      paramListContext(tokens, index) {
+        const previous = tokens[index - 1];
+        return Boolean(previous)
+          && (previous.type === "keyword" || previous.type === "identifier")
+          && String(previous.value).toUpperCase() === "IN";
+      },
+
+      /** Every parameter of the AST, in the order it is written. */
+      collectParams(ast) {
+        const found = [];
+        const visit = (value) => {
+          if (value === null || typeof value !== "object") {
+            return;
+          }
+          if (Array.isArray(value)) {
+            value.forEach(visit);
+            return;
+          }
+          if (value.type === "param") {
+            found.push(value);
+            return;
+          }
+          Object.keys(value).forEach((key) => visit(value[key]));
+        };
+        visit(ast);
+        found.sort((left, right) => (left.start || 0) - (right.start || 0));
+        return found;
+      },
+
+      /** Binds the parameters of the AST: the chosen option (or the default)
+       *  is written in the node, ready to render. `selections` is the list
+       *  of chosen option indexes, in the order of the parameters. */
+      bindParams(ast, project, state, selections, sql) {
+        const entries = PivotEngine.collectParams(ast);
+        if (entries.length === 0) {
+          return 0;
+        }
+        entries.forEach((node, index) => {
+          let options;
+          try {
+            options = SqlParams.optionsOf(node.raw, project, SqlParams.stateOf(state), node.listContext);
+          } catch (err) {
+            if (node.ident) {
+              const text = String(node.raw || "").trim();
+              options = { info: { kind: "ident" }, options: [{ label: text, values: [text] }], defaultIndex: 0 };
+            } else {
+              SqlParams.position(err, node, sql);
+              throw err;
+            }
+          }
+          let selected = selections && Number.isInteger(selections[index])
+            ? selections[index]
+            : options.defaultIndex;
+          if (selected < 0 || selected >= options.options.length) {
+            selected = options.defaultIndex;
+          }
+          const values = options.options[selected].values;
+          if (node.ident) {
+            if (node.listContext || values.length !== 1) {
+              throw new SqlValidationError(I18n.t("pivot.validation.identParam", { raw: node.raw }), {});
+            }
+            let text = values[0] === null || values[0] === undefined ? "" : String(values[0]);
+            const bracket = /^\[([^\]]+)\]$/.exec(text);
+            if (bracket) {
+              text = bracket[1].trim();
+            }
+            if (!PivotEngine.isIdentifierText(text)) {
+              throw new SqlValidationError(I18n.t("pivot.validation.identParam", { raw: node.raw }), {});
+            }
+            node.value = text;
+          } else if (node.listContext) {
+            node.values = values.slice();
+          } else {
+            node.value = values.length > 0 ? values[0] : null;
+          }
+        });
+        return entries.length;
+      },
+
+      isIdentifierText(text) {
+        // The value is written through PivotEngine.sqlIdentifier, so a name
+        // with spaces or reserved words is bracketed. The whitelist still
+        // rejects numbers, operators and anything that is not a name.
+        const value = String(text).trim();
+        return /^[\p{L}_][\p{L}\p{N}_ .-]*$/u.test(value);
+      },
+
+      /** Parameters of a PIVOT query for the drop-down bar. */
+      analyzeParams(sql, project, state) {
+        const ejecucion = SqlParams.stateOf(state);
+        const params = [];
+        let ast;
+        try {
+          ast = new PivotParser(sql).parse();
+        } catch (err) {
+          return { ok: false, error: err, params: [] };
+        }
+        PivotEngine.collectParams(ast).forEach((node) => {
+          const info = SqlParams.describe(node.raw);
+          const base = {
+            raw: node.raw,
+            source: info.source,
+            label: info.label,
+            start: node.start,
+            end: node.end,
+            line: node.line,
+            col: node.col,
+            listContext: node.listContext,
+            header: info.label || info.source || "",
+          };
+          try {
+            const options = SqlParams.optionsOf(node.raw, project, ejecucion, node.listContext);
+            params.push(Object.assign(base, {
+              kind: options.info.kind,
+              options: options.options,
+              defaultIndex: options.defaultIndex,
+              error: "",
+              hint: "",
+            }));
+          } catch (err) {
+            if (node.ident) {
+              const text = String(node.raw || "").trim();
+              params.push(Object.assign(base, {
+                kind: "ident",
+                options: [{ label: text, values: [text] }],
+                defaultIndex: 0,
+                error: "",
+                hint: "",
+              }));
+            } else {
+              params.push(Object.assign(base, {
+                kind: "invalid",
+                options: [],
+                defaultIndex: 0,
+                error: err.message,
+                hint: err.hint || "",
+              }));
+            }
+          }
+        });
+        return { ok: true, params: params, error: null };
+      },
+
+      /** Legacy helper: the SQL with every {{ … }} replaced by its chosen
+       *  value. It is kept for callers that only need the text; `run` binds
+       *  the AST instead. */
+      resolveParams(sql, project, state, selections) {
+        const text = String(sql);
+        if (!text.includes("{{")) {
+          return text;
+        }
+        const analysis = PivotEngine.analyzeParams(text, project, state);
+        if (!analysis.ok) {
+          throw analysis.error;
+        }
+        let result = "";
+        let cursor = 0;
+        analysis.params.forEach((param, index) => {
+          if (param.error) {
+            const error = new SqlValidationError(param.error, {
+              hint: param.hint || "",
+              snippet: sqlSnippet(text, param.line, param.col),
+            });
+            error.line = param.line;
+            error.col = param.col;
+            throw error;
+          }
+          let selected = selections && Number.isInteger(selections[index])
+            ? selections[index]
+            : param.defaultIndex;
+          if (selected < 0 || selected >= param.options.length) {
+            selected = param.defaultIndex;
+          }
+          const values = param.options[selected].values;
+          const literal = param.listContext
+            ? (values.length > 0
+              ? `(${values.map((value) => SqlParams.sqlLiteral(value)).join(", ")})`
+              : "(SELECT NULL WHERE 1 = 0)")
+            : SqlParams.sqlLiteral(values.length > 0 ? values[0] : null);
+          result += text.slice(cursor, param.start) + literal;
+          cursor = param.end;
+        });
+        return result + text.slice(cursor);
+      },
+
+      /* --- Rendering of expressions with bound parameters ----------------- */
+
+      renderValue(param) {
+        if (param.ident) {
+          return PivotEngine.sqlIdentifier(param.value);
+        }
+        return SqlParams.sqlLiteral(param.value);
+      },
+
+      renderExpression(expr) {
+        if (!expr) {
+          return "";
+        }
+        let result = "";
+        let cursor = 0;
+        expr.params.forEach((param) => {
+          if (param.ident) {
+            result += expr.text.slice(cursor, param.relStart)
+              + (param.value === undefined ? expr.text.slice(param.relStart, param.relEnd) : PivotEngine.sqlIdentifier(param.value));
+            cursor = param.relEnd;
+            return;
+          }
+          let replacement;
+          if (param.listContext) {
+            const values = param.values || [];
+            replacement = values.length > 0
+              ? `(${values.map((value) => SqlParams.sqlLiteral(value)).join(", ")})`
+              : "(SELECT NULL WHERE 1 = 0)";
+          } else if (!Object.hasOwn(param, "value")) {
+            replacement = expr.text.slice(param.relStart, param.relEnd);
+          } else {
+            replacement = SqlParams.sqlLiteral(param.value);
+          }
+          result += expr.text.slice(cursor, param.relStart) + replacement;
+          cursor = param.relEnd;
+        });
+        return result + expr.text.slice(cursor);
+      },
+
+      /** SQL aggregate equivalent of a measure aggregate, used by KEEP. The
+       *  host SQL has no FILTER, so it becomes a CASE inside the aggregate. */
+      renderAggregateSql(node) {
+        const arg = node.arg ? PivotEngine.renderExpression(node.arg) : null;
+        const filter = node.filter ? PivotEngine.renderExpression(node.filter) : null;
+        if (filter) {
+          if (node.star) {
+            return `SUM(CASE WHEN (${filter}) THEN 1 ELSE 0 END)`;
+          }
+          const guarded = `CASE WHEN (${filter}) THEN (${arg}) END`;
+          return `${node.fn}(${node.distinct ? "DISTINCT " : ""}${guarded})`;
+        }
+        if (node.star) {
+          return "COUNT(*)";
+        }
+        return `${node.fn}(${node.distinct ? "DISTINCT " : ""}${arg})`;
+      },
+
+      renderMeasureRoot(node) {
+        if (!node) {
+          return "";
+        }
+        switch (node.kind) {
+          case "aggregate":
+            return PivotEngine.renderAggregateSql(node);
+          case "number":
+            return String(node.value);
+          case "negative":
+            return `(-${PivotEngine.renderMeasureRoot(node.operand)})`;
+          case "binary":
+            return `(${PivotEngine.renderMeasureRoot(node.left)} ${node.op} ${PivotEngine.renderMeasureRoot(node.right)})`;
+          default:
+            return "";
+        }
+      },
+
+      /* --- Default names and preparation --------------------------------- */
+
+      /** Is the measure a single aggregate over a simple column? */
+      simpleMeasure(measure) {
+        const root = measure.root;
+        return root && root.kind === "aggregate";
+      },
+
+      defaultMeasureName(measure) {
+        const root = measure.root;
+        if (!root || root.kind !== "aggregate") {
+          return null;
+        }
+        if (root.star) {
+          return "count";
+        }
+        const text = root.arg ? root.arg.text.trim() : "";
+        if (!/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?$/.test(text)) {
+          return null;
+        }
+        const column = text.split(".").pop();
+        return `${root.fn.toLowerCase()}_${column}`;
+      },
+
+      /** Measures member placement: explicit or the default innermost column
+       *  axis when there is more than one measure. */
+      prepare(ast, project) {
+        const rowMeasures = PivotEngine.measuresMemberIndex(ast.row) >= 0;
+        const colMeasures = PivotEngine.measuresMemberIndex(ast.col) >= 0;
+        if (rowMeasures && colMeasures) {
+          throw new SqlValidationError(I18n.t("pivot.validation.measuresTwice"), {});
+        }
+        if (rowMeasures) {
+          ast.measuresOn = "row";
+          ast.row.measureLevel = ast.row.members.slice(0, PivotEngine.measuresMemberIndex(ast.row)).filter((member) => member.type === "dimension").length;
+        } else if (colMeasures) {
+          ast.measuresOn = "col";
+          ast.col.measureLevel = ast.col.members.slice(0, PivotEngine.measuresMemberIndex(ast.col)).filter((member) => member.type === "dimension").length;
+        } else if (ast.values.length > 1) {
+          ast.col.members.push({ type: "measures" });
+          ast.measuresOn = "col";
+        }
+        if (ast.measuresOn === "col" && ast.col.measureLevel === null) {
+          ast.col.measureLevel = PivotEngine.dimensions(ast.col).length;
+        }
+        ast.row.dims = PivotEngine.dimensions(ast.row);
+        ast.col.dims = PivotEngine.dimensions(ast.col);
+        if (!ast.row.measureLevel && ast.row.measureLevel !== 0) {
+          ast.row.measureLevel = ast.measuresOn === "row" ? PivotEngine.dimensions(ast.row).length : null;
+        }
+        if (!ast.col.measureLevel && ast.col.measureLevel !== 0) {
+          ast.col.measureLevel = ast.measuresOn === "col" ? PivotEngine.dimensions(ast.col).length : null;
+        }
+        [ast.row, ast.col].forEach((axis) => {
+          if (axis.limit && axis.limit.param && axis.limit.value === null) {
+            const param = axis.limit.param;
+            axis.limit.value = Object.hasOwn(param, "value") ? Number(param.value) : null;
+            if (!Number.isInteger(axis.limit.value) || axis.limit.value < 0) {
+              throw new SqlValidationError(I18n.t("pivot.validation.limitValue", { raw: param.raw }), {});
+            }
+          }
+        });
+        ast.values.forEach((measure) => {
+          measure.exprText = PivotEngine.renderMeasureRoot(measure.root);
+          measure.defaultName = PivotEngine.defaultMeasureName(measure);
+          measure.name = PivotEngine.measureName(measure);
+        });
+        // Compile ORDER BY / RANKED BY items once the dimensions and the
+        // measures are known.
+        [ast.row, ast.col].forEach((axis) => {
+          axis.orderBy.forEach((item) => {
+            item.crit = PivotEngine.compileCriterion(ast, axis, item);
+          });
+          if (axis.limit) {
+            axis.limit.ranked.forEach((item) => {
+              item.crit = PivotEngine.compileCriterion(ast, axis, item);
+            });
+          }
+        });
+      },
+
+      /** Classifies an ORDER BY / RANKED BY expression: a dimension, a
+       *  position or an aggregate expression (possibly a measure alias). */
+      compileCriterion(ast, axis, item) {
+        const text = item.expr.text.trim();
+        const bound = new Map();
+        PivotEngine.collectParams(ast).forEach((param) => bound.set(param.start, param));
+        const lower = text.toLowerCase();
+        const dims = PivotEngine.dimensions(axis);
+        for (let index = 0; index < dims.length; index += 1) {
+          const dim = dims[index];
+          if ((dim.alias && String(dim.alias).toLowerCase() === lower)
+            || String(dim.expr.text).trim().toLowerCase() === lower) {
+            return { kind: "dimension", index: index };
+          }
+        }
+        if (/^\d+$/.test(lower)) {
+          const position = Number(lower);
+          if (position >= 1 && position <= dims.length) {
+            return { kind: "dimension", index: position - 1 };
+          }
+        }
+        const measure = ast.values.find((candidate) => PivotEngine.measureName(candidate).toLowerCase() === lower);
+        if (measure) {
+          return { kind: "measure", measure: measure, root: measure.root };
+        }
+        const parser = new PivotParser(ast.sql);
+        try {
+          const root = parser.parseMeasureRoot(item.expr.start, item.expr.end);
+          PivotEngine.rebind(root, bound);
+          return { kind: "measure", measure: null, root: root };
+        } catch (err) {
+          throw new SqlValidationError(
+            I18n.t("pivot.validation.orderExpression", { expression: text }),
+            { hint: I18n.t("pivot.validation.orderExpressionHint") },
+          );
+        }
+      },
+
+      /** Copies the bound values of the parameters of a root parsed again from
+       *  the same SQL, so ORDER BY / RANKED BY aggregates use the selection. */
+      rebind(node, bound) {
+        if (!node || typeof node !== "object") {
+          return;
+        }
+        if (node.kind === "aggregate") {
+          [node.arg, node.filter].forEach((expr) => {
+            if (!expr) {
+              return;
+            }
+            expr.params.forEach((param) => {
+              const source = bound.get(param.start);
+              if (source) {
+                param.value = source.value;
+                param.values = source.values;
+                param.ident = source.ident;
+              }
+            });
+          });
+          return;
+        }
+        PivotEngine.rebind(node.left, bound);
+        PivotEngine.rebind(node.right, bound);
+        PivotEngine.rebind(node.operand, bound);
+      },
+
+      /* --- Validation ----------------------------------------------------- */
+
+      validate(ast, project) {
+        const rowDims = PivotEngine.dimensions(ast.row);
+        const colDims = PivotEngine.dimensions(ast.col);
+        if (ast.row.members.length === 0 || ast.col.members.length === 0) {
+          throw new SqlValidationError(I18n.t("pivot.validation.axisEmpty"), {});
+        }
+        if (rowDims.length === 0 && colDims.length === 0) {
+          throw new SqlValidationError(I18n.t("pivot.validation.onlyMeasures"), {});
+        }
+        [ast.row, ast.col].forEach((axis) => {
+          PivotEngine.dimensions(axis).forEach((dim) => {
+            if (/\b(SUM|COUNT|AVG|MIN|MAX|MEDIAN|STDDEV)\s*\(/i.test(dim.expr.text)) {
+              throw new SqlValidationError(
+                I18n.t("pivot.validation.aggregateDimension", { expression: dim.expr.text.trim() }),
+                { hint: I18n.t("pivot.validation.aggregateDimensionHint") },
+              );
+            }
+          });
+          if (axis.limit) {
+            const dims = PivotEngine.dimensions(axis);
+            if (dims.length === 0) {
+              throw new SqlValidationError(I18n.t("pivot.validation.limitNeedsOrder"), {});
+            }
+            if (axis.limit.ranked.length === 0 && axis.orderBy.length === 0) {
+              throw new SqlValidationError(I18n.t("pivot.validation.limitNeedsOrder"), {});
+            }
+            if (axis.limit.withinParent && dims.length < 2) {
+              throw new SqlValidationError(I18n.t("pivot.validation.withinParentDims"), {});
+            }
+          }
+        });
+        // Measures: unique names and SHOW restrictions.
+        const names = new Map();
+        ast.values.forEach((measure) => {
+          const name = PivotEngine.measureName(measure);
+          if (!name) {
+            throw new SqlValidationError(I18n.t("pivot.validation.measureName"), {});
+          }
+          const key = name.toLowerCase();
+          if (names.has(key)) {
+            throw new SqlValidationError(I18n.t("pivot.validation.duplicateMeasure", { name: name }), {});
+          }
+          names.set(key, measure);
+          if (measure.show) {
+            const root = measure.root;
+            const valid = root && root.kind === "aggregate"
+              && (root.fn === "SUM" || root.fn === "COUNT")
+              && !root.distinct;
+            if (!valid) {
+              throw new SqlValidationError(
+                I18n.t("pivot.validation.showMeasure", { name: name }),
+                { hint: I18n.t("pivot.validation.showMeasureHint") },
+              );
+            }
+          }
+        });
+        // Totals: destinations, dimensions, ONLY and duplicates.
+        const checkAxisTotals = (axisName, axis) => {
+          const items = axisName === "row" ? ast.totals.rows : ast.totals.columns;
+          if (ast.totals.mode === "none") {
+            return;
+          }
+          const seen = new Set();
+          const checkItem = (item) => {
+            let destination;
+            if (item.kind === "grand") {
+              destination = "grand";
+            } else {
+              const index = PivotEngine.dimensionIndex(axis, item.by);
+              if (index < 0) {
+                throw new SqlValidationError(I18n.t("pivot.validation.unknownDimension", { name: item.by }), {});
+              }
+              if (index >= PivotEngine.dimensions(axis).length - 1) {
+                throw new SqlValidationError(
+                  I18n.t("pivot.validation.subtotalLast", { dimension: item.by }),
+                  { hint: I18n.t("pivot.validation.subtotalLastHint") },
+                );
+              }
+              destination = `subtotal:${index}`;
+            }
+            if (seen.has(destination)) {
+              throw new SqlValidationError(I18n.t("pivot.validation.duplicateTotal", { name: item.by || destination }), {});
+            }
+            seen.add(destination);
+            if (item.only) {
+              item.only.forEach((name) => {
+                const measure = names.get(String(name).toLowerCase());
+                if (!measure) {
+                  throw new SqlValidationError(I18n.t("pivot.validation.onlyUnknown", { name: name }), {});
+                }
+                if (!measure.alias && !measure.defaultName) {
+                  throw new SqlValidationError(I18n.t("pivot.validation.onlyNeedsAlias", { name: name }), {});
+                }
+              });
+            }
+          };
+          if (ast.totals.mode === "all" && ast.totals.allOpts) {
+            checkItem(Object.assign({ kind: "grand" }, ast.totals.allOpts));
+            PivotEngine.dimensions(axis).slice(0, -1).forEach((dim) => {
+              checkItem(Object.assign({ kind: "subtotal", by: dim.alias || dim.expr.text.trim() }, ast.totals.allOpts));
+            });
+          } else {
+            items.forEach(checkItem);
+          }
+        };
+        checkAxisTotals("row", ast.row);
+        checkAxisTotals("col", ast.col);
+        // A measure without alias only has a usable default name when it is a
+        // single aggregate over a simple column. Otherwise ORDER BY, RANKED BY
+        // and ONLY need the alias.
+        [ast.row, ast.col].forEach((axis) => {
+          const items = axis.orderBy.concat(axis.limit ? axis.limit.ranked : []);
+          items.forEach((item) => {
+            if (item.crit && item.crit.kind === "measure" && item.crit.measure
+              && !item.crit.measure.alias && !item.crit.measure.defaultName) {
+              throw new SqlValidationError(
+                I18n.t("pivot.validation.measureNeedsAlias", { name: item.expr.text.trim() }),
+                { hint: I18n.t("pivot.validation.measureNeedsAliasHint") },
+              );
+            }
+          });
+        });
+      },
+
+      /** Maximum number of members of an axis, configurable in the project
+       *  settings (`pivotMaxMembers`). */
+      maxMembers(project) {
+        const settings = project && project.settings ? project.settings : {};
+        const value = Number(settings.pivotMaxMembers);
+        return Number.isFinite(value) && value > 0 ? Math.floor(value) : PivotEngine.MAX_MEMBERS_DEFAULT;
+      },
     };
 
     /** Builds the pivot table from the detail rows and the member queries. */
@@ -1020,17 +1534,16 @@
         this.project = project;
         this.steps = [];
         const base = state || SqlViews.newState();
-        // Share stack, cache and names so views keep being cached and circular
-        // views keep being detected; keep a private clock so SqlViews.materialize
-        // can add the total time once.
-        // Copy the caller's state so caches, cycles and script results are
-        // shared, but keep a private clock for the time of this PIVOT query.
         this.ejecucion = Object.assign({}, base, { ms: 0 });
         this.detail = [];
         this.rowAxis = null;
         this.colAxis = null;
         this.enriched = [];
         this.cellMap = new Map();
+        this.aggregates = [];
+        this.slots = 0;
+        this.rowKeep = null;
+        this.colKeep = null;
       }
 
       /** Runs one generated SELECT and records its step. */
@@ -1050,94 +1563,74 @@
         return outcome.result;
       }
 
-      /** SQL condition that removes the NULLs asked with NULLS EXCLUDE. */
-      excludeConditions() {
-        const conditions = [];
-        [this.ast.row, this.ast.col].forEach((axis) => {
-          axis.dims.forEach((dim) => {
-            if (dim.nulls && dim.nulls.mode === "exclude") {
-              conditions.push(`(${dim.expr}) IS NOT NULL`);
-            }
-          });
-        });
-        return conditions;
-      }
-
-      baseFilter() {
-        const parts = [];
-        if (this.ast.row.where) {
-          parts.push(`(${this.ast.row.where})`);
-        }
-        this.excludeConditions().forEach((condition) => parts.push(condition));
-        return parts.length ? parts.join(" AND ") : "";
-      }
-
-      columnFilter() {
-        const parts = [];
-        // The row WHERE is the base filter of the whole query: it also limits
-        // which column members exist. The BY WHERE is an extra member filter.
-        const base = this.baseFilter();
-        if (base) {
-          parts.push(`(${base})`);
-        }
-        if (this.ast.col.where) {
-          parts.push(`(${this.ast.col.where})`);
-        }
-        return parts.length ? parts.join(" AND ") : "";
+      baseWhere() {
+        return this.ast.where ? PivotEngine.renderExpression(this.ast.where) : "";
       }
 
       whereClause(filter) {
         return filter ? ` WHERE ${filter}` : "";
       }
 
-      /** Resolves an ORDER BY expression: a dimension alias or a measure
-       *  alias becomes its expression. */
-      resolveOrderExpr(expr) {
-        const text = String(expr).trim();
-        const lower = text.toLowerCase();
-        const dim = this.ast.row.dims.concat(this.ast.col.dims)
-          .find((candidate) => candidate.alias && String(candidate.alias).toLowerCase() === lower);
-        if (dim) {
-          return dim.expr;
-        }
-        const measure = this.ast.values
-          .find((candidate) => candidate.alias && String(candidate.alias).toLowerCase() === lower);
-        return measure ? measure.expr : text;
-      }
-
-      orderSql(items) {
-        return items.map((item) => {
-          let text = this.resolveOrderExpr(item.expr);
-          if (item.direction === "desc") {
-            text += " DESC";
-          } else if (item.direction === "asc") {
-            text += " ASC";
+      /** Slots of every aggregate used by measures, ORDER BY and RANKED BY. */
+      prepareSlots() {
+        this.aggregates = [];
+        this.slots = 0;
+        const seen = new Set();
+        const visit = (node) => {
+          if (!node || typeof node !== "object") {
+            return;
           }
-          if (item.nulls === "first" || item.nulls === "last") {
-            text += ` NULLS ${item.nulls.toUpperCase()}`;
+          if (node.kind === "aggregate") {
+            if (seen.has(node)) {
+              return;
+            }
+            seen.add(node);
+            this.aggregates.push(node);
+            if (!node.star && node.arg) {
+              node.argSlot = this.slots;
+              this.slots += 1;
+            }
+            if (node.filter) {
+              node.filterSlot = this.slots;
+              this.slots += 1;
+            }
+            return;
           }
-          return text;
-        }).join(", ");
-      }
-
-      /** Runs the detail SELECT: dimensions and measure arguments, with no
-       *  GROUP BY. The post-processor aggregates these rows. */
-      loadDetail() {
-        const selects = [];
-        const rowCount = this.ast.row.dims.length;
-        const colCount = this.ast.col.dims.length;
-        this.ast.row.dims.forEach((dim, index) => selects.push(`${dim.expr} AS __pr${index}`));
-        this.ast.col.dims.forEach((dim, index) => selects.push(`${dim.expr} AS __pc${index}`));
-        let argSlot = 0;
-        this.ast.values.forEach((measure) => {
-          if (!measure.star && measure.arg) {
-            measure.argIndex = argSlot;
-            selects.push(`${measure.arg} AS __pa${argSlot}`);
-            argSlot += 1;
+          visit(node.left);
+          visit(node.right);
+          visit(node.operand);
+        };
+        this.ast.values.forEach((measure) => visit(measure.root));
+        [this.ast.row, this.ast.col].forEach((axis) => {
+          axis.orderBy.forEach((item) => visit(item.crit && item.crit.root));
+          if (axis.limit) {
+            axis.limit.ranked.forEach((item) => visit(item.crit && item.crit.root));
           }
         });
-        const sql = `SELECT ${selects.join(", ")} FROM ${this.ast.source}${this.whereClause(this.baseFilter())}`;
+      }
+
+      /** Runs the detail SELECT: dimensions and aggregate arguments, with no
+       *  GROUP BY. The post-processor aggregates these rows. */
+      loadDetail() {
+        this.prepareSlots();
+        const selects = [];
+        this.ast.row.dims.forEach((dim, index) => selects.push(`${PivotEngine.renderExpression(dim.expr)} AS __pr${index}`));
+        this.ast.col.dims.forEach((dim, index) => selects.push(`${PivotEngine.renderExpression(dim.expr)} AS __pc${index}`));
+        this.aggregates.forEach((node, index) => {
+          if (!node.star && node.arg && node.argSlot !== null) {
+            selects.push(`${PivotEngine.renderExpression(node.arg)} AS __pa${node.argSlot}`);
+          }
+          if (node.filter && node.filterSlot !== null) {
+            selects.push(`${PivotEngine.renderExpression(node.filter)} AS __pf${node.filterSlot}`);
+          }
+        });
+        if (selects.length === 0) {
+          selects.push("1 AS __one");
+        }
+        const sql = `SELECT ${selects.join(", ")} FROM ${this.ast.source}${this.whereClause(this.baseWhere())}`;
         const result = this.query(sql, "pivot.step.detail");
+        const rowCount = this.ast.row.dims.length;
+        const colCount = this.ast.col.dims.length;
         this.detail = result.rows.map((row) => ({
           r: row.slice(0, rowCount),
           c: row.slice(rowCount, rowCount + colCount),
@@ -1145,595 +1638,163 @@
         }));
       }
 
-      /** Runs the SELECT that lists the column members. The WHERE of the BY
-       *  axis only chooses members; it does not filter the detail rows. */
-      loadColumnMembers() {
-        const selects = [];
-        this.ast.col.dims.forEach((dim, index) => selects.push(`${dim.expr} AS __pc${index}`));
-        const rankSlots = [];
-        this.ast.col.dims.forEach((dim, index) => {
-          if (dim.limit) {
-            const rank = dim.limit.by || this.ast.values[0].expr;
-            selects.push(`${rank} AS __rank${index}`);
-            rankSlots[index] = selects.length - 1;
+      /** Rewrites the names used by KEEP (dimension aliases and measure
+       *  aliases) and renders its parameters. */
+      renderCriterion(expr, axis) {
+        const tokens = new SqlLexer(expr.text).tokenize();
+        const aliases = new Map();
+        PivotEngine.dimensions(axis).forEach((dim) => {
+          if (dim.alias) {
+            aliases.set(String(dim.alias).toLowerCase(), `(${PivotEngine.renderExpression(dim.expr)})`);
           }
         });
-        const groups = this.ast.col.dims.map((dim) => dim.expr).join(", ");
-        const order = this.ast.col.orderBy.length ? ` ORDER BY ${this.orderSql(this.ast.col.orderBy)}` : "";
-        const sql = `SELECT ${selects.join(", ")} FROM ${this.ast.source}${this.whereClause(this.columnFilter())} GROUP BY ${groups}${order}`;
-        const result = this.query(sql, "pivot.step.columns");
-        const colCount = this.ast.col.dims.length;
-        return result.rows.map((row) => ({
-          values: row.slice(0, colCount),
-          ranks: this.ast.col.dims.map((dim, index) => (dim.limit ? row[rankSlots[index]] : null)),
-          order: this.ast.col.orderBy.length > 0 ? row : null,
-        }));
+        this.ast.values.forEach((measure) => {
+          aliases.set(PivotEngine.measureName(measure).toLowerCase(), `(${PivotEngine.renderMeasureRoot(measure.root)})`);
+        });
+        let result = "";
+        let cursor = 0;
+        // Parentheses opened by an aggregate function. An alias inside an
+        // aggregate is the column of the aggregate, not the measure alias:
+        // KEEP SUM(vacantes) > 50 must not become SUM(SUM(vacantes)) when the
+        // measure is also called vacantes.
+        const parens = [];
+        let pendingAggregate = false;
+        tokens.forEach((token, index) => {
+          const insideAggregate = parens.some(Boolean);
+          const raw = expr.text.slice(token.start, token.end);
+          let replacement = raw;
+          if (token.type === "param") {
+            const param = (expr.params || []).find((candidate) => candidate.start === token.start + expr.base);
+            if (param) {
+              replacement = PivotEngine.renderValue(param);
+            }
+          } else if ((token.type === "identifier" || token.type === "keyword")
+            && this.sqlBracket(token, expr)) {
+            // A bracketed name is not a keyword.
+          } else if (token.type === "identifier" || token.type === "keyword") {
+            const previous = tokens[index - 1];
+            const next = tokens[index + 1];
+            const qualified = (previous && previous.type === "punct" && previous.value === ".")
+              || (next && next.type === "punct" && next.value === ".");
+            const functionCall = next && next.type === "punct" && next.value === "(";
+            if (!insideAggregate && !qualified && !functionCall
+              && aliases.has(String(token.value).toLowerCase())) {
+              replacement = aliases.get(String(token.value).toLowerCase());
+            }
+            if (functionCall && PivotEngine.AGGREGATES[String(token.value).toUpperCase()]) {
+              pendingAggregate = true;
+            }
+          }
+          if (token.type === "punct" && token.value === "(") {
+            parens.push(pendingAggregate);
+            pendingAggregate = false;
+          } else if (token.type === "punct" && token.value === ")" && parens.length > 0) {
+            parens.pop();
+          }
+          result += expr.text.slice(cursor, token.start) + replacement;
+          cursor = token.end;
+        });
+        return result + expr.text.slice(cursor);
       }
 
-      /** Runs the SELECT that orders the row members after aggregation. */
-      loadRowOrder() {
-        if (this.ast.row.orderBy.length === 0) {
+      sqlBracket(token, expr) {
+        return expr.text[token.start] === "[";
+      }
+
+      /** Runs the GROUP BY … HAVING query that decides the members of one
+       *  axis. KEEP is evaluated on every complete tuple of that axis with the
+       *  whole other axis aggregated. */
+      loadKeep(axis, name) {
+        if (!axis.keep) {
           return null;
         }
-        const selects = this.ast.row.dims.map((dim, index) => `${dim.expr} AS __pr${index}`);
-        const groups = this.ast.row.dims.map((dim) => dim.expr).join(", ");
-        const sql = `SELECT ${selects.join(", ")} FROM ${this.ast.source}${this.whereClause(this.baseFilter())} GROUP BY ${groups} ORDER BY ${this.orderSql(this.ast.row.orderBy)}`;
-        const result = this.query(sql, "pivot.step.rowOrder");
-        return result.rows.map((row) => row.slice(0, this.ast.row.dims.length));
+        const dims = PivotEngine.dimensions(axis);
+        if (dims.length === 0) {
+          throw new SqlValidationError(I18n.t("pivot.validation.keepMeasures"), {});
+        }
+        const selects = dims.map((dim, index) => `${PivotEngine.renderExpression(dim.expr)} AS __pk${index}`);
+        const groups = dims.map((dim) => PivotEngine.renderExpression(dim.expr)).join(", ");
+        const criterion = this.renderCriterion(axis.keep, axis);
+        const sql = `SELECT ${selects.join(", ")} FROM ${this.ast.source}${this.whereClause(this.baseWhere())} GROUP BY ${groups} HAVING ${criterion}`;
+        const result = this.query(sql, "pivot.step.keep");
+        return new Set(result.rows.map((row) => PivotEngine.keyOf(row.slice(0, dims.length))));
       }
 
-      /** Runs the SELECT that returns the row members that pass HAVING. */
-      loadHaving() {
-        if (!this.ast.having) {
+      /** Rows of a prefix of one axis, indexed by level. */
+      buildPrefixIndex(name) {
+        const dims = name === "row" ? this.ast.row.dims : this.ast.col.dims;
+        const index = [];
+        for (let level = 0; level <= dims.length; level += 1) {
+          index[level] = new Map();
+        }
+        this.detail.forEach((row) => {
+          const values = name === "row" ? row.r : row.c;
+          for (let level = 0; level <= dims.length; level += 1) {
+            const key = PivotEngine.prefixKey(values, level);
+            if (!index[level].has(key)) {
+              index[level].set(key, []);
+            }
+            index[level].get(key).push(row);
+          }
+        });
+        return index;
+      }
+
+      rowsForPrefix(index, values, level) {
+        return index[level].get(PivotEngine.prefixKey(values, level)) || [];
+      }
+
+      /** Value of one aggregate or measure expression over a set of detail
+       *  rows. */
+      evalRoot(node, rows) {
+        if (!node) {
           return null;
         }
-        const selects = this.ast.row.dims.map((dim, index) => `${dim.expr} AS __pr${index}`);
-        const groups = this.ast.row.dims.map((dim) => dim.expr).join(", ");
-        const sql = `SELECT ${selects.join(", ")} FROM ${this.ast.source}${this.whereClause(this.baseFilter())} GROUP BY ${groups} HAVING ${this.ast.having}`;
-        const result = this.query(sql, "pivot.step.having");
-        return new Set(result.rows.map((row) => PivotEngine.keyOf(row.slice(0, this.ast.row.dims.length))));
-      }
-
-      /** Runs the SELECT that ranks the row members for TOP/BOTTOM. */
-      loadRowRanks() {
-        const limited = this.ast.row.dims.filter((dim) => dim.limit);
-        if (limited.length === 0) {
-          return null;
-        }
-        const selects = this.ast.row.dims.map((dim, index) => `${dim.expr} AS __pr${index}`);
-        const rankIndexes = [];
-        this.ast.row.dims.forEach((dim, index) => {
-          if (dim.limit) {
-            const rank = dim.limit.by || this.ast.values[0].expr;
-            selects.push(`${rank} AS __rank${index}`);
-            rankIndexes[index] = selects.length - 1;
+        switch (node.kind) {
+          case "number":
+            return node.value;
+          case "negative": {
+            const value = this.evalRoot(node.operand, rows);
+            return value === null ? null : -value;
           }
-        });
-        const groups = this.ast.row.dims.map((dim) => dim.expr).join(", ");
-        const sql = `SELECT ${selects.join(", ")} FROM ${this.ast.source}${this.whereClause(this.baseFilter())} GROUP BY ${groups}`;
-        const result = this.query(sql, "pivot.step.ranking");
-        const map = new Map();
-        result.rows.forEach((row) => {
-          const values = row.slice(0, this.ast.row.dims.length);
-          const ranks = this.ast.row.dims.map((dim, index) => (dim.limit ? row[rankIndexes[index]] : null));
-          map.set(PivotEngine.keyOf(values), ranks);
-        });
-        return map;
-      }
-
-      /** Builds one axis: members, labels, NULL handling, TOP/OTHERS and
-       *  order. `rawMembers` are { values, ranks } objects. */
-      buildAxis(kind, axis, rawMembers, orderKeys, havingKeys) {
-        const dims = axis.dims;
-        const dimCount = dims.length;
-        const rawMap = new Map();
-        rawMembers.forEach((raw) => {
-          const key = PivotEngine.keyOf(raw.values);
-          if (!rawMap.has(key)) {
-            rawMap.set(key, {
-              values: raw.values.slice(),
-              key,
-              ranks: raw.ranks ? raw.ranks.slice() : [],
-              order: raw.order || null,
-              hidden: false,
-              others: false,
-            });
-          }
-        });
-        const orderIndex = new Map();
-        (orderKeys || []).forEach((key, index) => orderIndex.set(PivotEngine.keyOf(key), index));
-        rawMap.forEach((member) => {
-          member.orderIndex = orderIndex.has(member.key) ? orderIndex.get(member.key) : null;
-          dims.forEach((dim, index) => {
-            if (dim.nulls && dim.nulls.mode === "hide" && (member.values[index] === null || member.values[index] === undefined)) {
-              member.hidden = true;
+          case "binary": {
+            const left = this.evalRoot(node.left, rows);
+            const right = this.evalRoot(node.right, rows);
+            if (left === null || right === null) {
+              return null;
             }
-          });
-          if (havingKeys && !havingKeys.has(member.key)) {
-            member.hidden = true;
-          }
-        });
-
-        const limitDim = dims.findIndex((dim) => dim.limit);
-        const members = [];
-        const rawToDisplay = new Map();
-        const byKey = new Map();
-        const valuesByKey = new Map();
-        const addMember = (member) => {
-          members.push(member);
-          byKey.set(member.key, member);
-          valuesByKey.set(member.key, member.values);
-          member.labels = dims.map((dim, index) => {
-            if (member.others && index === limitDim) {
-              return dim.limit.others && dim.limit.others.label
-                ? dim.limit.others.label
-                : I18n.t("pivot.others");
+            const a = SqlExecutor.coerceNumber(left, node.op);
+            const b = SqlExecutor.coerceNumber(right, node.op);
+            if (node.op === "+") {
+              return a + b;
             }
-            if (member.others && index > limitDim) {
-              return "";
+            if (node.op === "-") {
+              return a - b;
             }
-            return PivotEngine.formatDim(dim, member.values[index]);
-          });
-        };
-
-        if (limitDim < 0) {
-          rawMap.forEach((member) => {
-            const display = Object.assign({}, member, { values: member.values.slice(), labels: null });
-            addMember(display);
-            rawToDisplay.set(member.key, display);
-          });
-        } else {
-          const dim = dims[limitDim];
-          const groups = new Map();
-          rawMap.forEach((member) => {
-            const parent = dim.limit.withinParent
-              ? PivotEngine.prefixKey(member.values, limitDim)
-              : "";
-            if (!groups.has(parent)) {
-              groups.set(parent, []);
+            if (node.op === "*") {
+              return a * b;
             }
-            groups.get(parent).push(member);
-          });
-          groups.forEach((group) => {
-            const sorted = group.slice().sort((a, b) => {
-              const rankA = a.ranks[limitDim];
-              const rankB = b.ranks[limitDim];
-              const rankOrder = this.compareRank(rankA, rankB, dim.limit.kind);
-              return rankOrder !== 0 ? rankOrder : this.compareMembers(dims, a.values, b.values);
-            });
-            const selected = sorted.slice(0, dim.limit.n);
-            const rest = sorted.slice(dim.limit.n);
-            selected.forEach((member) => {
-              const display = {
-                values: member.values.slice(),
-                key: member.key,
-                ranks: member.ranks.slice(),
-                orderIndex: member.orderIndex,
-                hidden: member.hidden,
-                others: false,
-              };
-              addMember(display);
-              rawToDisplay.set(member.key, display);
-            });
-            if (rest.length === 0) {
-              return;
-            }
-            if (dim.limit.others && dim.limit.others.mode === "label") {
-              const othersValues = (rest[0].values || []).slice();
-              othersValues[limitDim] = PivotEngine.OTHERS;
-              for (let index = limitDim + 1; index < dimCount; index += 1) {
-                othersValues[index] = null;
-              }
-              const othersKey = PivotEngine.keyOf(othersValues);
-              const display = {
-                values: othersValues,
-                key: othersKey,
-                ranks: [],
-                orderIndex: null,
-                hidden: false,
-                others: true,
-              };
-              addMember(display);
-              rest.forEach((member) => rawToDisplay.set(member.key, display));
-            } else {
-              rest.forEach((member) => {
-                const display = {
-                  values: member.values.slice(),
-                  key: member.key,
-                  ranks: member.ranks.slice(),
-                  orderIndex: member.orderIndex,
-                  hidden: true,
-                  others: false,
-                };
-                addMember(display);
-                rawToDisplay.set(member.key, display);
-              });
-            }
-          });
+            return b === 0 ? null : a / b;
+          }
+          case "aggregate":
+            return this.evalAggregate(node, rows);
+          default:
+            return null;
         }
-
-        const visible = members.filter((member) => !member.hidden);
-        visible.sort((a, b) => this.compareDisplayMembers(dims, a, b, orderKeys !== null, limitDim, axis));
-        return {
-          kind,
-          config: axis,
-          dims,
-          members,
-          visibleMembers: visible,
-          rawToDisplay,
-          byKey,
-          valuesByKey,
-          limitDim,
-          subtotalItems: [],
-          grandItem: null,
-          prefixKey: (values, level) => PivotEngine.prefixKey(values, level),
-          isHiddenKey: (key) => {
-            const member = byKey.get(key);
-            return member ? member.hidden : true;
-          },
-          mapRaw: (values) => {
-            const rawKey = PivotEngine.keyOf(values);
-            const display = rawToDisplay.get(rawKey);
-            if (display) {
-              return display.key;
-            }
-            const hiddenKey = `__hidden__${rawKey}`;
-            valuesByKey.set(hiddenKey, values.slice());
-            return hiddenKey;
-          },
-        };
       }
 
-      compareRank(a, b, kind) {
-        const aNull = a === null || a === undefined;
-        const bNull = b === null || b === undefined;
-        if (aNull && bNull) {
-          return 0;
+      evalAggregate(node, rows) {
+        let selected = rows;
+        if (node.filterSlot !== null) {
+          selected = rows.filter((row) => row.a[node.filterSlot] === true);
         }
-        if (aNull) {
-          return 1;
+        if (node.star) {
+          return selected.length;
         }
-        if (bNull) {
-          return -1;
-        }
-        const comparison = SqlExecutor.compareValues(a, b);
-        return kind === "bottom" ? comparison : -comparison;
-      }
-
-      compareMembers(dims, a, b) {
-        for (let index = 0; index < dims.length; index += 1) {
-          const va = a[index];
-          const vb = b[index];
-          if (va === null || va === undefined || vb === null || vb === undefined) {
-            if ((va === null || va === undefined) && (vb === null || vb === undefined)) {
-              continue;
-            }
-            return (va === null || va === undefined) ? 1 : -1;
-          }
-          const comparison = SqlExecutor.compareValues(va, vb);
-          if (comparison !== 0) {
-            return comparison;
-          }
-        }
-        return 0;
-      }
-
-      /** Sorts visible members: explicit ORDER BY first, then ranking order,
-       *  then default ascending. OTHERS always goes last in its parent. */
-      compareDisplayMembers(dims, a, b, hasOrder, limitDim, axis) {
-        if (limitDim >= 0) {
-          const parentOrder = this.compareMembers(
-            dims.slice(0, limitDim),
-            a.values.slice(0, limitDim),
-            b.values.slice(0, limitDim),
-          );
-          if (parentOrder !== 0) {
-            return parentOrder;
-          }
-          if (a.others !== b.others) {
-            return a.others ? 1 : -1;
-          }
-          if (hasOrder && a.orderIndex !== null && b.orderIndex !== null && a.orderIndex !== b.orderIndex) {
-            return a.orderIndex - b.orderIndex;
-          }
-          const rankOrder = this.compareRank(a.ranks[limitDim], b.ranks[limitDim], dims[limitDim].limit.kind);
-          if (rankOrder !== 0) {
-            return rankOrder;
-          }
-        } else if (hasOrder) {
-          if (a.orderIndex !== null && b.orderIndex !== null) {
-            return a.orderIndex - b.orderIndex;
-          }
-          if (a.orderIndex !== null) {
-            return -1;
-          }
-          if (b.orderIndex !== null) {
-            return 1;
-          }
-        }
-        return this.compareMembers(dims, a.values, b.values);
-      }
-
-      /** Expands TOTALS ALL / axes into a flat list of total items per axis. */
-      prepareTotals(axisName, axis) {
-        const output = [];
-        const totals = this.ast.totals;
-        if (totals.mode === "none") {
-          return output;
-        }
-        if (totals.mode === "all") {
-          const defaults = { position: "after", label: null, compute: "source", only: null };
-          const base = totals.allOpts || {};
-          for (let index = 0; index < axis.dims.length - 1; index += 1) {
-            output.push(Object.assign({}, defaults, {
-              kind: "subtotal",
-              by: axis.dims[index].alias || axis.dims[index].expr,
-            }, base));
-          }
-          output.push(Object.assign({}, defaults, { kind: "grand", by: null }, base));
-          return output;
-        }
-        const source = axisName === "row" ? totals.rows : totals.columns;
-        return source.map((item) => Object.assign({
-          position: "after",
-          label: null,
-          compute: "source",
-          only: null,
-        }, item));
-      }
-
-      /** Adds the total configuration to an axis object. */
-      attachTotals(axisObject, axisName) {
-        const items = this.prepareTotals(axisName, axisObject.config);
-        const subtotals = [];
-        let grand = null;
-        items.forEach((item) => {
-          if (item.kind === "grand") {
-            if (!grand) {
-              grand = item;
-            }
-            return;
-          }
-          const index = PivotEngine.dimensionIndex(axisObject.config, item.by);
-          if (index < 0 || index >= axisObject.dims.length - 1) {
-            return;
-          }
-          const level = index + 1;
-          if (!subtotals.some((candidate) => candidate.level === level)) {
-            subtotals.push({ level, item });
-          }
-        });
-        subtotals.sort((a, b) => a.level - b.level);
-        axisObject.subtotalItems = subtotals;
-        axisObject.grandItem = grand;
-      }
-
-      /** Group members by the first `level` values, preserving their order. */
-      groupByPrefix(members, level) {
-        const groups = new Map();
-        members.forEach((member) => {
-          const key = PivotEngine.prefixKey(member.values, level);
-          if (!groups.has(key)) {
-            groups.set(key, []);
-          }
-          groups.get(key).push(member);
-        });
-        return Array.from(groups.values());
-      }
-
-      /** Label of a total. `{value}` is the member of the level and `{dim}` its
-       *  dimension name. */
-      totalLabel(item, kind, dims, values, level) {
-        const dim = level > 0 ? dims[level - 1] : null;
-        const value = level > 0 ? PivotEngine.formatDim(dim, values[level - 1]) : "";
-        const dimName = dim ? (dim.alias || dim.expr) : "";
-        if (item && item.label) {
-          return String(item.label)
-            .replace(/\{value\}/g, value)
-            .replace(/\{dim\}/g, dimName);
-        }
-        if (kind === "grand") {
-          return I18n.t("pivot.total.grand");
-        }
-        const base = I18n.t("pivot.total.subtotal");
-        return value ? `${value} ${base}` : base;
-      }
-
-      /** Row descriptors: leaves, subtotal rows and the grand total row. */
-      buildRowSpecs(axisObject) {
-        const dims = axisObject.dims;
-        const specs = [];
-        const grand = axisObject.grandItem;
-        const addGrand = () => specs.push({
-          kind: "grand",
-          cells: this.grandCells(dims.length, grand, dims),
-          item: grand,
-          measureIndex: null,
-        });
-        if (grand && grand.position === "before") {
-          addGrand();
-        }
-        const subtotalByLevel = new Map(axisObject.subtotalItems.map((entry) => [entry.level, entry.item]));
-        const render = (level, members) => {
-          if (level > dims.length) {
-            return;
-          }
-          this.groupByPrefix(members, level).forEach((group) => {
-            const item = subtotalByLevel.get(level) || null;
-            if (item && item.position === "before") {
-              specs.push(this.subtotalRowSpec(level, group, item, dims));
-            }
-            if (level === dims.length) {
-              group.forEach((member) => specs.push({
-                kind: "leaf",
-                key: member.key,
-                cells: member.labels.slice(),
-                member,
-                item: null,
-                measureIndex: null,
-              }));
-            } else {
-              render(level + 1, group);
-            }
-            if (item && item.position === "after") {
-              specs.push(this.subtotalRowSpec(level, group, item, dims));
-            }
-          });
-        };
-        render(1, axisObject.visibleMembers);
-        if (grand && grand.position !== "before") {
-          addGrand();
-        }
-        return specs;
-      }
-
-      grandCells(level, item, dims) {
-        const label = this.totalLabel(item, "grand", dims, [], 0);
-        const cells = [label];
-        for (let index = 1; index < dims.length; index += 1) {
-          cells.push("");
-        }
-        return cells;
-      }
-
-      subtotalRowSpec(level, group, item, dims) {
-        const values = group[0] ? group[0].values : [];
-        const cells = [];
-        for (let index = 0; index < level - 1; index += 1) {
-          cells.push(PivotEngine.formatDim(dims[index], values[index]));
-        }
-        cells.push(this.totalLabel(item, "subtotal", dims, values, level));
-        for (let index = level; index < dims.length; index += 1) {
-          cells.push("");
-        }
-        return {
-          kind: "subtotal",
-          cells,
-          item,
-          level,
-          prefix: PivotEngine.prefixKey(values, level),
-          measureIndex: null,
-        };
-      }
-
-      /** Column descriptors: leaves, subtotal columns and the grand total. */
-      buildColSpecs(axisObject) {
-        const dims = axisObject.dims;
-        const specs = [];
-        const grand = axisObject.grandItem;
-        const addGrand = () => specs.push({
-          kind: "grand",
-          key: "__grand",
-          label: this.totalLabel(grand, "grand", dims, [], 0),
-          item: grand,
-        });
-        if (grand && grand.position === "before") {
-          addGrand();
-        }
-        const subtotalByLevel = new Map(axisObject.subtotalItems.map((entry) => [entry.level, entry.item]));
-        const render = (level, members) => {
-          if (level > dims.length) {
-            return;
-          }
-          this.groupByPrefix(members, level).forEach((group) => {
-            const item = subtotalByLevel.get(level) || null;
-            if (item && item.position === "before") {
-              specs.push(this.subtotalColSpec(level, group, item, dims));
-            }
-            if (level === dims.length) {
-              group.forEach((member) => specs.push({
-                kind: "leaf",
-                key: member.key,
-                label: member.labels.join(" · "),
-                member,
-                item: null,
-              }));
-            } else {
-              render(level + 1, group);
-            }
-            if (item && item.position === "after") {
-              specs.push(this.subtotalColSpec(level, group, item, dims));
-            }
-          });
-        };
-        render(1, axisObject.visibleMembers);
-        if (grand && grand.position !== "before") {
-          addGrand();
-        }
-        return specs;
-      }
-
-      subtotalColSpec(level, group, item, dims) {
-        const values = group[0] ? group[0].values : [];
-        const parentLabels = [];
-        for (let index = 0; index < level; index += 1) {
-          parentLabels.push(PivotEngine.formatDim(dims[index], values[index]));
-        }
-        return {
-          kind: "subtotal",
-          key: `__subtotal__${PivotEngine.prefixKey(values, level)}`,
-          label: this.totalLabel(item, "subtotal", dims, values, level),
-          prefix: PivotEngine.prefixKey(values, level),
-          level,
-          item,
-        };
-      }
-
-      /** Builds the enriched detail rows: each row carries the display key of
-       *  its row and column members and whether each one is hidden. */
-      enrich() {
-        this.enriched = this.detail.map((row) => {
-          const rowKey = this.rowAxis.mapRaw(row.r);
-          const colKey = this.colAxis.mapRaw(row.c);
-          return Object.assign({}, row, {
-            rowKey,
-            colKey,
-            rowHidden: this.rowAxis.isHiddenKey(rowKey),
-            colHidden: this.colAxis.isHiddenKey(colKey),
-          });
-        });
-      }
-
-      /** Raw values of the cells of the visible leaves. */
-      buildCellMap() {
-        const rows = new Map();
-        this.enriched.forEach((row) => {
-          if (!rows.has(row.rowKey)) {
-            rows.set(row.rowKey, new Map());
-          }
-          const cols = rows.get(row.rowKey);
-          if (!cols.has(row.colKey)) {
-            cols.set(row.colKey, []);
-          }
-          cols.get(row.colKey).push(row);
-        });
-        this.cellIndex = rows;
-        this.cellMap = new Map();
-        this.rowAxis.visibleMembers.forEach((rowMember) => {
-          this.colAxis.visibleMembers.forEach((colMember) => {
-            const bucket = rows.get(rowMember.key) && rows.get(rowMember.key).get(colMember.key);
-            const key = `${rowMember.key}\u0000${colMember.key}`;
-            this.cellMap.set(key, {
-              rows: bucket || [],
-              empty: !bucket || bucket.length === 0,
-            });
-          });
-        });
-      }
-
-      cellBucket(rowKey, colKey) {
-        return this.cellMap.get(`${rowKey}\u0000${colKey}`) || { rows: [], empty: true };
-      }
-
-      /** Aggregates one measure over a list of enriched rows. */
-      measureValue(rows, measure) {
-        if (measure.star) {
-          return rows.length;
-        }
-        let values = rows
-          .map((row) => (measure.argIndex === null ? null : row.a[measure.argIndex]))
+        let values = selected
+          .map((row) => (node.argSlot === null ? null : row.a[node.argSlot]))
           .filter((value) => value !== null && value !== undefined);
-        if (measure.distinct) {
+        if (node.distinct) {
           const seen = new Set();
           values = values.filter((value) => {
             const key = SqlExecutor.keyOf([value]);
@@ -1744,124 +1805,550 @@
             return true;
           });
         }
-        if (measure.fn === "COUNT") {
+        if (node.fn === "COUNT") {
           return values.length;
         }
         if (values.length === 0) {
           return null;
         }
-        if (measure.fn === "MIN" || measure.fn === "MAX") {
+        if (node.fn === "MIN" || node.fn === "MAX") {
           return values.reduce((best, value) => {
             const comparison = SqlExecutor.compareValues(value, best);
-            if (measure.fn === "MIN") {
+            if (node.fn === "MIN") {
               return comparison < 0 ? value : best;
             }
             return comparison > 0 ? value : best;
           });
         }
-        const numbers = values.map((value) => SqlExecutor.coerceNumber(value, measure.fn));
-        if (measure.fn === "MEDIAN") {
+        const numbers = values.map((value) => SqlExecutor.coerceNumber(value, node.fn));
+        if (node.fn === "MEDIAN") {
           const sorted = numbers.slice().sort((a, b) => a - b);
           const middle = Math.floor(sorted.length / 2);
           return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
         }
-        if (measure.fn === "STDDEV") {
+        if (node.fn === "STDDEV") {
           const mean = numbers.reduce((sum, value) => sum + value, 0) / numbers.length;
           const variance = numbers.reduce((sum, value) => sum + ((value - mean) ** 2), 0) / numbers.length;
           return Math.sqrt(variance);
         }
         const total = numbers.reduce((sum, value) => sum + value, 0);
-        return measure.fn === "AVG" ? total / numbers.length : total;
+        return node.fn === "AVG" ? total / numbers.length : total;
       }
 
-      /** Rows that belong to a row/column scope. With EXCLUDE HIDDEN, the
-       *  hidden members of both axes are left out. */
-      scopeRows(rowSpec, colSpec) {
-        const includeHidden = this.ast.totals.hidden !== "exclude";
-        return this.enriched.filter((row) => {
-          if (!includeHidden && (row.rowHidden || row.colHidden)) {
-            return false;
+      /* --- Members of one axis ------------------------------------------- */
+
+      compareOrder(left, right, direction, nulls) {
+        const leftNull = left === null || left === undefined;
+        const rightNull = right === null || right === undefined;
+        if (leftNull && rightNull) {
+          return 0;
+        }
+        if (leftNull) {
+          return nulls === "first" ? -1 : 1;
+        }
+        if (rightNull) {
+          return nulls === "first" ? 1 : -1;
+        }
+        const comparison = SqlExecutor.compareValues(left, right);
+        return direction === "desc" ? -comparison : comparison;
+      }
+
+      compareScalar(left, right) {
+        const leftNull = left === null || left === undefined;
+        const rightNull = right === null || right === undefined;
+        if (leftNull && rightNull) {
+          return 0;
+        }
+        if (leftNull) {
+          return 1;
+        }
+        if (rightNull) {
+          return -1;
+        }
+        return SqlExecutor.compareValues(left, right);
+      }
+
+      compareDims(dims, left, right, level) {
+        for (let index = 0; index < (level === undefined ? dims.length : level); index += 1) {
+          const a = left[index];
+          const b = right[index];
+          const aNull = a === null || a === undefined;
+          const bNull = b === null || b === undefined;
+          if (aNull && bNull) {
+            continue;
           }
-          if (rowSpec.kind === "leaf" && row.rowKey !== rowSpec.key) {
-            return false;
+          if (aNull) {
+            return 1;
           }
-          if (rowSpec.kind === "subtotal" && PivotEngine.prefixKey(row.r, rowSpec.level) !== rowSpec.prefix) {
-            return false;
+          if (bNull) {
+            return -1;
           }
-          if (colSpec.kind === "leaf" && row.colKey !== colSpec.key) {
-            return false;
+          const comparison = SqlExecutor.compareValues(a, b);
+          if (comparison !== 0) {
+            return comparison;
           }
-          if (colSpec.kind === "subtotal" && PivotEngine.prefixKey(row.c, colSpec.level) !== colSpec.prefix) {
-            return false;
+        }
+        return 0;
+      }
+
+      /** Compares two leaves (or groups) by the ORDER BY / RANKED BY items. */
+      compareByCriteria(criteria, leftValues, rightValues, level, leftRows, rightRows) {
+        const dims = this.ast.row.dims.concat(this.ast.col.dims);
+        for (let index = 0; index < criteria.length; index += 1) {
+          const item = criteria[index];
+          const crit = item.crit;
+          if (!crit) {
+            continue;
           }
-          return true;
+          let left;
+          let right;
+          if (crit.kind === "dimension") {
+            if (crit.index !== level) {
+              continue;
+            }
+            left = leftValues[crit.index];
+            right = rightValues[crit.index];
+          } else {
+            left = this.evalRoot(crit.root, leftRows);
+            right = this.evalRoot(crit.root, rightRows);
+          }
+          const comparison = this.compareOrder(left, right, item.direction, item.nulls || "last");
+          if (comparison !== 0) {
+            return comparison;
+          }
+        }
+        return 0;
+      }
+
+      leafRows(prefixIndex, leaf) {
+        return this.rowsForPrefix(prefixIndex, leaf.values, leaf.values.length);
+      }
+
+      sortLeaves(leaves, criteria, prefixIndex) {
+        const value = (leaf) => this.ast.row.dims.length
+          ? leaf.values
+          : leaf.values;
+        return leaves.slice().sort((left, right) => {
+          if (left.isOthers !== right.isOthers) {
+            return left.isOthers ? 1 : -1;
+          }
+          const comparison = this.compareByCriteria(
+            criteria,
+            left.values,
+            right.values,
+            left.values.length - 1,
+            this.leafRows(prefixIndex, left),
+            this.leafRows(prefixIndex, right),
+          );
+          if (comparison !== 0) {
+            return comparison;
+          }
+          return this.compareDims(left.values, right.values, left.values.length);
         });
       }
 
-      /** Computes a total from the visible cells (COMPUTE CELLS). */
-      computeCells(rowSpec, colSpec, measure) {
-        const rowMembers = this.rowAxis.visibleMembers.filter((member) => {
-          if (rowSpec.kind === "leaf") {
-            return member.key === rowSpec.key;
+      /** Group ordering at one level of the axis hierarchy. */
+      compareGroups(left, right, level, criteria, prefixIndex) {
+        if (left.isOthers !== right.isOthers) {
+          return left.isOthers ? 1 : -1;
+        }
+        const comparison = this.compareByCriteria(
+          criteria,
+          left.values,
+          right.values,
+          level,
+          this.rowsForPrefix(prefixIndex, left.values, level + 1),
+          this.rowsForPrefix(prefixIndex, right.values, level + 1),
+        );
+        if (comparison !== 0) {
+          return comparison;
+        }
+        return this.compareScalar(left.values[level], right.values[level]);
+      }
+
+      /** Decides which leaves are visible, which go to OTHERS and which
+       *  disappear. */
+      selectLeaves(axis, leaves, prefixIndex) {
+        const dims = PivotEngine.dimensions(axis);
+        const D = dims.length;
+        const displayMap = new Map();
+        leaves.forEach((leaf) => displayMap.set(leaf.key, leaf.hidden ? null : leaf.key));
+        if (D === 0) {
+          return { selected: leaves.filter((leaf) => !leaf.hidden), displayMap: displayMap, others: [] };
+        }
+        const kept = leaves.filter((leaf) => !leaf.hidden);
+        const limit = axis.limit;
+        if (!limit) {
+          return { selected: kept, displayMap: displayMap, others: [] };
+        }
+        const criteria = limit.ranked.length ? limit.ranked : axis.orderBy;
+        const groups = new Map();
+        kept.forEach((leaf) => {
+          const key = limit.withinParent ? PivotEngine.prefixKey(leaf.values, D - 1) : "__all";
+          if (!groups.has(key)) {
+            groups.set(key, []);
           }
-          if (rowSpec.kind === "subtotal") {
-            return PivotEngine.prefixKey(member.values, rowSpec.level) === rowSpec.prefix;
-          }
-          return true;
+          groups.get(key).push(leaf);
         });
-        const colMembers = this.colAxis.visibleMembers.filter((member) => {
-          if (colSpec.kind === "leaf") {
-            return member.key === colSpec.key;
+        const selected = [];
+        const excludedByParent = new Map();
+        groups.forEach((group, key) => {
+          const sorted = this.sortLeaves(group, criteria, prefixIndex);
+          const chosen = sorted.slice(0, limit.value);
+          chosen.forEach((leaf) => selected.push(leaf));
+          const rest = sorted.slice(limit.value);
+          if (rest.length > 0) {
+            excludedByParent.set(key, rest);
           }
-          if (colSpec.kind === "subtotal") {
-            return PivotEngine.prefixKey(member.values, colSpec.level) === colSpec.prefix;
-          }
-          return true;
         });
-        const values = [];
-        rowMembers.forEach((rowMember) => {
-          colMembers.forEach((colMember) => {
-            const bucket = this.cellBucket(rowMember.key, colMember.key);
-            if (!bucket.empty) {
-              const value = this.measureValue(bucket.rows, measure);
-              if (value !== null && value !== undefined) {
-                values.push(value);
-              }
+        const others = [];
+        if (limit.others) {
+          excludedByParent.forEach((rest) => {
+            const parentValues = rest[0].values.slice(0, D - 1);
+            const values = parentValues.concat([PivotEngine.OTHERS]);
+            const key = `__others__${PivotEngine.keyOf(values)}`;
+            const entry = {
+              values: values,
+              key: key,
+              isOthers: true,
+              label: limit.others.label,
+              hidden: false,
+            };
+            rest.forEach((leaf) => displayMap.set(leaf.key, key));
+            selected.push(entry);
+            others.push(entry);
+          });
+        } else {
+          excludedByParent.forEach((rest) => {
+            rest.forEach((leaf) => displayMap.set(leaf.key, null));
+          });
+        }
+        return { selected: selected, displayMap: displayMap, others: others };
+      }
+
+      /** Total items of one axis: the grand total and the subtotals. */
+      compileTotals(axis, name) {
+        const dims = PivotEngine.dimensions(axis);
+        const grand = { kind: "grand", position: "after", label: null, only: null };
+        const subtotals = new Map();
+        if (this.ast.totals.mode === "none") {
+          return { grand: null, subtotals: subtotals };
+        }
+        if (this.ast.totals.mode === "all") {
+          const opts = this.ast.totals.allOpts || {};
+          grand.position = opts.position || "after";
+          grand.label = opts.label || null;
+          grand.only = opts.only || null;
+          for (let index = 0; index < dims.length - 1; index += 1) {
+            subtotals.set(index + 1, {
+              kind: "subtotal",
+              index: index,
+              position: opts.position || "after",
+              label: opts.label || null,
+              only: opts.only || null,
+            });
+          }
+          return { grand: grand, subtotals: subtotals };
+        }
+        const items = name === "row" ? this.ast.totals.rows : this.ast.totals.columns;
+        items.forEach((item) => {
+          if (item.kind === "grand") {
+            grand.position = item.position;
+            grand.label = item.label;
+            grand.only = item.only;
+          } else {
+            const index = PivotEngine.dimensionIndex(axis, item.by);
+            if (index >= 0) {
+              subtotals.set(index + 1, Object.assign({ index: index }, item));
+            }
+          }
+        });
+        return { grand: grand, subtotals: subtotals };
+      }
+
+      totalLabel(entry, axis) {
+        const dims = PivotEngine.dimensions(axis);
+        const item = entry.item;
+        if (item && item.label) {
+          const level = entry.kind === "grand" ? 0 : entry.level;
+          const dim = level > 0 ? dims[level - 1] : null;
+          const value = level > 0 ? PivotEngine.formatDim(dim, entry.values[level - 1]) : "";
+          const dimName = dim ? (dim.alias || dim.expr.text.trim()) : "";
+          return String(item.label).replace(/\{value\}/g, value).replace(/\{dim\}/g, dimName);
+        }
+        if (entry.kind === "grand") {
+          return I18n.t("pivot.total.grand");
+        }
+        const dim = dims[entry.level - 1];
+        const value = PivotEngine.formatDim(dim, entry.values[entry.level - 1]);
+        return value ? `${value} ${I18n.t("pivot.total.subtotal")}` : I18n.t("pivot.total.subtotal");
+      }
+
+      /** Ordered entries of one axis: leaves, OTHERS and totals. */
+      buildEntries(name, axis, selected, prefixIndex) {
+        const dims = PivotEngine.dimensions(axis);
+        const D = dims.length;
+        const totals = this.compileTotals(axis, name);
+        const criteria = axis.orderBy;
+        const entries = [];
+        const totalEntry = (level, values) => {
+          const item = level === 0 ? totals.grand : totals.subtotals.get(level);
+          if (!item) {
+            return;
+          }
+          entries.push({
+            kind: level === 0 ? "grand" : "subtotal",
+            level: level,
+            values: values.slice(0, level),
+            key: `__total__${level}__${PivotEngine.prefixKey(values, level)}`,
+            item: item,
+          });
+        };
+        const emit = (level, leaves, prefixValues) => {
+          if (level === D) {
+            leaves.forEach((leaf) => entries.push({
+              kind: leaf.isOthers ? "others" : "leaf",
+              level: D,
+              values: leaf.values.slice(),
+              key: leaf.key,
+              label: leaf.label || null,
+              item: null,
+            }));
+            return;
+          }
+          const groups = new Map();
+          leaves.forEach((leaf) => {
+            const value = leaf.values[level];
+            const key = PivotEngine.keyOf([value]);
+            if (!groups.has(key)) {
+              groups.set(key, { value: value, leaves: [] });
+            }
+            groups.get(key).leaves.push(leaf);
+          });
+          const ordered = Array.from(groups.values()).sort((left, right) => {
+            const leftValues = left.leaves[0].values;
+            const rightValues = right.leaves[0].values;
+            const comparison = this.compareByCriteria(
+              criteria,
+              leftValues,
+              rightValues,
+              level,
+              this.rowsForPrefix(prefixIndex, leftValues, level + 1),
+              this.rowsForPrefix(prefixIndex, rightValues, level + 1),
+            );
+            if (comparison !== 0) {
+              return comparison;
+            }
+            const leftIsOthers = PivotEngine.isOthersValue(left.value);
+            const rightIsOthers = PivotEngine.isOthersValue(right.value);
+            if (leftIsOthers !== rightIsOthers) {
+              return leftIsOthers ? 1 : -1;
+            }
+            return this.compareScalar(left.value, right.value);
+          });
+          ordered.forEach((group) => {
+            const childPrefix = prefixValues.concat([group.value]);
+            const subtotal = totals.subtotals.get(level + 1);
+            if (subtotal && subtotal.position === "before") {
+              totalEntry(level + 1, childPrefix);
+            }
+            emit(level + 1, group.leaves, childPrefix);
+            if (subtotal && subtotal.position !== "before") {
+              totalEntry(level + 1, childPrefix);
             }
           });
-        });
-        if (values.length === 0) {
-          return measure.fn === "COUNT" ? 0 : null;
+        };
+        if (totals.grand && totals.grand.position === "before") {
+          totalEntry(0, []);
         }
-        if (measure.fn === "COUNT" || measure.fn === "SUM") {
-          return values.reduce((sum, value) => sum + Number(value), 0);
+        if (D === 0) {
+          selected.forEach((leaf) => entries.push({
+            kind: leaf.isOthers ? "others" : "leaf",
+            level: 0,
+            values: [],
+            key: leaf.key,
+            label: leaf.label || null,
+            item: null,
+          }));
+        } else {
+          emit(0, selected, []);
         }
-        return values.reduce((best, value) => {
-          const comparison = SqlExecutor.compareValues(value, best);
-          if (measure.fn === "MIN") {
-            return comparison < 0 ? value : best;
+        if (totals.grand && totals.grand.position !== "before") {
+          totalEntry(0, []);
+        }
+        return entries;
+      }
+
+      buildAxis(name) {
+        const axis = name === "row" ? this.ast.row : this.ast.col;
+        const dims = PivotEngine.dimensions(axis);
+        const D = dims.length;
+        const measuresOnAxis = this.ast.measuresOn === (name === "row" ? "row" : "col");
+        const measureLevel = measuresOnAxis ? axis.measureLevel : null;
+        const prefixIndex = this.buildPrefixIndex(name);
+        const rawMap = new Map();
+        this.detail.forEach((row) => {
+          const values = name === "row" ? row.r : row.c;
+          const key = PivotEngine.keyOf(values);
+          if (!rawMap.has(key)) {
+            rawMap.set(key, values.slice());
           }
-          return comparison > 0 ? value : best;
+        });
+        const keep = name === "row" ? this.rowKeep : this.colKeep;
+        const leaves = [];
+        rawMap.forEach((values, key) => {
+          const hiddenByNull = dims.some((dim, index) => dim.nulls
+            && dim.nulls.mode === "hide"
+            && (values[index] === null || values[index] === undefined));
+          leaves.push({
+            values: values,
+            key: key,
+            hidden: hiddenByNull || Boolean(keep && !keep.has(key)),
+            isOthers: false,
+          });
+        });
+        const selection = this.selectLeaves(axis, leaves, prefixIndex);
+        const max = PivotEngine.maxMembers(this.project);
+        if (selection.selected.length > max) {
+          throw new SqlValidationError(
+            I18n.t("pivot.validation.maxMembers", { axis: name, count: selection.selected.length, max: max }),
+            { hint: I18n.t("pivot.validation.maxMembersHint") },
+          );
+        }
+        const entries = this.buildEntries(name, axis, selection.selected, prefixIndex);
+        return {
+          name: name,
+          axis: axis,
+          dims: dims,
+          measuresOnAxis: measuresOnAxis,
+          measureLevel: measureLevel,
+          entries: entries,
+          displayMap: selection.displayMap,
+          prefixIndex: prefixIndex,
+          totals: this.compileTotals(axis, name),
+        };
+      }
+
+      /** Labels of one entry for one measure. */
+      labelsOf(axisObject, entry, measure) {
+        const dims = axisObject.dims;
+        const labels = new Array(dims.length).fill("");
+        dims.forEach((dim, index) => {
+          if (entry.kind === "leaf" || entry.kind === "others") {
+            if (entry.kind === "others" && PivotEngine.isOthersValue(entry.values[index])) {
+              labels[index] = entry.label || I18n.t("pivot.others");
+            } else {
+              labels[index] = PivotEngine.formatDim(dim, entry.values[index]);
+            }
+          } else if (entry.kind === "grand") {
+            labels[index] = index === 0 ? this.totalLabel(entry, axisObject.axis) : "";
+          } else if (index < entry.level - 1) {
+            labels[index] = PivotEngine.formatDim(dim, entry.values[index]);
+          } else if (index === entry.level - 1) {
+            labels[index] = this.totalLabel(entry, axisObject.axis);
+          }
+        });
+        if (axisObject.measuresOnAxis) {
+          labels.splice(axisObject.measureLevel, 0, PivotEngine.measureName(measure));
+        }
+        return labels;
+      }
+
+      expandAxis(axisObject) {
+        const measures = this.ast.values;
+        const specs = [];
+        axisObject.entries.forEach((entry) => {
+          const list = axisObject.measuresOnAxis
+            ? measures.map((measure, index) => ({ measure: measure, measureIndex: index }))
+            : [{ measure: measures[0], measureIndex: 0 }];
+          list.forEach((item) => {
+            const labels = this.labelsOf(axisObject, entry, item.measure);
+            specs.push({
+              entry: entry,
+              measure: item.measure,
+              measureIndex: item.measureIndex,
+              labels: labels,
+              key: `${entry.key}\u0000${item.measureIndex}`,
+            });
+          });
+        });
+        return specs;
+      }
+
+      enrich() {
+        this.enriched = this.detail.map((row) => {
+          const rowKey = PivotEngine.keyOf(row.r);
+          const colKey = PivotEngine.keyOf(row.c);
+          const rowEntry = this.rowAxis.displayMap.get(rowKey);
+          const colEntry = this.colAxis.displayMap.get(colKey);
+          return Object.assign({}, row, {
+            rowKey: rowKey,
+            colKey: colKey,
+            rowEntry: rowEntry === undefined ? null : rowEntry,
+            colEntry: colEntry === undefined ? null : colEntry,
+          });
         });
       }
 
-      /** Measure value of a cell or of a total. */
-      cellValue(rowSpec, colSpec, measure) {
-        if (rowSpec.item && rowSpec.item.only && !this.onlyAllows(rowSpec.item, measure)) {
-          return { value: null, empty: false, allowed: false };
+      buildCellMap() {
+        const map = new Map();
+        this.enriched.forEach((row) => {
+          if (row.rowEntry === null || row.colEntry === null) {
+            return;
+          }
+          const key = `${row.rowEntry}\u0000${row.colEntry}`;
+          if (!map.has(key)) {
+            map.set(key, []);
+          }
+          map.get(key).push(row);
+        });
+        this.cellMap = map;
+      }
+
+      cellBucket(rowKey, colKey) {
+        return this.cellMap.get(`${rowKey}\u0000${colKey}`) || [];
+      }
+
+      scopeOf(entry) {
+        if (entry.kind === "leaf" || entry.kind === "others") {
+          return { kind: "leaf", key: entry.key };
         }
-        if (colSpec.item && colSpec.item.only && !this.onlyAllows(colSpec.item, measure)) {
-          return { value: null, empty: false, allowed: false };
-        }
-        if (rowSpec.kind === "leaf" && colSpec.kind === "leaf") {
-          const bucket = this.cellBucket(rowSpec.key, colSpec.key);
-          return { value: this.measureValue(bucket.rows, measure), empty: bucket.empty, allowed: true };
-        }
-        if ((rowSpec.item && rowSpec.item.compute === "cells") || (colSpec.item && colSpec.item.compute === "cells")) {
-          return { value: this.computeCells(rowSpec, colSpec, measure), empty: false, allowed: true };
-        }
-        const rows = this.scopeRows(rowSpec, colSpec);
-        return { value: this.measureValue(rows, measure), empty: rows.length === 0, allowed: true };
+        return { kind: "total", level: entry.level, prefix: PivotEngine.prefixKey(entry.values, entry.level) };
+      }
+
+      /** Rows that belong to a row/column scope. COMPUTE FROM VISIBLE leaves
+       *  out the members hidden by NULLS HIDE, KEEP or LIMIT. */
+      scopeRows(rowEntry, colEntry) {
+        const visibleOnly = this.ast.totals.compute !== "source";
+        const rowScope = this.scopeOf(rowEntry);
+        const colScope = this.scopeOf(colEntry);
+        return this.enriched.filter((row) => {
+          if (rowScope.kind === "leaf") {
+            if (row.rowEntry !== rowScope.key) {
+              return false;
+            }
+          } else {
+            if (visibleOnly && row.rowEntry === null) {
+              return false;
+            }
+            if (PivotEngine.prefixKey(row.r, rowScope.level) !== rowScope.prefix) {
+              return false;
+            }
+          }
+          if (colScope.kind === "leaf") {
+            if (row.colEntry !== colScope.key) {
+              return false;
+            }
+          } else {
+            if (visibleOnly && row.colEntry === null) {
+              return false;
+            }
+            if (PivotEngine.prefixKey(row.c, colScope.level) !== colScope.prefix) {
+              return false;
+            }
+          }
+          return true;
+        });
       }
 
       onlyAllows(item, measure) {
@@ -1872,164 +2359,139 @@
         return item.only.some((candidate) => String(candidate).toLowerCase() === name);
       }
 
-      /** Denominator of a percentage measure. */
-      percentDenominator(rowSpec, colSpec, measure) {
+      /** Value and emptiness of a cell or a total before SHOW and FILL. */
+      rawCell(rowEntry, colEntry, measure) {
+        if (!this.onlyAllows(rowEntry.item, measure) || !this.onlyAllows(colEntry.item, measure)) {
+          return { value: null, empty: false, allowed: false };
+        }
+        let rows;
+        if ((rowEntry.kind === "leaf" || rowEntry.kind === "others")
+          && (colEntry.kind === "leaf" || colEntry.kind === "others")) {
+          rows = this.cellBucket(rowEntry.key, colEntry.key);
+        } else {
+          rows = this.scopeRows(rowEntry, colEntry);
+        }
+        return {
+          value: this.evalRoot(measure.root, rows),
+          empty: rows.length === 0,
+          allowed: true,
+        };
+      }
+
+      /** Closest subtotal level strictly below `level`; 0 means the grand
+       *  total. Null when there is none. */
+      parentLevel(axisObject, level) {
+        let found = null;
+        axisObject.totals.subtotals.forEach((item, subtotalLevel) => {
+          if (subtotalLevel < level && (found === null || subtotalLevel > found)) {
+            found = subtotalLevel;
+          }
+        });
+        if (found === null) {
+          return level === 0 ? null : 0;
+        }
+        return found;
+      }
+
+      /** Denominator of a percentage measure, with the same COMPUTE FROM
+       *  criterion as the totals. */
+      showDenominator(rowEntry, colEntry, measure) {
         const mode = measure.show;
-        if (mode === "PCT_OF ROW") {
-          return this.measureValue(this.scopeRows(rowSpec, { kind: "grand" }), measure);
-        }
-        if (mode === "PCT_OF COLUMN") {
-          return this.measureValue(this.scopeRows({ kind: "grand" }, colSpec), measure);
-        }
-        if (mode === "PCT_OF GRAND") {
-          return this.measureValue(this.scopeRows({ kind: "grand" }, { kind: "grand" }), measure);
-        }
-        if (mode === "PCT_OF PARENT_ROW") {
-          let level = 0;
-          this.rowAxis.subtotalItems.forEach((entry) => {
-            if (entry.level < (rowSpec.level || this.rowAxis.dims.length) && entry.level > level) {
-              level = entry.level;
-            }
-          });
-          if (level > 0) {
-            const values = rowSpec.kind === "subtotal" ? this.rowPrefixValues(rowSpec) : this.rowMemberValues(rowSpec);
-            const prefix = PivotEngine.prefixKey(values, level);
-            return this.measureValue(this.scopeRows({ kind: "subtotal", level, prefix }, { kind: "grand" }), measure);
+        const scope = (entry, level) => {
+          if (level === 0) {
+            return { kind: "grand", level: 0, values: [], item: null };
           }
-          return this.measureValue(this.scopeRows({ kind: "grand" }, { kind: "grand" }), measure);
+          return { kind: "subtotal", level: level, values: entry.values.slice(0, level), item: null };
+        };
+        const rowScopeFor = (level) => scope(rowEntry, level);
+        const colScopeFor = (level) => scope(colEntry, level);
+        if (mode === "PCT_OF_ROW_TOTAL") {
+          return this.valueForScopes(rowEntry, { kind: "grand", level: 0, values: [], item: null }, measure);
         }
-        if (mode === "PCT_OF PARENT_COLUMN") {
-          let level = 0;
-          this.colAxis.subtotalItems.forEach((entry) => {
-            if (entry.level < (colSpec.level || this.colAxis.dims.length) && entry.level > level) {
-              level = entry.level;
-            }
-          });
-          if (level > 0) {
-            const values = colSpec.kind === "subtotal" ? this.colPrefixValues(colSpec) : this.colMemberValues(colSpec);
-            const prefix = PivotEngine.prefixKey(values, level);
-            return this.measureValue(this.scopeRows({ kind: "grand" }, { kind: "subtotal", level, prefix }), measure);
+        if (mode === "PCT_OF_COLUMN_TOTAL") {
+          return this.valueForScopes({ kind: "grand", level: 0, values: [], item: null }, colEntry, measure);
+        }
+        if (mode === "PCT_OF_GRAND_TOTAL") {
+          return this.valueForScopes(
+            { kind: "grand", level: 0, values: [], item: null },
+            { kind: "grand", level: 0, values: [], item: null },
+            measure,
+          );
+        }
+        if (mode === "PCT_OF_ROW_PARENT") {
+          const level = this.parentLevel(this.rowAxis, rowEntry.level);
+          if (level === null) {
+            return null;
           }
-          return this.measureValue(this.scopeRows({ kind: "grand" }, { kind: "grand" }), measure);
+          return this.valueForScopes(rowScopeFor(level), { kind: "grand", level: 0, values: [], item: null }, measure);
+        }
+        if (mode === "PCT_OF_COLUMN_PARENT") {
+          const level = this.parentLevel(this.colAxis, colEntry.level);
+          if (level === null) {
+            return null;
+          }
+          return this.valueForScopes({ kind: "grand", level: 0, values: [], item: null }, colScopeFor(level), measure);
         }
         return null;
       }
 
-      rowPrefixValues(spec) {
-        const member = this.rowAxis.visibleMembers.find((candidate) => PivotEngine.prefixKey(candidate.values, spec.level) === spec.prefix);
-        return member ? member.values : [];
+      valueForScopes(rowEntry, colEntry, measure) {
+        const rows = this.scopeRows(rowEntry, colEntry);
+        return this.evalRoot(measure.root, rows);
       }
 
-      rowMemberValues(spec) {
-        const member = this.rowAxis.byKey.get(spec.key);
-        return member ? member.values : [];
+      fillSpec(measure) {
+        return measure.fill || this.ast.defaultFill;
       }
 
-      colPrefixValues(spec) {
-        const member = this.colAxis.visibleMembers.find((candidate) => PivotEngine.prefixKey(candidate.values, spec.level) === spec.prefix);
-        return member ? member.values : [];
-      }
-
-      colMemberValues(spec) {
-        const member = this.colAxis.byKey.get(spec.key);
-        return member ? member.values : [];
-      }
-
-      /** Applies the FILL priority: measure, global, default. */
       filled(value, empty, measure) {
+        const spec = this.fillSpec(measure);
+        const choose = (candidate) => (candidate && candidate.defined
+          ? (candidate.param && Object.hasOwn(candidate.param, "value") ? candidate.param.value : candidate.value)
+          : undefined);
         if (empty) {
-          if (measure.fill && measure.fill.defined) {
-            return measure.fill.value;
+          if (spec) {
+            const specific = choose(spec.noData);
+            if (specific !== undefined) {
+              return specific;
+            }
+            const bare = choose(spec.bare);
+            if (bare !== undefined) {
+              return bare;
+            }
           }
-          if (this.ast.fill.empty && this.ast.fill.empty.defined) {
-            return this.ast.fill.empty.value;
-          }
-          return measure.fn === "COUNT" ? 0 : null;
+          // The default fill is NULL: no source rows is NO_DATA, not a zero.
+          return null;
         }
         if (value === null || value === undefined) {
-          if (measure.fill && measure.fill.defined) {
-            return measure.fill.value;
+          if (spec) {
+            const specific = choose(spec.nullResult);
+            if (specific !== undefined) {
+              return specific;
+            }
           }
-          if (this.ast.fill.nullValue && this.ast.fill.nullValue.defined) {
-            return this.ast.fill.nullValue.value;
+          if (spec) {
+            const bare = choose(spec.bare);
+            if (bare !== undefined) {
+              return bare;
+            }
           }
           return null;
         }
         return value;
       }
 
-      /** Final columns and rows of the pivot table. */
-      buildLayout(rowSpecs, colSpecs) {
-        const measures = this.ast.values;
-        const columnsMode = this.ast.measuresOn !== "rows";
-        const rowHeaders = this.ast.row.dims.map((dim) => dim.alias || dim.expr);
-        if (!columnsMode) {
-          rowHeaders.push(I18n.t("pivot.measureColumn"));
-        }
-        const columns = [];
-        const columnSpecs = [];
-        if (columnsMode) {
-          colSpecs.forEach((spec) => {
-            measures.forEach((measure, index) => {
-              if (spec.item && spec.item.only && !this.onlyAllows(spec.item, measure)) {
-                return;
-              }
-              const suffix = measures.length > 1 ? ` ${PivotEngine.measureName(measure)}` : "";
-              columnSpecs.push({
-                source: spec,
-                measureIndex: index,
-                label: `${spec.label}${suffix}`,
-              });
-            });
-          });
-        } else {
-          colSpecs.forEach((spec) => columnSpecs.push({
-            source: spec,
-            measureIndex: null,
-            label: spec.label,
-          }));
-        }
-        if (columnSpecs.length === 0) {
-          return { columns: this.uniqueHeaders(rowHeaders), rows: [] };
-        }
-        const headers = rowHeaders.concat(columnSpecs.map((spec) => spec.label));
-        const rows = [];
-        rowSpecs.forEach((rowSpec) => {
-          if (columnsMode) {
-            const values = rowSpec.cells.slice();
-            columnSpecs.forEach((columnSpec) => {
-              const measure = measures[columnSpec.measureIndex];
-              values.push(this.renderCell(rowSpec, columnSpec.source, measure));
-            });
-            rows.push(values);
-          } else {
-            measures.forEach((measure, measureIndex) => {
-              const values = rowSpec.cells.concat([PivotEngine.measureName(measure)]);
-              columnSpecs.forEach((columnSpec) => {
-                values.push(this.renderCell(rowSpec, columnSpec.source, measure));
-              });
-              rows.push(values);
-            });
-          }
-        });
-        return { columns: this.uniqueHeaders(headers), rows };
-      }
-
-      renderCell(rowSpec, colSpec, measure) {
-        const total = rowSpec.kind !== "leaf" || colSpec.kind !== "leaf";
-        const computed = this.cellValue(rowSpec, colSpec, measure);
+      renderCell(rowEntry, colEntry, measure) {
+        const computed = this.rawCell(rowEntry, colEntry, measure);
         if (!computed.allowed) {
           return null;
         }
         let value = computed.value;
         if (measure.show) {
-          if (total) {
-            return null;
-          }
           if (value === null || value === undefined) {
             return this.filled(null, computed.empty, measure);
           }
-          const denominator = this.percentDenominator(rowSpec, colSpec, measure);
+          const denominator = this.showDenominator(rowEntry, colEntry, measure);
           if (denominator === null || denominator === undefined || denominator === 0) {
             return this.filled(null, computed.empty, measure);
           }
@@ -2053,31 +2515,41 @@
       build() {
         const startedAt = performance.now();
         this.loadDetail();
-        const colRaw = this.loadColumnMembers();
-        const rowOrder = this.loadRowOrder();
-        const having = this.loadHaving();
-        const rowRanks = this.loadRowRanks();
-
-        const rowRaw = [];
-        const seenRows = new Set();
-        this.detail.forEach((row) => {
-          const key = PivotEngine.keyOf(row.r);
-          if (!seenRows.has(key)) {
-            seenRows.add(key);
-            const ranks = rowRanks && rowRanks.get(key) ? rowRanks.get(key) : [];
-            rowRaw.push({ values: row.r, ranks, order: null });
-          }
-        });
-        this.rowAxis = this.buildAxis("row", this.ast.row, rowRaw, rowOrder, having);
-        this.colAxis = this.buildAxis("col", this.ast.col, colRaw, this.ast.col.orderBy.length ? colRaw.map((member) => member.values) : null, null);
-        this.attachTotals(this.rowAxis, "row");
-        this.attachTotals(this.colAxis, "col");
+        this.rowKeep = this.loadKeep(this.ast.row, "row");
+        this.colKeep = this.loadKeep(this.ast.col, "col");
+        this.rowAxis = this.buildAxis("row");
+        this.colAxis = this.buildAxis("col");
         this.enrich();
         this.buildCellMap();
 
-        const rowSpecs = this.buildRowSpecs(this.rowAxis);
-        const colSpecs = this.buildColSpecs(this.colAxis);
-        const layout = this.buildLayout(rowSpecs, colSpecs);
+        const rowSpecs = this.expandAxis(this.rowAxis);
+        const colSpecs = this.expandAxis(this.colAxis);
+        const rowHeaders = this.rowAxis.dims.map((dim) => dim.alias || PivotEngine.renderExpression(dim.expr).trim());
+        if (this.rowAxis.measuresOnAxis) {
+          rowHeaders.splice(this.rowAxis.measureLevel, 0, I18n.t("pivot.measureColumn"));
+        }
+        const columns = [];
+        const columnSpecs = [];
+        colSpecs.forEach((spec) => {
+          const label = spec.labels.filter((part) => part !== "").join(" · ");
+          columnSpecs.push(spec);
+          columns.push(label);
+        });
+        const rows = [];
+        rowSpecs.forEach((rowSpec) => {
+          const values = rowSpec.labels.slice();
+          columnSpecs.forEach((colSpec) => {
+            let measure = rowSpec.measure;
+            if (this.rowAxis.measuresOnAxis) {
+              measure = rowSpec.measure;
+            } else if (this.colAxis.measuresOnAxis) {
+              measure = colSpec.measure;
+            }
+            values.push(this.renderCell(rowSpec.entry, colSpec.entry, measure));
+          });
+          rows.push(values);
+        });
+        const layout = { columns: this.uniqueHeaders(rowHeaders.concat(columns)), rows: rows };
         const buildMs = performance.now() - startedAt;
         this.steps.push({
           label: I18n.t("pivot.step.build"),
@@ -2092,7 +2564,6 @@
         };
       }
     }
-
 
     /* --- 5.6b Parameters ({{ … }}) --------------------------------------- */
 

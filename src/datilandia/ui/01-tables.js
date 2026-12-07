@@ -202,6 +202,7 @@
         UiDependencies.renderIfVisible();
         UiDataLinks.update();
         UiHistory.record();
+        updateCursorPosition();
       },
 
       /** Repaints the sidebar and the active view. */
@@ -320,6 +321,7 @@
         document.getElementById("btn-structure").addEventListener("click", () => Ui.openStructure());
         document.getElementById("btn-close-structure").addEventListener("click", () => Ui.closeStructure());
         document.getElementById("btn-copiar-structure").addEventListener("click", () => Ui.copyStructure());
+        document.getElementById("btn-copiar-structure-fields").addEventListener("click", () => Ui.copyStructureFields());
         document.getElementById("dlg-structure").addEventListener("keydown", (event) => {
           if (event.key === "Escape") {
             Ui.closeStructure();
@@ -1686,6 +1688,7 @@
           return;
         }
         document.getElementById("structure-json-text").value = Ui.structureJson(table);
+        document.getElementById("structure-fields-text").value = Ui.structureFields(table);
         document.getElementById("dlg-structure-table").textContent = I18n.t("ui.tableTitle", { tableName: table.name });
         document.getElementById("dlg-structure").showModal();
         setStatus(I18n.t("ui.tableStructureHint", { tableName: table.name }));
@@ -1716,6 +1719,13 @@
         return JSON.stringify(Ui.structure(table), null, 2);
       },
 
+      /** Fields of the table as a vertical list, one per line and separated by
+       *  commas, ready to paste into the SELECT of a query. A name that is not
+       *  a plain identifier goes between brackets, as the SQL dialect needs. */
+      structureFields(table) {
+        return table.fields.map((field) => Utils.sqlIdentifier(field.name)).join(",\n");
+      },
+
       /** Copies the JSON of the structure to the clipboard (or leaves it
        *  selected when there is no permission). */
       async copyStructure() {
@@ -1726,6 +1736,25 @@
         try {
           await navigator.clipboard.writeText(text.value);
           setStatus(I18n.t("ui.tableStructureCopied"));
+          return;
+        } catch (err) {
+          // Without clipboard permission: it is selected so it can be copied with Ctrl+C.
+        }
+        text.focus();
+        text.select();
+        setStatus(I18n.t("ui.tableStructureCopyManual"));
+      },
+
+      /** Copies the list of fields to the clipboard (or leaves it selected when
+       *  there is no permission), ready to paste into a SELECT. */
+      async copyStructureFields() {
+        const text = document.getElementById("structure-fields-text");
+        if (text.value === "") {
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(text.value);
+          setStatus(I18n.t("ui.tableFieldsCopied"));
           return;
         } catch (err) {
           // Without clipboard permission: it is selected so it can be copied with Ctrl+C.

@@ -69,6 +69,7 @@
         document.getElementById("aj-name-project").value = Store.project.name;
         document.getElementById("aj-rows-tables").value = String(actual.rowsPerPageTable);
         document.getElementById("aj-rows-queries").value = String(actual.rowsPerPageQuery);
+        document.getElementById("aj-pivot-max").value = String(actual.pivotMaxMembers === undefined ? 200 : actual.pivotMaxMembers);
         document.getElementById("aj-import-separador").value = actual.importCsv.delimiter;
         document.getElementById("aj-import-otro").value = actual.importCsv.customDelimiter;
         document.getElementById("aj-import-header").checked = actual.importCsv.header;
@@ -93,9 +94,14 @@
         const name = fieldName.value.trim() || I18n.t("misc.untitled");
         const table = Math.floor(Number(document.getElementById("aj-rows-tables").value));
         const query = Math.floor(Number(document.getElementById("aj-rows-queries").value));
+        const pivotMax = Math.floor(Number(document.getElementById("aj-pivot-max").value));
         const warning = document.getElementById("aj-warning");
         if (!Number.isFinite(table) || table < 1 || !Number.isFinite(query) || query < 1) {
           warning.textContent = I18n.t("settings.rowsPerPageInvalid");
+          return;
+        }
+        if (!Number.isFinite(pivotMax) || pivotMax < 1) {
+          warning.textContent = I18n.t("settings.pivotMaxMembersInvalid");
           return;
         }
         const antes = JSON.stringify(Settings.current);
@@ -103,6 +109,7 @@
           language: Settings.current.language,
           rowsPerPageTable: table,
           rowsPerPageQuery: query,
+          pivotMaxMembers: pivotMax,
           importCsv: {
             delimiter: document.getElementById("aj-import-separador").value,
             customDelimiter: document.getElementById("aj-import-otro").value.slice(0, 1),

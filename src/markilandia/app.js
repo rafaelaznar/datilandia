@@ -3380,14 +3380,14 @@ markilandia.
         { region: 'S', year: 2023, amount: 30 },
       ];
       const project = { name: 'pivot', tables: [sales], queries: [] };
-      const sql = 'PIVOT (SELECT region WHERE year = {{ 2023..2024 | Y }}) BY (SELECT year) FROM sales VALUES SUM(amount + {{ 0..0 | M }}) AS total';
+      const sql = 'PIVOT FROM sales WHERE year = {{ 2023..2024 | Y }} ROWS region COLUMNS year VALUES SUM(amount + {{ 0..0 | M }}) AS total';
       const outcome = ENGINE.SqlEngine.runSafe(sql, project, null, [1, 0]);
       assert(outcome.ok, 'the PIVOT with two parameters runs: ' + (outcome.error && outcome.error.message));
       assert(JSON.stringify(outcome.result.columns) === JSON.stringify(['region', '2024']), 'the column axis uses its own selection');
       assert(JSON.stringify(outcome.result.rows) === JSON.stringify([['N', 20]]), 'the cells use the same selections');
 
       project.queries.push({ name: 'years', description: '', sql: 'SELECT DISTINCT year FROM sales ORDER BY year' });
-      const inSql = 'PIVOT (SELECT region WHERE year IN {{ years | Y }}) BY (SELECT year) FROM sales VALUES SUM(amount) AS total';
+      const inSql = 'PIVOT FROM sales WHERE year IN {{ years | Y }} ROWS region COLUMNS year VALUES SUM(amount) AS total';
       const analysis = ENGINE.SqlParams.analyze(inSql, project);
       assert(analysis.params[0].listContext === true, 'an IN parameter is a list');
       const inRun = ENGINE.SqlEngine.runSafe(inSql, project, null, [1]);

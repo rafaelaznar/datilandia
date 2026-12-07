@@ -4709,7 +4709,11 @@ A range parameter filters the PIVOT source.
 Keywords: `enterprise`, `parameters`, `pivot`
 
 ```sql
-PIVOT (SELECT status WHERE id_warehouse = {{ 1..8 | Warehouse }}) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales
+PIVOT FROM sales
+WHERE (id_warehouse = {{ 1..8 | Warehouse }})
+ROWS    status
+COLUMNS payment_method
+VALUES  COUNT(*) AS sales;
 ```
 
 {{query:H18 · Parameter in PIVOT base filter}}
@@ -4721,7 +4725,11 @@ The parameter chooses the row members of a PIVOT axis.
 Keywords: `enterprise`, `parameters`, `pivot`
 
 ```sql
-PIVOT (SELECT status WHERE id_warehouse = {{ 1..8 | Warehouse }}) BY (SELECT priority) FROM customer_orders VALUES COUNT(*) AS orders
+PIVOT FROM customer_orders
+WHERE (id_warehouse = {{ 1..8 | Warehouse }})
+ROWS    status
+COLUMNS priority
+VALUES  COUNT(*) AS orders;
 ```
 
 {{query:H19 · Parameter in PIVOT axis}}
@@ -4771,7 +4779,10 @@ A basic PIVOT with one row axis, one column axis and COUNT(*) as measure.
 Keywords: `enterprise`, `pivot`, `count`, `sales`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales
+PIVOT FROM sales
+ROWS    status
+COLUMNS payment_method
+VALUES  COUNT(*) AS sales;
 ```
 
 {{query:I01 · Sales by status and payment method}}
@@ -4783,7 +4794,10 @@ PIVOT over a three-table join; SUM is the measure.
 Keywords: `enterprise`, `pivot`, `sum`, `join`, `revenue`
 
 ```sql
-PIVOT (SELECT w.name AS warehouse) BY (SELECT s.status) FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES SUM(sl.quantity * sl.unit_price * (1 - sl.discount_pct / 100.0)) AS revenue
+PIVOT FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse
+ROWS    w.name AS warehouse
+COLUMNS s.status
+VALUES  SUM(sl.quantity * sl.unit_price * (1 - sl.discount_pct / 100.0)) AS revenue;
 ```
 
 {{query:I02 · Revenue by warehouse and status}}
@@ -4795,7 +4809,10 @@ SUM of the sold quantity by warehouse and status.
 Keywords: `enterprise`, `pivot`, `sum`, `units`, `warehouses`
 
 ```sql
-PIVOT (SELECT w.name AS warehouse) BY (SELECT s.status) FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES SUM(sl.quantity) AS units
+PIVOT FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse
+ROWS    w.name AS warehouse
+COLUMNS s.status
+VALUES  SUM(sl.quantity) AS units;
 ```
 
 {{query:I03 · Units by warehouse and status}}
@@ -4807,19 +4824,26 @@ A SUBSTR expression as the row dimension.
 Keywords: `enterprise`, `pivot`, `date`, `expression`
 
 ```sql
-PIVOT (SELECT SUBSTR(sale_date, 1, 7) AS month) BY (SELECT status) FROM sales VALUES COUNT(*) AS sales
+PIVOT FROM sales
+ROWS    SUBSTR(sale_date, 1, 7) AS month
+COLUMNS status
+VALUES  COUNT(*) AS sales;
 ```
 
 {{query:I04 · Sales by month and status}}
 
 #### I05 · Sales by status and top months
 
-TOP limits the last column dimension to six months.
+LIMIT limits the last column dimension to six months.
 
-Keywords: `enterprise`, `pivot`, `top`, `date`
+Keywords: `enterprise`, `pivot`, `limit`, `date`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT SUBSTR(sale_date, 1, 7) AS month TOP 6 BY COUNT(*)) FROM sales VALUES COUNT(*) AS sales
+PIVOT FROM sales
+ROWS    status
+COLUMNS SUBSTR(sale_date, 1, 7) AS month
+        LIMIT 6 RANKED BY COUNT(*) DESC
+VALUES  COUNT(*) AS sales;
 ```
 
 {{query:I05 · Sales by status and top months}}
@@ -4831,7 +4855,10 @@ PIVOT over customer_orders with COUNT(*).
 Keywords: `enterprise`, `pivot`, `customer_orders`
 
 ```sql
-PIVOT (SELECT priority) BY (SELECT status) FROM customer_orders VALUES COUNT(*) AS orders
+PIVOT FROM customer_orders
+ROWS    priority
+COLUMNS status
+VALUES  COUNT(*) AS orders;
 ```
 
 {{query:I06 · Orders by priority and status}}
@@ -4843,7 +4870,10 @@ Joins warehouses to show their names in the row axis.
 Keywords: `enterprise`, `pivot`, `join`, `warehouses`
 
 ```sql
-PIVOT (SELECT w.name AS warehouse) BY (SELECT co.priority) FROM customer_orders AS co INNER JOIN warehouses AS w ON w.id_warehouse = co.id_warehouse VALUES COUNT(*) AS orders
+PIVOT FROM customer_orders AS co INNER JOIN warehouses AS w ON w.id_warehouse = co.id_warehouse
+ROWS    w.name AS warehouse
+COLUMNS co.priority
+VALUES  COUNT(*) AS orders;
 ```
 
 {{query:I07 · Orders by warehouse and priority}}
@@ -4855,19 +4885,26 @@ PIVOT over purchases.
 Keywords: `enterprise`, `pivot`, `purchases`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM purchases VALUES COUNT(*) AS purchases
+PIVOT FROM purchases
+ROWS    status
+COLUMNS payment_method
+VALUES  COUNT(*) AS purchases;
 ```
 
 {{query:I08 · Purchases by status and payment method}}
 
 #### I09 · Supplier spend by status
 
-TOP five suppliers by purchase spend.
+LIMIT five suppliers ranked by purchase spend.
 
-Keywords: `enterprise`, `pivot`, `top`, `suppliers`, `sum`
+Keywords: `enterprise`, `pivot`, `limit`, `suppliers`, `sum`
 
 ```sql
-PIVOT (SELECT s.name AS supplier TOP 5 BY SUM(pl.quantity * pl.unit_cost * (1 - pl.discount_pct / 100.0))) BY (SELECT pu.status) FROM purchases AS pu INNER JOIN purchase_lines AS pl ON pl.id_purchase = pu.id_purchase INNER JOIN suppliers AS s ON s.id_supplier = pu.id_supplier VALUES SUM(pl.quantity * pl.unit_cost * (1 - pl.discount_pct / 100.0)) AS spend
+PIVOT FROM purchases AS pu INNER JOIN purchase_lines AS pl ON pl.id_purchase = pu.id_purchase INNER JOIN suppliers AS s ON s.id_supplier = pu.id_supplier
+ROWS    s.name AS supplier
+        LIMIT 5 RANKED BY SUM(pl.quantity * pl.unit_cost * (1 - pl.discount_pct / 100.0)) DESC
+COLUMNS pu.status
+VALUES  SUM(pl.quantity * pl.unit_cost * (1 - pl.discount_pct / 100.0)) AS spend;
 ```
 
 {{query:I09 · Supplier spend by status}}
@@ -4879,7 +4916,10 @@ SUM of purchase quantities.
 Keywords: `enterprise`, `pivot`, `sum`, `purchases`
 
 ```sql
-PIVOT (SELECT w.name AS warehouse) BY (SELECT pu.status) FROM purchases AS pu INNER JOIN purchase_lines AS pl ON pl.id_purchase = pu.id_purchase INNER JOIN warehouses AS w ON w.id_warehouse = pu.id_warehouse VALUES SUM(pl.quantity) AS units
+PIVOT FROM purchases AS pu INNER JOIN purchase_lines AS pl ON pl.id_purchase = pu.id_purchase INNER JOIN warehouses AS w ON w.id_warehouse = pu.id_warehouse
+ROWS    w.name AS warehouse
+COLUMNS pu.status
+VALUES  SUM(pl.quantity) AS units;
 ```
 
 {{query:I10 · Purchase units by warehouse and status}}
@@ -4891,7 +4931,11 @@ COUNT and AVG over the product catalogue.
 Keywords: `enterprise`, `pivot`, `products`, `avg`
 
 ```sql
-PIVOT (SELECT l.name AS line) BY (SELECT p.is_active) FROM products AS p INNER JOIN product_lines AS l ON l.id_line = p.id_line VALUES COUNT(*) AS products, AVG(p.unit_price) AS avg_price
+PIVOT FROM products AS p INNER JOIN product_lines AS l ON l.id_line = p.id_line
+ROWS    l.name AS line
+COLUMNS p.is_active
+VALUES  COUNT(*) AS products,
+        AVG(p.unit_price) AS avg_price;
 ```
 
 {{query:I11 · Products by line and active flag}}
@@ -4903,7 +4947,14 @@ COUNT, SUM, AVG, MIN and MAX in the same PIVOT.
 Keywords: `enterprise`, `pivot`, `aggregates`, `products`
 
 ```sql
-PIVOT (SELECT l.name AS line) BY (SELECT p.is_active) FROM products AS p INNER JOIN product_lines AS l ON l.id_line = p.id_line VALUES COUNT(*) AS products, SUM(p.unit_price) AS total_price, AVG(p.unit_price) AS avg_price, MIN(p.unit_price) AS min_price, MAX(p.unit_price) AS max_price
+PIVOT FROM products AS p INNER JOIN product_lines AS l ON l.id_line = p.id_line
+ROWS    l.name AS line
+COLUMNS p.is_active
+VALUES  COUNT(*) AS products,
+        SUM(p.unit_price) AS total_price,
+        AVG(p.unit_price) AS avg_price,
+        MIN(p.unit_price) AS min_price,
+        MAX(p.unit_price) AS max_price;
 ```
 
 {{query:I12 · Product prices: every aggregate}}
@@ -4915,7 +4966,10 @@ SUM of inventory quantities by warehouse and product line.
 Keywords: `enterprise`, `pivot`, `inventory`, `sum`
 
 ```sql
-PIVOT (SELECT w.name AS warehouse) BY (SELECT l.name AS line) FROM inventory AS i INNER JOIN warehouses AS w ON w.id_warehouse = i.id_warehouse INNER JOIN products AS p ON p.id_product = i.id_product INNER JOIN product_lines AS l ON l.id_line = p.id_line VALUES SUM(i.quantity) AS units
+PIVOT FROM inventory AS i INNER JOIN warehouses AS w ON w.id_warehouse = i.id_warehouse INNER JOIN products AS p ON p.id_product = i.id_product INNER JOIN product_lines AS l ON l.id_line = p.id_line
+ROWS    w.name AS warehouse
+COLUMNS l.name AS line
+VALUES  SUM(i.quantity) AS units;
 ```
 
 {{query:I13 · Stock by warehouse and line}}
@@ -4927,7 +4981,10 @@ The same data with the axes swapped.
 Keywords: `enterprise`, `pivot`, `inventory`, `axes`
 
 ```sql
-PIVOT (SELECT l.name AS line) BY (SELECT w.name AS warehouse) FROM inventory AS i INNER JOIN warehouses AS w ON w.id_warehouse = i.id_warehouse INNER JOIN products AS p ON p.id_product = i.id_product INNER JOIN product_lines AS l ON l.id_line = p.id_line VALUES SUM(i.quantity) AS units
+PIVOT FROM inventory AS i INNER JOIN warehouses AS w ON w.id_warehouse = i.id_warehouse INNER JOIN products AS p ON p.id_product = i.id_product INNER JOIN product_lines AS l ON l.id_line = p.id_line
+ROWS    l.name AS line
+COLUMNS w.name AS warehouse
+VALUES  SUM(i.quantity) AS units;
 ```
 
 {{query:I14 · Stock by line and warehouse}}
@@ -4939,7 +4996,10 @@ COUNT over invoices.
 Keywords: `enterprise`, `pivot`, `invoices`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM invoices VALUES COUNT(*) AS invoices
+PIVOT FROM invoices
+ROWS    status
+COLUMNS payment_method
+VALUES  COUNT(*) AS invoices;
 ```
 
 {{query:I15 · Invoices by status and payment method}}
@@ -4951,7 +5011,10 @@ A date expression in the row axis.
 Keywords: `enterprise`, `pivot`, `date`, `invoices`
 
 ```sql
-PIVOT (SELECT SUBSTR(invoice_date, 1, 7) AS month) BY (SELECT status) FROM invoices VALUES COUNT(*) AS invoices
+PIVOT FROM invoices
+ROWS    SUBSTR(invoice_date, 1, 7) AS month
+COLUMNS status
+VALUES  COUNT(*) AS invoices;
 ```
 
 {{query:I16 · Invoices by month and status}}
@@ -4963,7 +5026,11 @@ SUM of payment amounts.
 Keywords: `enterprise`, `pivot`, `payments`, `sum`
 
 ```sql
-PIVOT (SELECT method) BY (SELECT SUBSTR(payment_date, 1, 7) AS month TOP 6 BY SUM(amount)) FROM payments VALUES SUM(amount) AS amount
+PIVOT FROM payments
+ROWS    method
+COLUMNS SUBSTR(payment_date, 1, 7) AS month
+        LIMIT 6 RANKED BY SUM(amount) DESC
+VALUES  SUM(amount) AS amount;
 ```
 
 {{query:I17 · Payments by method and month}}
@@ -4975,19 +5042,26 @@ COUNT over delivery notes.
 Keywords: `enterprise`, `pivot`, `delivery`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT carrier) FROM delivery_notes VALUES COUNT(*) AS deliveries
+PIVOT FROM delivery_notes
+ROWS    status
+COLUMNS carrier
+VALUES  COUNT(*) AS deliveries;
 ```
 
 {{query:I18 · Deliveries by status and carrier}}
 
 #### I19 · Deliveries by carrier and top statuses
 
-TOP three statuses as columns.
+LIMIT three statuses as columns.
 
-Keywords: `enterprise`, `pivot`, `top`, `delivery`
+Keywords: `enterprise`, `pivot`, `limit`, `delivery`
 
 ```sql
-PIVOT (SELECT carrier) BY (SELECT status TOP 3 BY COUNT(*)) FROM delivery_notes VALUES COUNT(*) AS deliveries
+PIVOT FROM delivery_notes
+ROWS    carrier
+COLUMNS status
+        LIMIT 3 RANKED BY COUNT(*) DESC
+VALUES  COUNT(*) AS deliveries;
 ```
 
 {{query:I19 · Deliveries by carrier and top statuses}}
@@ -4999,7 +5073,11 @@ COUNT and AVG credit limit.
 Keywords: `enterprise`, `pivot`, `customers`, `avg`
 
 ```sql
-PIVOT (SELECT segment) BY (SELECT is_active) FROM customers VALUES COUNT(*) AS customers, AVG(credit_limit) AS avg_credit
+PIVOT FROM customers
+ROWS    segment
+COLUMNS is_active
+VALUES  COUNT(*) AS customers,
+        AVG(credit_limit) AS avg_credit;
 ```
 
 {{query:I20 · Customers by segment and active flag}}
@@ -5011,7 +5089,10 @@ PIVOT over a three-table join.
 Keywords: `enterprise`, `pivot`, `join`, `customers`, `countries`
 
 ```sql
-PIVOT (SELECT co.name AS country) BY (SELECT cu.segment) FROM customers AS cu INNER JOIN cities AS ci ON ci.id_city = cu.id_city INNER JOIN countries AS co ON co.id_country = ci.id_country VALUES COUNT(*) AS customers
+PIVOT FROM customers AS cu INNER JOIN cities AS ci ON ci.id_city = cu.id_city INNER JOIN countries AS co ON co.id_country = ci.id_country
+ROWS    co.name AS country
+COLUMNS cu.segment
+VALUES  COUNT(*) AS customers;
 ```
 
 {{query:I21 · Customers by country and segment}}
@@ -5023,7 +5104,10 @@ COUNT of suppliers by country and active flag.
 Keywords: `enterprise`, `pivot`, `suppliers`, `countries`
 
 ```sql
-PIVOT (SELECT co.name AS country) BY (SELECT s.is_active) FROM suppliers AS s INNER JOIN cities AS ci ON ci.id_city = s.id_city INNER JOIN countries AS co ON co.id_country = ci.id_country VALUES COUNT(*) AS suppliers
+PIVOT FROM suppliers AS s INNER JOIN cities AS ci ON ci.id_city = s.id_city INNER JOIN countries AS co ON co.id_country = ci.id_country
+ROWS    co.name AS country
+COLUMNS s.is_active
+VALUES  COUNT(*) AS suppliers;
 ```
 
 {{query:I22 · Suppliers by country and active flag}}
@@ -5035,7 +5119,10 @@ A boolean expression as the column dimension.
 Keywords: `enterprise`, `pivot`, `employees`, `expression`
 
 ```sql
-PIVOT (SELECT role) BY (SELECT id_employee <= 6) FROM employees VALUES COUNT(*) AS employees
+PIVOT FROM employees
+ROWS    role
+COLUMNS id_employee <= 6
+VALUES  COUNT(*) AS employees;
 ```
 
 {{query:I23 · Employees by role and seniority}}
@@ -5047,7 +5134,10 @@ Joins employees to show the representative name.
 Keywords: `enterprise`, `pivot`, `employees`, `sales`
 
 ```sql
-PIVOT (SELECT e.name AS representative) BY (SELECT s.status) FROM sales AS s INNER JOIN employees AS e ON e.id_employee = s.id_sales_rep VALUES COUNT(*) AS sales
+PIVOT FROM sales AS s INNER JOIN employees AS e ON e.id_employee = s.id_sales_rep
+ROWS    e.name AS representative
+COLUMNS s.status
+VALUES  COUNT(*) AS sales;
 ```
 
 {{query:I24 · Sales by representative and status}}
@@ -5059,7 +5149,12 @@ The PIVOT WHERE filters source rows; the BY WHERE chooses visible columns.
 Keywords: `enterprise`, `pivot`, `where`, `filter`
 
 ```sql
-PIVOT (SELECT status WHERE status <> 'cancelled') BY (SELECT payment_method WHERE payment_method IN ('card', 'transfer')) FROM sales VALUES COUNT(*) AS sales
+PIVOT FROM sales
+WHERE (status <> 'cancelled')
+ROWS    status
+COLUMNS payment_method
+        KEEP payment_method IN ('card', 'transfer')
+VALUES  COUNT(*) AS sales;
 ```
 
 {{query:I25 · Base and column filters}}
@@ -5071,7 +5166,11 @@ NULLS AS labels the null member of the row axis.
 Keywords: `enterprise`, `pivot`, `nulls`, `label`
 
 ```sql
-PIVOT (SELECT id_customer_order NULLS AS '(no order)' TOP 5 BY COUNT(*)) BY (SELECT status) FROM sales VALUES COUNT(*) AS sales
+PIVOT FROM sales
+ROWS    id_customer_order NULLS AS '(no order)'
+        LIMIT 5 RANKED BY COUNT(*) DESC
+COLUMNS status
+VALUES  COUNT(*) AS sales;
 ```
 
 {{query:I26 · Null member with a label}}
@@ -5083,43 +5182,60 @@ NULLS HIDE removes the null member from the display.
 Keywords: `enterprise`, `pivot`, `nulls`, `hide`
 
 ```sql
-PIVOT (SELECT id_customer_order NULLS HIDE TOP 5 BY COUNT(*)) BY (SELECT status) FROM sales VALUES COUNT(*) AS sales
+PIVOT FROM sales
+ROWS    id_customer_order NULLS HIDE
+        LIMIT 5 RANKED BY COUNT(*) DESC
+COLUMNS status
+VALUES  COUNT(*) AS sales;
 ```
 
 {{query:I27 · Hidden null member}}
 
 #### I28 · Excluded null rows
 
-NULLS EXCLUDE removes the source rows with a null dimension.
+Source rows with a null dimension are removed with WHERE expr IS NOT NULL.
 
 Keywords: `enterprise`, `pivot`, `nulls`, `exclude`
 
 ```sql
-PIVOT (SELECT id_customer_order NULLS EXCLUDE TOP 5 BY COUNT(*)) BY (SELECT status) FROM sales VALUES COUNT(*) AS sales
+PIVOT FROM sales
+WHERE (id_customer_order) IS NOT NULL
+ROWS    id_customer_order
+        LIMIT 5 RANKED BY COUNT(*) DESC
+COLUMNS status
+VALUES  COUNT(*) AS sales;
 ```
 
 {{query:I28 · Excluded null rows}}
 
 #### I29 · Top warehouses by revenue
 
-TOP with BY aggregate on the row axis.
+LIMIT n RANKED BY an aggregate on the row axis.
 
-Keywords: `enterprise`, `pivot`, `top`, `revenue`
+Keywords: `enterprise`, `pivot`, `limit`, `revenue`
 
 ```sql
-PIVOT (SELECT w.name AS warehouse TOP 5 BY SUM(sl.quantity * sl.unit_price)) BY (SELECT s.status) FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES SUM(sl.quantity * sl.unit_price) AS revenue
+PIVOT FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse
+ROWS    w.name AS warehouse
+        LIMIT 5 RANKED BY SUM(sl.quantity * sl.unit_price) DESC
+COLUMNS s.status
+VALUES  SUM(sl.quantity * sl.unit_price) AS revenue;
 ```
 
 {{query:I29 · Top warehouses by revenue}}
 
 #### I30 · Bottom warehouses by revenue
 
-BOTTOM with BY aggregate on the row axis.
+LIMIT n RANKED BY an aggregate ASC on the row axis.
 
-Keywords: `enterprise`, `pivot`, `bottom`, `revenue`
+Keywords: `enterprise`, `pivot`, `limit`, `revenue`
 
 ```sql
-PIVOT (SELECT w.name AS warehouse BOTTOM 5 BY SUM(sl.quantity * sl.unit_price)) BY (SELECT s.status) FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES SUM(sl.quantity * sl.unit_price) AS revenue
+PIVOT FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse
+ROWS    w.name AS warehouse
+        LIMIT 5 RANKED BY SUM(sl.quantity * sl.unit_price) ASC
+COLUMNS s.status
+VALUES  SUM(sl.quantity * sl.unit_price) AS revenue;
 ```
 
 {{query:I30 · Bottom warehouses by revenue}}
@@ -5128,22 +5244,31 @@ PIVOT (SELECT w.name AS warehouse BOTTOM 5 BY SUM(sl.quantity * sl.unit_price)) 
 
 WITHIN PARENT ranks the second row dimension inside each warehouse.
 
-Keywords: `enterprise`, `pivot`, `within-parent`, `top`
+Keywords: `enterprise`, `pivot`, `within-parent`, `limit`
 
 ```sql
-PIVOT (SELECT w.name AS warehouse, s.status TOP 2 BY COUNT(*) WITHIN PARENT) BY (SELECT s.payment_method) FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES COUNT(*) AS sales
+PIVOT FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse
+ROWS    w.name AS warehouse,
+        s.status
+        LIMIT 2 RANKED BY COUNT(*) DESC WITHIN PARENT
+COLUMNS s.payment_method
+VALUES  COUNT(*) AS sales;
 ```
 
 {{query:I31 · Top statuses within each warehouse}}
 
 #### I32 · Other warehouses grouped
 
-OTHERS AS groups the members outside TOP into one row.
+OTHERS AS groups the members outside LIMIT into one row.
 
-Keywords: `enterprise`, `pivot`, `others`, `top`
+Keywords: `enterprise`, `pivot`, `others`, `limit`
 
 ```sql
-PIVOT (SELECT w.name AS warehouse TOP 3 BY SUM(sl.quantity * sl.unit_price) OTHERS AS 'Other warehouses') BY (SELECT s.status) FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES SUM(sl.quantity * sl.unit_price) AS revenue
+PIVOT FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse
+ROWS    w.name AS warehouse
+        LIMIT 3 RANKED BY SUM(sl.quantity * sl.unit_price) DESC OTHERS AS 'Other warehouses'
+COLUMNS s.status
+VALUES  SUM(sl.quantity * sl.unit_price) AS revenue;
 ```
 
 {{query:I32 · Other warehouses grouped}}
@@ -5155,7 +5280,11 @@ OTHERS HIDE removes the other members.
 Keywords: `enterprise`, `pivot`, `others`, `hide`
 
 ```sql
-PIVOT (SELECT w.name AS warehouse TOP 3 BY SUM(sl.quantity * sl.unit_price) OTHERS HIDE) BY (SELECT s.status) FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES SUM(sl.quantity * sl.unit_price) AS revenue
+PIVOT FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse
+ROWS    w.name AS warehouse
+        LIMIT 3 RANKED BY SUM(sl.quantity * sl.unit_price) DESC
+COLUMNS s.status
+VALUES  SUM(sl.quantity * sl.unit_price) AS revenue;
 ```
 
 {{query:I33 · Hidden other warehouses}}
@@ -5167,31 +5296,42 @@ The axis ORDER BY uses the measure.
 Keywords: `enterprise`, `pivot`, `order`
 
 ```sql
-PIVOT (SELECT status ORDER BY COUNT(*) DESC) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales
+PIVOT FROM sales
+ROWS    status
+        ORDER BY COUNT(*) DESC
+COLUMNS payment_method
+VALUES  COUNT(*) AS sales;
 ```
 
 {{query:I34 · Order rows by a measure}}
 
-#### I35 · Having on a measure
+#### I35 · KEEP on a measure
 
-HAVING filters row members after aggregating.
+KEEP filters the members of the axis after aggregating.
 
 Keywords: `enterprise`, `pivot`, `having`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales HAVING COUNT(*) > 10
+PIVOT FROM sales
+ROWS    status
+        KEEP COUNT(*) > 10
+COLUMNS payment_method
+VALUES  COUNT(*) AS sales;
 ```
 
-{{query:I35 · Having on a measure}}
+{{query:I35 · KEEP on a measure}}
 
 #### I36 · No totals
 
-TOTALS NONE is explicit and equivalent to omitting TOTALS.
+To have no totals, omit TOTALS.
 
 Keywords: `enterprise`, `pivot`, `totals`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales TOTALS NONE
+PIVOT FROM sales
+ROWS    status
+COLUMNS payment_method
+VALUES  COUNT(*) AS sales;
 ```
 
 {{query:I36 · No totals}}
@@ -5203,7 +5343,11 @@ TOTALS ALL adds a grand total to rows and columns.
 Keywords: `enterprise`, `pivot`, `totals`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales TOTALS ALL
+PIVOT FROM sales
+ROWS    status
+COLUMNS payment_method
+VALUES  COUNT(*) AS sales
+TOTALS ALL COMPUTE FROM SOURCE;
 ```
 
 {{query:I37 · Totals on both axes}}
@@ -5215,7 +5359,11 @@ A row grand total with a label and POSITION BEFORE.
 Keywords: `enterprise`, `pivot`, `totals`, `position`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales TOTALS ROWS GRAND POSITION BEFORE AS 'Total rows'
+PIVOT FROM sales
+ROWS    status
+COLUMNS payment_method
+VALUES  COUNT(*) AS sales
+TOTALS ON ROWS GRAND POSITION BEFORE AS 'Total rows' COMPUTE FROM SOURCE;
 ```
 
 {{query:I38 · Row total before the rows}}
@@ -5227,7 +5375,11 @@ A column grand total with a label and POSITION AFTER.
 Keywords: `enterprise`, `pivot`, `totals`, `position`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales TOTALS COLUMNS GRAND POSITION AFTER AS 'Total columns'
+PIVOT FROM sales
+ROWS    status
+COLUMNS payment_method
+VALUES  COUNT(*) AS sales
+TOTALS ON COLUMNS GRAND AS 'Total columns' COMPUTE FROM SOURCE;
 ```
 
 {{query:I39 · Column total after the columns}}
@@ -5239,22 +5391,31 @@ SUBTOTAL BY adds a partial total for each warehouse.
 Keywords: `enterprise`, `pivot`, `subtotal`
 
 ```sql
-PIVOT (SELECT w.name AS warehouse, s.status) BY (SELECT s.payment_method) FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES COUNT(*) AS sales TOTALS ROWS SUBTOTAL BY warehouse
+PIVOT FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse
+ROWS    w.name AS warehouse,
+        s.status
+COLUMNS s.payment_method
+VALUES  COUNT(*) AS sales
+TOTALS ON ROWS SUBTOTAL BY warehouse COMPUTE FROM SOURCE;
 ```
 
 {{query:I40 · Subtotal by warehouse}}
 
-#### I41 · Totals computed from cells
+#### I41 · Totals computed from visible rows
 
-COMPUTE CELLS builds the total from the visible cells.
+COMPUTE FROM VISIBLE recomputes the total from the visible source rows.
 
 Keywords: `enterprise`, `pivot`, `totals`, `compute`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales TOTALS ROWS GRAND COMPUTE CELLS
+PIVOT FROM sales
+ROWS    status
+COLUMNS payment_method
+VALUES  COUNT(*) AS sales
+TOTALS ON ROWS GRAND COMPUTE FROM VISIBLE;
 ```
 
-{{query:I41 · Totals computed from cells}}
+{{query:I41 · Totals computed from visible rows}}
 
 #### I42 · Only one measure in the totals
 
@@ -5263,43 +5424,60 @@ ONLY limits the total to one measure.
 Keywords: `enterprise`, `pivot`, `totals`, `only`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales, SUM(1) AS total TOTALS ROWS GRAND ONLY sales
+PIVOT FROM sales
+ROWS    status
+COLUMNS payment_method
+VALUES  COUNT(*) AS sales,
+        SUM(1) AS total
+TOTALS ON ROWS GRAND ONLY sales COMPUTE FROM SOURCE;
 ```
 
 {{query:I42 · Only one measure in the totals}}
 
 #### I43 · Exclude hidden members from totals
 
-EXCLUDE HIDDEN computes totals without the hidden members.
+COMPUTE FROM VISIBLE computes totals with the visible members only.
 
 Keywords: `enterprise`, `pivot`, `totals`, `hidden`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales TOTALS ROWS GRAND EXCLUDE HIDDEN
+PIVOT FROM sales
+ROWS    status
+COLUMNS payment_method
+VALUES  COUNT(*) AS sales
+TOTALS ON ROWS GRAND COMPUTE FROM VISIBLE;
 ```
 
 {{query:I43 · Exclude hidden members from totals}}
 
 #### I44 · Fill empty cells
 
-FILL EMPTY replaces intersections with no rows.
+NO_DATA replaces intersections with no rows.
 
 Keywords: `enterprise`, `pivot`, `fill`, `empty`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT carrier) FROM delivery_notes VALUES COUNT(*) AS deliveries TOTALS NONE FILL EMPTY '-'
+PIVOT FROM delivery_notes
+ROWS    status
+COLUMNS carrier
+VALUES  COUNT(*) AS deliveries
+DEFAULT FILL NO_DATA '-';
 ```
 
 {{query:I44 · Fill empty cells}}
 
 #### I45 · Fill null values
 
-FILL NULLVALUE replaces cells whose aggregate is null.
+NULL_RESULT replaces cells whose aggregate is null.
 
 Keywords: `enterprise`, `pivot`, `fill`, `null`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES SUM(NULL) AS n TOTALS NONE FILL NULLVALUE 'n/a'
+PIVOT FROM sales
+ROWS    status
+COLUMNS payment_method
+VALUES  SUM(NULL) AS n
+DEFAULT FILL NULL_RESULT 'n/a';
 ```
 
 {{query:I45 · Fill null values}}
@@ -5311,7 +5489,11 @@ A global FILL applies to both empty and null cells.
 Keywords: `enterprise`, `pivot`, `fill`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES SUM(NULL) AS n TOTALS NONE FILL '~'
+PIVOT FROM sales
+ROWS    status
+COLUMNS payment_method
+VALUES  SUM(NULL) AS n
+DEFAULT FILL '~';
 ```
 
 {{query:I46 · Global fill}}
@@ -5323,91 +5505,121 @@ A measure can carry its own FILL value.
 Keywords: `enterprise`, `pivot`, `fill`, `measure`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES SUM(1) AS n FILL 0
+PIVOT FROM sales
+ROWS    status
+COLUMNS payment_method
+VALUES  SUM(1) AS n FILL 0;
 ```
 
 {{query:I47 · Per-measure fill}}
 
 #### I48 · Percentage of row
 
-SHOW AS PCT_OF ROW returns a proportion of the row.
+SHOW PCT_OF_ROW_TOTAL returns a proportion of its row total.
 
 Keywords: `enterprise`, `pivot`, `percentage`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) SHOW AS PCT_OF ROW AS pct
+PIVOT FROM sales
+ROWS    status
+COLUMNS payment_method
+VALUES  COUNT(*) SHOW PCT_OF_ROW_TOTAL AS pct;
 ```
 
 {{query:I48 · Percentage of row}}
 
 #### I49 · Percentage of column
 
-SHOW AS PCT_OF COLUMN returns a proportion of the column.
+SHOW PCT_OF_COLUMN_TOTAL returns a proportion of its column total.
 
 Keywords: `enterprise`, `pivot`, `percentage`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) SHOW AS PCT_OF COLUMN AS pct
+PIVOT FROM sales
+ROWS    status
+COLUMNS payment_method
+VALUES  COUNT(*) SHOW PCT_OF_COLUMN_TOTAL AS pct;
 ```
 
 {{query:I49 · Percentage of column}}
 
 #### I50 · Percentage of grand total
 
-SHOW AS PCT_OF GRAND divides by the grand total.
+SHOW PCT_OF_GRAND_TOTAL divides by the grand total.
 
 Keywords: `enterprise`, `pivot`, `percentage`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) SHOW AS PCT_OF GRAND AS pct
+PIVOT FROM sales
+ROWS    status
+COLUMNS payment_method
+VALUES  COUNT(*) SHOW PCT_OF_GRAND_TOTAL AS pct;
 ```
 
 {{query:I50 · Percentage of grand total}}
 
 #### I51 · Percentage of parent row
 
-SHOW AS PCT_OF PARENT_ROW with two row dimensions.
+SHOW PCT_OF_ROW_PARENT with two row dimensions.
 
 Keywords: `enterprise`, `pivot`, `percentage`, `parent`
 
 ```sql
-PIVOT (SELECT w.name AS warehouse, s.status) BY (SELECT s.payment_method) FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES COUNT(*) SHOW AS PCT_OF PARENT_ROW AS pct
+PIVOT FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse
+ROWS    w.name AS warehouse,
+        s.status
+COLUMNS s.payment_method
+VALUES  COUNT(*) SHOW PCT_OF_ROW_PARENT AS pct;
 ```
 
 {{query:I51 · Percentage of parent row}}
 
 #### I52 · Percentage of parent column
 
-SHOW AS PCT_OF PARENT_COLUMN with two column dimensions.
+SHOW PCT_OF_COLUMN_PARENT with two column dimensions.
 
 Keywords: `enterprise`, `pivot`, `percentage`, `parent`
 
 ```sql
-PIVOT (SELECT s.status) BY (SELECT w.name AS warehouse, s.payment_method) FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES COUNT(*) SHOW AS PCT_OF PARENT_COLUMN AS pct
+PIVOT FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse
+ROWS    s.status
+COLUMNS w.name AS warehouse,
+        s.payment_method
+VALUES  COUNT(*) SHOW PCT_OF_COLUMN_PARENT AS pct;
 ```
 
 {{query:I52 · Percentage of parent column}}
 
-#### I53 · Measures on rows
+#### I53 · MEASURES on the rows
 
-MEASURES ON ROWS puts the measures in the row axis.
+MEASURES placed in ROWS puts the measures on the row axis.
 
 Keywords: `enterprise`, `pivot`, `measures`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales, SUM(1) AS total MEASURES ON ROWS
+PIVOT FROM sales
+ROWS    status,
+        MEASURES
+COLUMNS payment_method
+VALUES  COUNT(*) AS sales,
+        SUM(1) AS total;
 ```
 
-{{query:I53 · Measures on rows}}
+{{query:I53 · MEASURES on the rows}}
 
 #### I54 · Measures on columns
 
-MEASURES ON COLUMNS is the default layout.
+With several measures and no MEASURES, it goes in the innermost level of COLUMNS.
 
 Keywords: `enterprise`, `pivot`, `measures`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) AS sales, SUM(1) AS total MEASURES ON COLUMNS
+PIVOT FROM sales
+ROWS    status
+COLUMNS payment_method,
+        MEASURES
+VALUES  COUNT(*) AS sales,
+        SUM(1) AS total;
 ```
 
 {{query:I54 · Measures on columns}}
@@ -5419,7 +5631,11 @@ MEDIAN and STDDEV measures.
 Keywords: `enterprise`, `pivot`, `median`, `stddev`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale VALUES MEDIAN(sl.quantity) AS median_units, STDDEV(sl.quantity) AS sd_units
+PIVOT FROM sales AS s INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale
+ROWS    status
+COLUMNS payment_method
+VALUES  MEDIAN(sl.quantity) AS median_units,
+        STDDEV(sl.quantity) AS sd_units;
 ```
 
 {{query:I55 · Median and standard deviation}}
@@ -5431,7 +5647,11 @@ COUNT(DISTINCT) and SUM(DISTINCT) inside PIVOT.
 Keywords: `enterprise`, `pivot`, `distinct`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(DISTINCT id_customer) AS customers, SUM(DISTINCT id_sale) AS sale_sum
+PIVOT FROM sales
+ROWS    status
+COLUMNS payment_method
+VALUES  COUNT(DISTINCT id_customer) AS customers,
+        SUM(DISTINCT id_sale) AS sale_sum;
 ```
 
 {{query:I56 · Distinct aggregates}}
@@ -5443,7 +5663,10 @@ The source is a derived table with an alias.
 Keywords: `enterprise`, `pivot`, `derived-table`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM (SELECT status, payment_method FROM sales) AS t VALUES COUNT(*) AS sales
+PIVOT FROM (SELECT status, payment_method FROM sales) AS t
+ROWS    status
+COLUMNS payment_method
+VALUES  COUNT(*) AS sales;
 ```
 
 {{query:I57 · PIVOT from a derived table}}
@@ -5455,19 +5678,27 @@ The BY WHERE hides columns without changing the cells.
 Keywords: `enterprise`, `pivot`, `where`, `columns`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT w.name AS warehouse WHERE w.id_warehouse <= 4) FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES COUNT(*) AS sales
+PIVOT FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse
+ROWS    status
+COLUMNS w.name AS warehouse
+        KEEP MIN(w.id_warehouse) <= 4
+VALUES  COUNT(*) AS sales;
 ```
 
 {{query:I58 · PIVOT with a column filter}}
 
 #### I59 · PIVOT with totals and percentages
 
-PCT_OF ROW combined with TOTALS ALL.
+PCT_OF_ROW_TOTAL combined with TOTALS ALL.
 
 Keywords: `enterprise`, `pivot`, `percentage`, `totals`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT payment_method) FROM sales VALUES COUNT(*) SHOW AS PCT_OF ROW AS pct TOTALS ALL
+PIVOT FROM sales
+ROWS    status
+COLUMNS payment_method
+VALUES  COUNT(*) SHOW PCT_OF_ROW_TOTAL AS pct
+TOTALS ALL COMPUTE FROM SOURCE;
 ```
 
 {{query:I59 · PIVOT with totals and percentages}}
@@ -5479,7 +5710,11 @@ The column axis has warehouse and status.
 Keywords: `enterprise`, `pivot`, `axes`, `columns`
 
 ```sql
-PIVOT (SELECT payment_method) BY (SELECT w.name AS warehouse, s.status) FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse VALUES COUNT(*) AS sales
+PIVOT FROM sales AS s INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse
+ROWS    payment_method
+COLUMNS w.name AS warehouse,
+        s.status
+VALUES  COUNT(*) AS sales;
 ```
 
 {{query:I60 · PIVOT with two column dimensions}}
@@ -5492,14 +5727,12 @@ Palabras clave: `pivot`, `pivot table`, `case`, `expression`
 
 ```sql
 -- CASE creates a calculated dimension; the month is the other row dimension.
-PIVOT
-  (SELECT SUBSTR(s.sale_date, 1, 7) AS month,
-          CASE WHEN s.sale_date >= '2025-01-01' THEN 'recent' ELSE 'old' END AS period)
-BY
-  (SELECT s.status)
-FROM sales AS s
-VALUES COUNT(*) AS sales
-TOTALS ROWS GRAND;
+PIVOT FROM sales AS s
+ROWS    SUBSTR(s.sale_date, 1, 7) AS month,
+        CASE WHEN s.sale_date >= '2025-01-01' THEN 'recent' ELSE 'old' END AS period
+COLUMNS s.status
+VALUES  COUNT(*) AS sales
+TOTALS ON ROWS GRAND COMPUTE FROM SOURCE;
 ```
 
 {{query:I61 · CASE in a dimension and two levels}}
@@ -5512,55 +5745,52 @@ Palabras clave: `pivot`, `pivot table`, `nulos`, `columnas`
 
 ```sql
 -- NULLIF makes a null on purpose and NULLS AS labels it.
-PIVOT
-  (SELECT w.name AS warehouse)
-BY
-  (SELECT NULLIF(s.status, 'cancelled') AS status NULLS AS '(not cancelled)')
-FROM sales AS s
+PIVOT FROM sales AS s
 INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse
-VALUES COUNT(*) AS sales
-TOTALS ROWS GRAND;
+ROWS    w.name AS warehouse
+COLUMNS NULLIF(s.status, 'cancelled') AS status NULLS AS '(not cancelled)'
+VALUES  COUNT(*) AS sales
+TOTALS ON ROWS GRAND COMPUTE FROM SOURCE;
 ```
 
 {{query:I62 · Labelled nulls on columns}}
 
 #### I63 · WITHIN PARENT and OTHERS on columns
 
-WITHIN PARENT runs the TOP inside each group of the previous level, also on the column axis. OTHERS AS groups the payment methods left out of each status into a synthetic column at the end.
+WITHIN PARENT runs LIMIT inside each group of the previous level, also on the column axis. OTHERS AS groups the payment methods left out of the LIMIT of each status into a synthetic column at the end.
 
 Palabras clave: `pivot`, `pivot table`, `within parent`, `others`
 
 ```sql
--- TOP 2 payment methods INSIDE each status; the rest goes to OTHERS.
-PIVOT
-  (SELECT w.name AS warehouse)
-BY
-  (SELECT s.status, s.payment_method TOP 2 BY COUNT(*) WITHIN PARENT OTHERS AS 'Other methods')
-FROM sales AS s
+-- LIMIT 2 payment methods INSIDE each status; the rest goes to OTHERS.
+PIVOT FROM sales AS s
 INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse
-VALUES COUNT(*) AS sales;
+ROWS    w.name AS warehouse
+COLUMNS s.status,
+        s.payment_method
+        LIMIT 2 RANKED BY COUNT(*) DESC WITHIN PARENT OTHERS AS 'Other methods'
+VALUES  COUNT(*) AS sales;
 ```
 
 {{query:I63 · WITHIN PARENT and OTHERS on columns}}
 
 #### I64 · TOTALS ALL with POSITION, ONLY and COMPUTE
 
-TOTALS ALL combines the subtotals of every level with the grand total. The POSITION BEFORE, ONLY and COMPUTE CELLS options apply to all of them; COMPUTE CELLS adds the visible cells instead of reading the source again.
+TOTALS ALL combines the subtotals of every level with the grand total. The POSITION BEFORE and ONLY options apply to all of them; COMPUTE FROM VISIBLE recomputes the total from the rows whose members are visible.
 
 Palabras clave: `pivot`, `pivot table`, `totales`, `compute cells`
 
 ```sql
--- Every total first and computed from the visible cells.
-PIVOT
-  (SELECT w.name AS warehouse, s.status)
-BY
-  (SELECT s.payment_method)
-FROM sales AS s
+-- Every total first and computed from the visible source rows.
+PIVOT FROM sales AS s
 INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse
 INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale
-VALUES COUNT(*) AS lines,
-       SUM(sl.quantity * sl.unit_price) AS revenue
-TOTALS ALL POSITION BEFORE ONLY lines COMPUTE CELLS;
+ROWS    w.name AS warehouse,
+        s.status
+COLUMNS s.payment_method
+VALUES  COUNT(*) AS lines,
+        SUM(sl.quantity * sl.unit_price) AS revenue
+TOTALS ALL POSITION BEFORE ONLY lines COMPUTE FROM VISIBLE;
 ```
 
 {{query:I64 · TOTALS ALL with POSITION, ONLY and COMPUTE}}
@@ -5573,13 +5803,12 @@ Palabras clave: `pivot`, `pivot table`, `vista`, `consulta`
 
 ```sql
 -- The source is view G02, not a base table.
-PIVOT
-  (SELECT product TOP 5 BY SUM(revenue))
-BY
-  (SELECT units >= 250 AS many_units)
-FROM [G02 · Product sales summary]
-VALUES SUM(revenue) AS revenue,
-       SUM(units) AS units;
+PIVOT FROM [G02 · Product sales summary]
+ROWS    product
+        LIMIT 5 RANKED BY SUM(revenue) DESC
+COLUMNS units >= 250 AS many_units
+VALUES  SUM(revenue) AS revenue,
+        SUM(units) AS units;
 ```
 
 {{query:I65 · PIVOT from a view}}
@@ -5592,12 +5821,11 @@ Palabras clave: `pivot`, `pivot table`, `script`, `origen`
 
 ```sql
 -- A script as a table: it runs first and then its result is pivoted.
-PIVOT
-  (SELECT customer TOP 5 BY SUM(revenue))
-BY
-  (SELECT revenue >= 35000 AS big_customer)
-FROM [Customer revenue (script)]
-VALUES SUM(revenue) AS revenue;
+PIVOT FROM [Customer revenue (script)]
+ROWS    customer
+        LIMIT 5 RANKED BY SUM(revenue) DESC
+COLUMNS revenue >= 35000 AS big_customer
+VALUES  SUM(revenue) AS revenue;
 ```
 
 {{query:I66 · PIVOT from a script}}
@@ -7397,7 +7625,7 @@ return out;
 
 This project deliberately adds cases that the `health` and `education` samples do not exercise, or exercise less:
 
-- **PIVOT in depth:** both axes with two dimensions, `TOP`/`BOTTOM` with `BY`, `WITHIN PARENT`, `OTHERS AS/HIDE`, `NULLS AS/HIDE/EXCLUDE`, `HAVING`, axis `ORDER BY`, `TOTALS ALL/ROWS/COLUMNS`, `GRAND`, `SUBTOTAL BY`, `POSITION BEFORE/AFTER`, `COMPUTE CELLS`, `ONLY`, `INCLUDE/EXCLUDE HIDDEN`, global and per-measure `FILL`, `PCT_OF ROW/COLUMN/GRAND/PARENT_ROW/PARENT_COLUMN`, `MEDIAN`, `STDDEV`, `MEASURES ON ROWS/COLUMNS`, joins, derived tables and parameters.
+- **PIVOT in depth:** both axes with two dimensions, `KEEP`, `LIMIT` with `RANKED BY` and `WITHIN PARENT`, `OTHERS AS`, `NULLS AS/HIDE`, the global `WHERE`, axes `ORDER BY`, `TOTALS ALL` and `ON ROWS`/`ON COLUMNS`, `GRAND`, `SUBTOTAL BY`, `POSITION BEFORE/AFTER`, `COMPUTE FROM VISIBLE/SOURCE`, `ONLY`, global and per-measure `FILL` (`NO_DATA`/`NULL_RESULT`), derived measures, `FILTER`, `SHOW PCT_OF_*`, `MEDIAN`, `STDDEV`, `MEASURES` on rows or columns, joins, derived tables and parameters.
 - **Parameter edge cases:** ranges, subqueries, references to tables, queries and scripts, labels, several parameters, `IN`/`NOT IN` with "All", parameters in `SELECT`, `WHERE`, `HAVING`, `ORDER BY`, `JOIN ON`, `VALUES`, `CASE`, `PIVOT` and JavaScript code, and the `||` concatenation that must not be confused with the label separator.
 - **EBNF corners:** `VALUES` as a query, as a derived table and as a set operand; `IN`/`EXISTS`/`ANY`/`ALL` over `VALUES`; `INTERSECT ALL` and `EXCEPT ALL`; chained comparisons; concatenation precedence; numeric-text comparison; boolean vs number; bracket identifiers, reserved-word aliases, Unicode aliases, comments, semicolons and lowercase keywords.
 - **Views and scripts as tables:** view of a view, view with `LIMIT`, double aggregation, duplicate column names in a view, empty views, parameterised views, scripts that read queries, scripts that read scripts, and a query that joins a script.

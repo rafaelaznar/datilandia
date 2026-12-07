@@ -15,6 +15,8 @@
       language: I18n.DEFAULT_LANGUAGE,
       rowsPerPageTable: 200,
       rowsPerPageQuery: 100,
+      // Safety limit of the members of one PIVOT axis (v2).
+      pivotMaxMembers: 200,
       importCsv: { delimiter: "tab", customDelimiter: "", header: true, skipInvalid: false },
       exportCsv: { delimiter: ";", customDelimiter: "", header: true, decimalComma: false },
     };

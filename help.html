@@ -219,7 +219,7 @@ ORDER BY alumnos DESC;</pre>
 <li>Páginas de filas con el total y salto a la primera o a la última.</li>
 <li><b>Carpetas de tablas</b>: las tablas se agrupan en carpetas igual, cada lista con las suyas: <b>añadir carpeta</b> añade una, <b>arrastra</b> una tabla hasta una carpeta para meterla dentro (o hasta «Sin carpeta» para sacarla), su cabecera la sube y la baja con sus flechas <b>▲</b> y <b>▼</b>, la renombra, la borra y la pliega y el botón que hay a su lado pliega o despliega <b>todas las carpetas de tablas</b> de una vez. En el editor de la tabla el campo <b>Carpeta</b> es un desplegable con las carpetas de las tablas (y «Sin carpeta» para sacarla); el botón <b>añadir carpeta</b> del panel crea una nueva. Con carpetas de tablas el grupo «Todas las tablas» deja su sitio y el fichero las guarda en <code>tableFolders</code>, más cuáles están plegadas en <code>foldedTableFolders</code>. Las carpetas de tablas son de <b>un solo nivel</b>; el segundo nivel es solo para consultas y scripts. Las carpetas <b>nunca</b> cambian el SQL: dos tablas no pueden llamarse igual ni estando en carpetas distintas, y una consulta lee una tabla igual esté donde esté.</li>
 <li>Pulsa el título <b>Tablas</b> o <b>Consultas</b> de la barra lateral para ver a la derecha la lista completa con sus <b>propiedades</b>: descripción, filas, campo ID y campos con su tipo; en las consultas, su assert y el resultado de las pruebas. Cada fila del resumen abre ese elemento.</li>
-<li>En el resumen <b>Tablas del proyecto</b>, <b>Ver estructura JSON…</b> abre una ventana con la estructura de todas las tablas, la misma que muestra <b>Estructura JSON…</b> en cada tabla (sin las filas); dentro de esa ventana, <b>Descargar estructura JSON</b> guarda el JSON en un fichero.</li>
+<li>En el resumen <b>Tablas del proyecto</b>, <b>Ver estructura JSON…</b> abre una ventana con la estructura de todas las tablas, la misma que muestra <b>Estructura JSON…</b> en cada tabla (sin las filas); dentro de esa ventana, <b>Descargar estructura JSON</b> guarda el JSON en un fichero. La ventana de una tabla muestra a la derecha sus <b>campos uno por línea, separados por comas</b>, con <b>Copiar campos</b>, para pegarlos en el <code>SELECT</code> de una consulta; un nombre que necesite corchetes (espacios, palabra reservada…) se copia entre corchetes.</li>
 <li>El enlace <b>Relaciones entre tablas y consultas</b> abre la <b>matriz</b> de relaciones del proyecto: quién apunta a quién y qué consultas citan cada pareja de tablas. El detalle está en el apartado <b>Relaciones</b>.</li>
 <li>El ancho de la columna izquierda es <b>variable</b>: arrastra el <b>tirador</b> entre la barra lateral y la vista (de 140 a 480 px), haz doble clic para volver a 480 px o usa las flechas con el tirador enfocado.</li>
 </ul>
@@ -246,7 +246,7 @@ ORDER BY alumnos DESC;</pre>
 <dt>Exportar JSON…</dt>
 <dd>Descarga <b>todas las filas</b> (no solo la página visible) como <b>array de objetos</b>, con los nombres de las columnas como claves y sangría de dos espacios.</dd>
 <dt>Estructura JSON…</dt>
-<dd>En una tabla o en el resumen de tablas: abre o descarga la definición de campos, tipos, descripciones y claves ajenas, <b>sin las filas</b>.</dd>
+<dd>En una tabla o en el resumen de tablas: abre o descarga la definición de campos, tipos, descripciones y claves ajenas, <b>sin las filas</b>. En la ventana de una tabla, la columna derecha lista los <b>campos uno por línea, separados por comas</b>, con <b>Copiar campos</b>, listos para pegar en un <code>SELECT</code>.</dd>
 <dt>Guardar proyecto</dt>
 <dd>El proyecto completo (tablas con datos, consultas, scripts, carpetas, asserts y ajustes) se guarda en un único fichero JSON. Es la copia de seguridad y el formato para compartir.</dd>
 </dl>
@@ -264,6 +264,7 @@ ORDER BY alumnos DESC;</pre>
 <h3>Consultas</h3>
 <ul>
 <li>Crear con <b>+</b>, ponerle nombre y descripción, y ejecutar con <b>Ejecutar</b> o <b>Ctrl+Enter</b>. Mientras una consulta o la batería de pruebas tarda, una ventana con un <b>spinner</b> dice qué se está ejecutando hasta que acaba.</li>
+<li>Mientras editas, la <b>barra de estado</b> de abajo muestra la <b>Posición: línea N, columna M</b> del cursor.</li>
 <li>El botón del <b>ojo</b> a la derecha de la descripción abre una ventana para <b>leer, editar y copiar</b> la descripción completa, con sus párrafos y saltos de línea; <b>Guardar</b> la deja en el proyecto y <b>Ctrl+Enter</b> también la guarda.</li>
 <li><b>Insertar tabla, consulta o campo…</b> (encima del editor, o <b>Ctrl+Space</b> dentro de él) abre una <b>lista</b> con las tablas y las consultas del proyecto: pulsa un nombre para escribirlo <b>en el cursor</b> (con corchetes cuando el nombre los necesita) o pulsa la <b>flecha</b> para ver sus <b>campos</b> y pulsar uno. El <b>buscador</b> filtra la lista y los campos. A su lado, <b>La leen como tabla (n)</b> y <b>Lee como tabla (n)</b> despliegan las consultas que leen la abierta como tabla y las que ella lee, para saltar de una a otra; cada botón aparece solo cuando hay alguna.</li>
 <li>Una consulta puede <b>leerse desde otra como si fuera una tabla</b>: escribe su nombre en el <code>FROM</code> y el motor la ejecuta al momento (apartado <b>Ayuda SQL</b>, «Consultas como tablas»). También al <b>renombrarla</b> se reescriben las consultas que la usan y, si la <b>borras</b>, te avisa de cuáles se quedan colgadas.</li>
@@ -286,6 +287,7 @@ ORDER BY alumnos DESC;</pre>
 <h3>Scripts (JavaScript)</h3>
 <ul>
 <li>Los scripts se guardan en el proyecto (la clave <code>scripts</code> del JSON) y se ejecutan en el navegador. Cada uno tiene nombre, descripción y código; ya no tienen un «origen» fijo.</li>
+<li>Mientras editas, la <b>barra de estado</b> de abajo muestra la <b>Posición: línea N, columna M</b> del cursor.</li>
 <li>La descripción del script se puede <b>leer, editar y copiar</b> en la ventana que abre el botón del <b>ojo</b>, a la derecha de su campo; los cambios se guardan en el proyecto con <b>Guardar</b>.</li>
 <li>El panel <b>Consultas y scripts</b> de la barra lateral mezcla los dos tipos en las mismas carpetas: un icono antes del nombre indica si es una consulta (lupa sobre documento) o un script (corchetes de código). Solo hay un elemento seleccionado a la vez entre ambos tipos. Las flechas mueven cada elemento entre los dos tipos, dentro de su carpeta. Los botones <b>+</b> crean uno de cada; pulsa un nombre para abrir su editor.</li>
 <li>Los datos se leen solo con <code>tables</code> (cada tabla por su nombre), <code>queries</code> (cada consulta por su nombre, como función: <code>queries["ventas"]()</code>) y <code>scripts</code> (cada script por su nombre, como función: <code>scripts["resumen"]()</code>).</li>
@@ -883,7 +885,7 @@ digit          = &quot;0&quot; | ... | &quot;9&quot; ;
 <li>Al origen se le puede añadir una <b>etiqueta</b> tras una barra vertical: <code>{{ 50..120 | Capacidad mínima }}</code>, <code>{{ SELECT id_sede, nombre FROM sedes | Elige una sede }}</code> o <code>{{ sedes | Sede }}</code>. La etiqueta es la <b>cabecera</b> del desplegable; sin ella se usa el nombre del campo que filtra. El operador <code>||</code> de concatenación del SQL no se confunde con el separador.</li>
 <li>Dentro de un <code>IN</code> o un <code>NOT IN</code> el parámetro representa la <b>lista completa</b>: <code>WHERE id_sede IN {{ … }}</code>, <code>WHERE id_sede NOT IN {{ … }}</code>. Con fuentes de varias filas el desplegable ofrece además <b>«Todos»</b>, que usa de una vez todos los valores y es la opción por defecto.</li>
 <li>Un mismo SQL puede llevar <b>varios parámetros</b>; se muestran en el mismo orden en que aparecen escritos.</li>
-<li>En una consulta <b>PIVOT</b> los parámetros se resuelven sobre el texto original antes de generar las consultas internas, así que cada desplegable conserva su valor aunque el PIVOT se traduzca en varios <code>SELECT</code>; los parámetros de <code>IN</code>/<code>NOT IN</code> se sustituyen por la lista elegida.</li>
+<li>En una consulta <b>PIVOT</b> los parámetros se enlazan sobre el AST, no sustituyendo el texto: en posición de valor son valores tipados y en posición de identificador se resuelven contra las columnas del origen. Así cada desplegable conserva su valor aunque el PIVOT se traduzca en varios <code>SELECT</code>, y los parámetros de <code>IN</code>/<code>NOT IN</code> representan la lista elegida.</li>
 <li>Los parámetros no se guardan aparte: el valor elegido en los desplegables vive en la sesión y no se escribe en el fichero del proyecto. Lo que sí se guarda es el <b>texto</b> de la consulta o del script con sus <code>{{ … }}</code>.</li>
 <li>Los <b>rangos</b> admiten como máximo 1000 valores y las fuentes como máximo 2000 filas, para que el desplegable no se vuelva inmanejable; si se superan, se avisa con el motivo.</li>
 <li>Si el origen del parámetro no existe, tiene un error de SQL o se lee en un círculo, el desplegable muestra el <b>motivo</b> y el error se explica también al ejecutar.</li>
@@ -1637,91 +1639,102 @@ ORDER BY fecha DESC;</pre>
 <div class="help-sql-text">
 <section>
 <h4>Forma general</h4>
-<p>Una consulta <b>PIVOT</b> describe los dos ejes de una tabla dinámica sobre <b>una sola tabla de origen</b>. El <code>FROM</code> aparece una vez, después de <code>BY</code>; ni <code>PIVOT</code> ni <code>BY</code> lo repiten. La forma es:</p>
-<pre class="sql-ejemplo mono">PIVOT
-  (SELECT region                    -- filas
-   WHERE  region IS NOT NULL)
-BY
-  (SELECT customer_id               -- columnas
-   WHERE  orders &gt; 12
-   ORDER BY customer_id DESC)
-FROM sales
-VALUES SUM(revenue) AS ingresos     -- una o varias medidas
-TOTALS ROWS GRAND COLUMNS GRAND EXCLUDE HIDDEN;</pre>
+<p>Una consulta <b>PIVOT</b> describe los dos ejes de una tabla dinámica sobre <b>una sola tabla de origen</b>. El <code>FROM</code> va primero, para que el editor conozca las columnas mientras se escriben los ejes; después vienen el <code>WHERE</code> global, los dos ejes y las medidas. La forma es:</p>
+<pre class="sql-ejemplo mono">PIVOT FROM sales
+WHERE region IS NOT NULL              -- filtro base, global
+ROWS    region, product               -- eje de filas
+        KEEP SUM(revenue) &gt;= 5000     -- filtro de miembros
+        ORDER BY SUM(revenue) DESC
+        LIMIT 3 WITHIN PARENT OTHERS AS 'Otros'
+COLUMNS year, MEASURES                -- eje de columnas
+        ORDER BY year
+VALUES  SUM(revenue) AS revenue        -- una o varias medidas
+TOTALS  ON ROWS GRAND AS 'Total'
+        ON COLUMNS GRAND ONLY revenue
+        COMPUTE FROM VISIBLE
+DEFAULT FILL NULL_RESULT NULL;</pre>
 <p>El resultado es una tabla como cualquier otra: se ejecuta, se pagina, se exporta a CSV/JSON, se convierte en test y se puede leer desde otra consulta como si fuera una tabla.</p>
-<p>Los parámetros <code>{{ … }}</code> se resuelven una sola vez sobre el texto del PIVOT antes de generar sus consultas internas: cada desplegable conserva su valor aunque el PIVOT se ejecute como varios <code>SELECT</code>.</p>
+<p>Los parámetros <code>{{ … }}</code> se enlazan sobre el AST, no sustituyendo el texto: en posición de valor son valores tipados y en posición de identificador se comprueban contra las columnas del origen.</p>
 </section>
 <section>
-<h4>Los dos WHERE</h4>
+<h4>WHERE global y KEEP por eje</h4>
 <ul>
-<li>El <code>WHERE</code> de <b>PIVOT</b> es el <b>filtro base</b>: descarta filas del origen y afecta a los valores, a los totales y a los miembros de los dos ejes.</li>
-<li>El <code>WHERE</code> de <b>BY</b> es un <b>filtro de miembros de columna</b>: elige qué columnas aparecen, pero no cambia los valores de las celdas.</li>
-<li><code>NULLS EXCLUDE</code> elimina del origen las filas con <code>NULL</code> en esa dimensión; <code>NULLS HIDE</code> oculta el miembro pero lo deja en los totales; <code>NULLS AS 'x'</code> le pone etiqueta.</li>
+<li>El <code>WHERE</code> global, antes de los ejes, es el <b>filtro base</b>: descarta filas del origen y afecta a los valores, a los totales y a los miembros de los dos ejes.</li>
+<li><code>KEEP</code> es un <b>filtro de miembros</b> por eje: elige qué filas o columnas aparecen, pero no cambia las celdas. Cada eje tiene su KEEP y no depende del otro.</li>
+<li><code>NULLS HIDE</code> oculta el miembro nulo; <code>NULLS AS 'x'</code> le pone etiqueta. Para quitar del origen las filas nulas se usa el <code>WHERE</code> global (<code>WHERE region IS NOT NULL</code>).</li>
 </ul>
 </section>
 <section>
-<h4>Medidas y totales</h4>
+<h4>Medidas, medidas derivadas y totales</h4>
 <ul>
-<li><code>VALUES</code> admite varias medidas separadas por comas: <code>SUM</code>, <code>COUNT</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code>, <code>STDDEV</code>, con <code>DISTINCT</code> cuando tiene sentido.</li>
-<li><code>AS nombre</code> pone el nombre visible. <code>SHOW AS PCT_OF ROW|COLUMN|GRAND|PARENT_ROW|PARENT_COLUMN</code> devuelve la proporción (por ejemplo <code>0,4667</code>), no un texto con <code>%</code>.</li>
-<li><code>TOTALS</code> admite <code>ROWS</code>/<code>COLUMNS</code>, <code>GRAND</code>, <code>SUBTOTAL BY dimensión</code>, <code>POSITION BEFORE|AFTER</code>, <code>AS 'etiqueta'</code> (con <code>{value}</code> y <code>{dim}</code>), <code>COMPUTE SOURCE|CELLS</code>, <code>ONLY medida</code> e <code>INCLUDE|EXCLUDE HIDDEN</code>. <code>TOTALS ALL</code> genera los subtotales de todos los niveles y el total general.</li>
+<li><code>VALUES</code> admite varias medidas separadas por comas: <code>SUM</code>, <code>COUNT</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code>, <code>STDDEV</code>, con <code>DISTINCT</code> cuando tiene sentido. <code>COUNT(*)</code> es la única forma con asterisco.</li>
+<li>Una medida puede ser una <b>expresión derivada</b>: <code>SUM(ingresos) / SUM(unidades)</code>. En los totales también se calcula como razón de sumas, no como suma de razones. La división por cero devuelve <code>NULL</code>.</li>
+<li><code>FILTER (WHERE …)</code> permite medidas condicionales: <code>COUNT(*) FILTER (WHERE activo)</code>.</li>
+<li><code>AS nombre</code> pone el nombre visible. <code>SHOW PCT_OF_ROW_TOTAL|PCT_OF_COLUMN_TOTAL|PCT_OF_GRAND_TOTAL|PCT_OF_ROW_PARENT|PCT_OF_COLUMN_PARENT</code> devuelve la proporción (por ejemplo <code>0,4667</code>), no un texto con <code>%</code>. SHOW solo vale para un único <code>SUM</code> o <code>COUNT</code> sin <code>DISTINCT</code>.</li>
+<li><code>TOTALS</code> usa <code>ON ROWS</code> o <code>ON COLUMNS</code> y añade <code>GRAND</code> o <code>SUBTOTAL BY dimensión</code>, con <code>POSITION BEFORE|AFTER</code>, <code>AS 'etiqueta'</code> (con <code>{value}</code> y <code>{dim}</code>) y <code>ONLY medida</code>. <code>TOTALS ALL</code> genera los subtotales de todos los niveles y el total general.</li>
+</ul>
+<p>El eje en el que se escribe el total es también el eje en el que aparece:</p>
+<pre class="sql-ejemplo mono">TOTALS ON ROWS GRAND              TOTALS ON ROWS GRAND
+(solo una fila de total)          + ON COLUMNS GRAND
+         2023  2024                       2023  2024  Total
+America   140   160              America  140   160    300
+Europe    240   305              Europe   240   305    545
+Total     380   465              Total    380   465    845</pre>
+<ul>
+<li><code>COMPUTE FROM VISIBLE|SOURCE</code> decide si los totales recalculan desde las filas visibles (por defecto) o desde todo el origen, incluidos los miembros ocultos.</li>
 </ul>
 </section>
 <section>
-<h4>Miembros: TOP, BOTTOM y OTHERS</h4>
+<h4>Miembros: LIMIT, RANKED BY y OTHERS</h4>
 <ul>
-<li><code>TOP n BY agregado</code> y <code>BOTTOM n BY agregado</code> conservan los mejores o peores miembros. <code>OTHERS AS 'x'</code> agrupa el resto en un miembro sintético al final; <code>OTHERS HIDE</code> lo oculta.</li>
-<li><code>WITHIN PARENT</code> hace el ranking dentro de cada grupo del nivel anterior.</li>
-<li><code>ORDER BY</code> de cada eje ordena después de agregar y admite medidas. Sin <code>ORDER BY</code>, el eje va en orden ascendente con <code>NULLS LAST</code>; con <code>TOP</code>/<code>BOTTOM</code> manda el ranking.</li>
+<li><code>LIMIT n</code> conserva los n primeros miembros de la última dimensión del eje. <code>RANKED BY expresión DESC|ASC</code> elige el criterio; si falta, se usa el <code>ORDER BY</code> del eje, y si tampoco hay, es un error.</li>
+<li><code>OTHERS AS 'x'</code> agrupa el resto en un miembro sintético al final; sin <code>OTHERS</code>, los excluidos simplemente no aparecen.</li>
+<li><code>WITHIN PARENT</code> aplica el LIMIT dentro de cada grupo del nivel anterior; exige al menos dos dimensiones.</li>
+<li><code>ORDER BY</code> de cada eje es jerárquico y se aplica después de agregar; admite dimensiones, medidas y <code>NULLS FIRST|LAST</code>. Sin <code>ORDER BY</code>, cada nivel va en orden ascendente con <code>NULLS LAST</code>.</li>
 </ul>
 </section>
 <section>
 <h4>Presentación y relleno</h4>
 <ul>
-<li><code>MEASURES ON COLUMNS|ROWS</code> decide si las medidas son columnas (por defecto) o filas.</li>
-<li><code>FILL EMPTY '–', NULLVALUE 'n/d'</code> distingue una celda sin filas de una celda con filas pero agregado nulo. Un <code>FILL</code> dentro de una medida se aplica a esa medida; el global es el último recurso.</li>
-<li><code>HAVING</code> filtra miembros de fila después de agregar; los oculta, pero no los elimina del origen.</li>
+<li><code>MEASURES</code> es una <b>pseudo-dimensión</b>: se coloca donde se quiera dentro de un eje. <code>COLUMNS year, MEASURES</code> deja las medidas en el nivel interior; <code>ROWS region, MEASURES</code> las pone en las filas. Si hay varias medidas y no se escribe <code>MEASURES</code>, va en el nivel interior de <code>COLUMNS</code>; con una sola medida no hay cabecera de medida.</li>
+<li><code>FILL NO_DATA '–' NULL_RESULT 'n/d'</code> distingue una celda sin filas de una celda con filas pero agregado nulo. Un <code>FILL</code> dentro de una medida se aplica a esa medida; <code>DEFAULT FILL</code> es el último recurso. Por defecto, una celda sin datos o con resultado nulo queda en <code>NULL</code>.</li>
 </ul>
 </section>
 <section>
 <h4>Límites de esta versión</h4>
 <ul>
-<li><code>TOP</code>/<code>BOTTOM</code> solo se aplica a la <b>última</b> dimensión de su eje; <code>WITHIN PARENT</code> no vale en la primera.</li>
-<li><code>SUBTOTAL BY</code> no puede usar la última dimensión de su eje.</li>
-<li>Los dos <code>WHERE</code> son predicados sobre el origen; para filtrar por una medida agregada se usa <code>HAVING</code>. En <code>HAVING</code> se escriben las expresiones (<code>SUM(importe) &gt; 100</code>), no los alias de las medidas.</li>
-<li>Los seis <a href="#es-test-files">ficheros de prueba</a> traen ejemplos de <b>PIVOT</b> en modo test. La carpeta <b>J · PIVOT</b> de educación reúne 30 consultas que recorren toda la sintaxis —expresiones, nulos, TOP/BOTTOM, WITHIN PARENT, OTHERS, ORDER BY, porcentajes, totales, relleno, medidas en filas, orígenes y parámetros— y la de salud 26; la carpeta <b>I · PIVOT</b> de empresa reúne 66 casos sobre ventas, compras y facturación. Cada consulta lleva comentarios y una descripción para aprender la opción que demuestra.</li>
+<li><code>LIMIT</code> necesita <code>RANKED BY</code> u <code>ORDER BY</code>; <code>WITHIN PARENT</code> exige al menos dos dimensiones.</li>
+<li><code>SUBTOTAL BY</code> no puede usar la última dimensión de su eje ni <code>MEASURES</code>. <code>ONLY</code> debe nombrar medidas existentes y los nombres de medida no se repiten.</li>
+<li>El motor aborta con error si un eje supera <code>pivotMaxMembers</code> (200 por defecto, configurable en los ajustes del proyecto); nunca trunca en silencio.</li>
+<li>Los seis <a href="#es-test-files">ficheros de prueba</a> traen ejemplos de <b>PIVOT</b> en modo test. La carpeta <b>J · PIVOT</b> de educación reúne 32 consultas que recorren toda la sintaxis —expresiones, nulos, KEEP, LIMIT/RANKED BY, WITHIN PARENT, OTHERS, ORDER BY, porcentajes, totales, relleno, medidas en filas, orígenes y parámetros— y la de salud 28; la carpeta <b>I · PIVOT</b> de empresa reúne 68 casos sobre ventas, compras y facturación. Cada consulta lleva comentarios y una descripción para aprender la opción que demuestra.</li>
 </ul>
 </section>
 </div>
 <div class="help-sql-code">
 <h4>Filas, columnas y totales</h4>
-<pre class="sql-ejemplo mono">PIVOT
-  (SELECT region NULLS AS '(sin región)'
-   ORDER BY region ASC NULLS LAST)
-BY
-  (SELECT fiscal_year)
-FROM sales
-VALUES SUM(revenue) AS ingresos
-TOTALS ROWS GRAND COLUMNS GRAND;</pre>
+<pre class="sql-ejemplo mono">PIVOT FROM sales
+ROWS    region NULLS AS '(sin región)'
+        ORDER BY region ASC NULLS LAST
+COLUMNS fiscal_year
+VALUES  SUM(revenue) AS ingresos
+TOTALS  ON ROWS GRAND
+        ON COLUMNS GRAND;</pre>
 <h4>Medidas en filas y porcentajes</h4>
-<pre class="sql-ejemplo mono">PIVOT
-  (SELECT region NULLS EXCLUDE)
-BY
-  (SELECT fiscal_year)
-FROM sales
-VALUES SUM(revenue) AS ingresos,
-       SUM(revenue) SHOW AS PCT_OF ROW AS pct_fila
-TOTALS ROWS GRAND COLUMNS GRAND ONLY ingresos
-MEASURES ON ROWS;</pre>
+<pre class="sql-ejemplo mono">PIVOT FROM sales
+WHERE region IS NOT NULL
+ROWS    region, MEASURES
+COLUMNS fiscal_year
+VALUES  SUM(revenue) AS ingresos,
+        SUM(revenue) SHOW PCT_OF_ROW_TOTAL AS pct_fila
+TOTALS  ON ROWS GRAND
+        ON COLUMNS GRAND ONLY ingresos;</pre>
 <h4>Columnas jerárquicas con subtotal</h4>
-<pre class="sql-ejemplo mono">PIVOT
-  (SELECT region)
-BY
-  (SELECT fiscal_year, customer_id)
-FROM sales
-VALUES SUM(revenue) AS ingresos
-TOTALS ROWS GRAND
-       COLUMNS SUBTOTAL BY fiscal_year GRAND;</pre>
+<pre class="sql-ejemplo mono">PIVOT FROM sales
+ROWS    region
+COLUMNS fiscal_year, customer_id
+VALUES  SUM(revenue) AS ingresos
+TOTALS  ON ROWS GRAND
+        ON COLUMNS SUBTOTAL BY fiscal_year GRAND;</pre>
 </div>
 </div>
 <p class="muted">La gramática formal de <code>PIVOT</code>, en la <a href="#es-sql-ebnf">Gramática EBNF</a>.</p>
@@ -1930,62 +1943,65 @@ group_concat_order = expression [ "ASC" | "DESC" ]
 </ul>
 
 <h4>4 · Consultas PIVOT</h4>
-<pre class="sql-ejemplo mono">pivot_query = "PIVOT" row_axis "BY" col_axis
-              "FROM" source
+<pre class="sql-ejemplo mono">pivot_query = "PIVOT" "FROM" from_source
+              [ "WHERE" expression ]
+              "ROWS" axis
+              "COLUMNS" axis
               "VALUES" measure { "," measure }
-              [ "HAVING" expression ]
-              [ "TOTALS" totals_spec ]
-              [ "FILL" fill_spec ]
-              [ "MEASURES" "ON" ( "ROWS" | "COLUMNS" ) ] ;
+              [ totals_clause ]
+              [ "DEFAULT" "FILL" fill_spec ] ;
 
-row_axis    = "(" "SELECT" axis_dim { "," axis_dim }
-              [ "WHERE" expression ]
-              [ "ORDER" "BY" pivot_order_item { "," pivot_order_item } ] ")" ;
-col_axis    = "(" "SELECT" axis_dim { "," axis_dim }
-              [ "WHERE" expression ]
-              [ "ORDER" "BY" pivot_order_item { "," pivot_order_item } ] ")" ;
+axis        = axis_member { "," axis_member }
+              [ "KEEP" expression ]
+              [ "ORDER" "BY" order_item { "," order_item } ]
+              [ limit_clause ] ;
 
-axis_dim    = expression [ "AS" identifier ] { axis_option } ;
-axis_option = null_option | limit_option ;
-null_option = "NULLS" ( "AS" string | "HIDE" | "EXCLUDE" ) ;
-limit_option = ( "TOP" | "BOTTOM" ) integer
-               [ "BY" aggregate ]
+axis_member = "MEASURES" | dimension ;
+dimension   = expression [ "AS" identifier ] [ nulls_option ] ;
+nulls_option = "NULLS" ( "AS" string | "HIDE" ) ;
+
+limit_clause = "LIMIT" int_value
+               [ "RANKED" "BY" order_item { "," order_item } ]
                [ "WITHIN" "PARENT" ]
-               [ "OTHERS" ( "AS" string | "HIDE" ) ] ;
+               [ "OTHERS" "AS" string ] ;
 
-source      = table_ref { "," table_ref } { join } ;
-
-measure     = aggregate [ "SHOW" "AS" show_mode ]
-              [ "AS" identifier ] [ "FILL" fill_value ] ;
-aggregate   = agg_fn "(" [ "DISTINCT" ] ( "*" | expression ) ")" ;
+measure     = measure_expr [ "SHOW" show_mode ]
+              [ "AS" identifier ] [ "FILL" fill_spec ] ;
+measure_expr = measure_term { ( "+" | "-" ) measure_term } ;
+measure_term = measure_factor { ( "*" | "/" ) measure_factor } ;
+measure_factor = aggregate | number | "(" measure_expr ")" | "-" measure_factor ;
+aggregate   = ( "COUNT" "(" "*" ")"
+              | agg_fn "(" [ "DISTINCT" ] expression ")" )
+              [ "FILTER" "(" "WHERE" expression ")" ] ;
 agg_fn      = "SUM" | "COUNT" | "AVG" | "MIN" | "MAX" | "MEDIAN" | "STDDEV" ;
-show_mode   = "PCT_OF" ( "ROW" | "COLUMN" | "GRAND"
-                       | "PARENT_ROW" | "PARENT_COLUMN" ) ;
+show_mode   = "PCT_OF_ROW_TOTAL" | "PCT_OF_COLUMN_TOTAL"
+            | "PCT_OF_GRAND_TOTAL" | "PCT_OF_ROW_PARENT"
+            | "PCT_OF_COLUMN_PARENT" ;
 
-pivot_order_item = expression [ "ASC" | "DESC" ]
-                   [ "NULLS" ( "FIRST" | "LAST" ) ] ;
+totals_clause = "TOTALS" totals_spec
+                [ "COMPUTE" "FROM" ( "VISIBLE" | "SOURCE" ) ] ;
+totals_spec = "ALL" [ position_option ] [ only_option ]
+            | totals_axis { totals_axis } ;
+totals_axis = "ON" ( "ROWS" | "COLUMNS" ) total_item { total_item } ;
+total_item  = ( "GRAND" | "SUBTOTAL" "BY" identifier )
+              [ position_option ] [ label_option ] [ only_option ] ;
+position_option = "POSITION" ( "BEFORE" | "AFTER" ) ;
+label_option = "AS" string ;
+only_option  = "ONLY" identifier { "," identifier } ;
 
-fill_spec   = fill_value
-            | fill_item { "," fill_item } ;
-fill_item   = ( "EMPTY" | "NULLVALUE" ) fill_value ;
-fill_value  = number | string | "NULL" ;
-
-totals_spec = [ "NONE"
-              | "ALL" { total_opt }
-              | totals_axis { totals_axis } [ hidden_option ] ] ;
-totals_axis = ( "ROWS" | "COLUMNS" ) { total_item } ;
-total_item  = ( "GRAND" | "SUBTOTAL" "BY" identifier ) { total_opt } ;
-total_opt   = "POSITION" ( "BEFORE" | "AFTER" )
-            | "AS" string
-            | "COMPUTE" ( "SOURCE" | "CELLS" )
-            | "ONLY" identifier { "," identifier } ;
-hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
+fill_spec   = fill_value | fill_item { fill_item } ;
+fill_item   = ( "NO_DATA" | "NULL_RESULT" ) fill_value ;
+fill_value  = number | string | "NULL" | param_ref ;
+int_value   = integer | param_ref ;
+param_ref   = "{{" identifier "}}" ;</pre>
 <p class="muted">La gramática completa, con el detalle léxico y las restricciones semánticas, está disponible como fichero EBNF en <code>src/datilandia/sql.ebnf</code>.</p>
 <ul>
-<li>Una consulta es <b>PIVOT</b> cuando su primer token es <code>PIVOT</code>. Los dos ejes son <code>SELECT</code> sin <code>FROM</code>; cada uno lleva al menos una dimensión. El <code>FROM</code> se escribe una sola vez, después de <code>BY</code>; no se repite dentro de los ejes.</li>
-<li>El <code>WHERE</code> del eje <code>PIVOT</code> es el <b>filtro base</b> (afecta a valores, totales y miembros de los dos ejes). El <code>WHERE</code> de <code>BY</code> solo <b>elige miembros de columna</b>. <code>NULLS EXCLUDE</code> elimina del origen las filas nulas de esa dimensión.</li>
-<li><code>VALUES</code> lleva una o más medidas, cada una con una función de <code>agg_fn</code>; <code>COUNT(*)</code>, <code>DISTINCT</code> dentro del agregado, <code>SHOW AS PCT_OF …</code>, alias y <code>FILL</code> por medida. Los agregados no pueden ir en las dimensiones.</li>
-<li><code>TOTALS</code> admite <code>NONE</code>, <code>ALL</code> o ejes <code>ROWS</code>/<code>COLUMNS</code> con <code>GRAND</code> o <code>SUBTOTAL BY</code>; cada total acepta <code>POSITION</code>, <code>AS</code>, <code>COMPUTE</code> y <code>ONLY</code>, y al final <code>INCLUDE|EXCLUDE HIDDEN</code>. <code>FILL</code> global va después de <code>TOTALS</code> y <code>MEASURES ON</code> al final.</li>
+<li>Una consulta es <b>PIVOT</b> cuando su primer token es <code>PIVOT</code>. <code>FROM</code> va primero y se escribe una sola vez; alimenta los dos ejes y las medidas. El origen termina en el primer <code>WHERE</code> o <code>ROWS</code> de nivel superior, así que una tabla llamada <code>values</code> se escribe como cualquier otra.</li>
+<li>El <code>WHERE</code> global, antes de los ejes, es el <b>filtro base</b>. <code>KEEP</code> es un filtro de miembros <b>por eje</b>; cada eje tiene el suyo y no depende del otro. <code>NULLS HIDE</code> oculta el miembro nulo y <code>NULLS AS 'x'</code> le pone etiqueta.</li>
+<li><code>VALUES</code> lleva una o más medidas. Una medida puede ser una expresión aritmética sobre agregados (<code>SUM(a) / SUM(b)</code>), admite <code>FILTER (WHERE …)</code>, <code>SHOW</code>, alias y <code>FILL</code>. <code>COUNT(*)</code> es la única forma con asterisco. Los agregados no pueden ir en las dimensiones.</li>
+<li><code>MEASURES</code> es una pseudo-dimensión que se coloca donde se quiera dentro de un eje. Sustituye a <code>MEASURES ON ROWS|COLUMNS</code>. Si hay varias medidas y no se escribe, va en el nivel interior de <code>COLUMNS</code>.</li>
+<li><code>LIMIT</code> necesita <code>RANKED BY</code> u <code>ORDER BY</code> en el mismo eje. <code>WITHIN PARENT</code> exige al menos dos dimensiones. Sin <code>OTHERS</code>, los miembros excluidos no aparecen.</li>
+<li><code>TOTALS</code> admite <code>ALL</code> o ejes <code>ON ROWS</code>/<code>ON COLUMNS</code> con <code>GRAND</code> o <code>SUBTOTAL BY</code>; cada total acepta <code>POSITION</code>, <code>AS</code> y <code>ONLY</code>. <code>COMPUTE FROM VISIBLE|SOURCE</code> decide si los totales recalculan desde las filas visibles o desde todo el origen. Para no tener totales se omite <code>TOTALS</code>.</li>
 <li>El <code>source</code> es un <code>FROM</code> como el de un <code>SELECT</code>: una tabla, consulta o script con alias, una tabla derivada o varias referencias y uniones. En la práctica lo normal es una sola tabla o vista.</li>
 </ul>
 
@@ -2029,42 +2045,44 @@ hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
 
 <h4>PIVOT: ejes y filtros</h4>
 <ul>
-<li><b>Un solo FROM.</b> Alimenta los dos ejes y las medidas; el <code>FROM</code> se escribe una vez, después de <code>BY</code>, y no se repite dentro de los ejes.</li>
-<li><b>Los dos WHERE.</b> El <code>WHERE</code> del eje <code>PIVOT</code> es el <b>filtro base</b>: descarta filas del origen y afecta a los valores, a los totales y a los miembros de los dos ejes. El <code>WHERE</code> del eje <code>BY</code> solo <b>elige miembros de columna</b>: oculta columnas, pero no cambia las celdas. Para filtrar valores por una condición de columna hay que usar el <code>WHERE</code> del eje <code>PIVOT</code> o el <code>FROM</code>; para filtrar por una medida agregada se usa <code>HAVING</code>.</li>
-<li><b>NULLS.</b> Por defecto el miembro nulo aparece como <code>(null)</code>; <code>NULLS AS 'x'</code> le pone etiqueta, <code>NULLS HIDE</code> lo oculta pero lo deja en los totales por defecto y <code>NULLS EXCLUDE</code> elimina del origen las filas nulas de esa dimensión, en el eje que se declare.</li>
+<li><b>Un solo FROM, al principio.</b> Alimenta los dos ejes y las medidas. El editor conoce las columnas mientras se escriben los ejes, y el origen termina en <code>WHERE</code> o <code>ROWS</code>, no en un <code>VALUES</code> de nivel superior.</li>
+<li><b>WHERE global y KEEP por eje.</b> El <code>WHERE</code> global descarta filas del origen y afecta a los valores, a los totales y a los miembros de los dos ejes. <code>KEEP</code> elige miembros de su eje y no cambia las celdas; cada eje tiene su KEEP independiente. Para quitar del origen las filas nulas se usa <code>WHERE expr IS NOT NULL</code>.</li>
+<li><b>NULLS.</b> Por defecto el miembro nulo aparece como <code>(null)</code>; <code>NULLS AS 'x'</code> le pone etiqueta y <code>NULLS HIDE</code> lo oculta. Lo oculto no se muestra, pero su tratamiento en los totales depende de <code>COMPUTE FROM</code>.</li>
 </ul>
 
-<h4>PIVOT: miembros y orden</h4>
+<h4>PIVOT: miembros, orden y LIMIT</h4>
 <ul>
-<li><b>TOP / BOTTOM.</b> Se aplican a la última dimensión de su eje, después de agregar, y ordenan por <code>BY</code> (por defecto, la primera medida). <code>WITHIN PARENT</code> hace el ranking dentro de cada grupo del nivel anterior; los empates se desempatan por el valor del miembro. <code>OTHERS AS 'x'</code> agrupa el resto en un miembro al final y <code>OTHERS HIDE</code> lo oculta; sin <code>OTHERS</code>, los miembros no elegidos se ocultan.</li>
-<li><b>HAVING.</b> Filtra miembros de fila después de agregar: los oculta, pero no los quita del origen. Se escriben las expresiones (<code>SUM(importe) &gt; 100</code>), no los alias de las medidas.</li>
-<li><b>Orden de cada eje.</b> <code>ORDER BY</code> se evalúa después de agregar y puede usar medidas. Sin <code>ORDER BY</code>, el eje va en orden ascendente con <code>NULLS LAST</code>; con <code>TOP</code>/<code>BOTTOM</code> manda el ranking y <code>OTHERS</code> queda al final. No hay un <code>ORDER BY</code> global de la consulta.</li>
-<li><b>Miembros ocultos y totales.</b> Con <code>INCLUDE HIDDEN</code> (por defecto) los totales incluyen los miembros ocultos; con <code>EXCLUDE HIDDEN</code> solo suman los visibles.</li>
+<li><b>KEEP.</b> Se evalúa sobre cada tupla completa de miembros del eje con los agregados de todo el otro eje. Va antes que <code>ORDER BY</code> y que <code>LIMIT</code>; lo que KEEP descarta no entra en <code>OTHERS</code>.</li>
+<li><b>ORDER BY.</b> Es jerárquico: en cada nivel se ordenan los hermanos con los mismos criterios, evaluados sobre la porción de ese miembro. Admite dimensiones, medidas y <code>NULLS FIRST|LAST</code>. Sin <code>ORDER BY</code>, cada nivel va ascendente con <code>NULLS LAST</code>.</li>
+<li><b>LIMIT.</b> <code>LIMIT n</code> toma los n primeros de la última dimensión (sin contar <code>MEASURES</code>), según <code>RANKED BY</code> o el <code>ORDER BY</code> del eje. <code>WITHIN PARENT</code> lo aplica por cada padre. <code>OTHERS AS 'x'</code> agrupa el resto en un miembro sintético al final; sus celdas se calculan desde el origen, también para <code>AVG</code>, <code>MEDIAN</code> y <code>COUNT DISTINCT</code>.</li>
+<li><b>Miembros ocultos y totales.</b> <code>COMPUTE FROM VISIBLE</code> (por defecto) calcula los totales solo con las filas cuyos miembros de fila y columna son visibles; <code>COMPUTE FROM SOURCE</code> incluye también los ocultos por <code>NULLS HIDE</code>, <code>KEEP</code> o <code>LIMIT</code>. Ambos modos recalculan desde el origen, así que todos los agregados y las medidas derivadas valen en los totales.</li>
 </ul>
 
 <h4>PIVOT: medidas, totales y relleno</h4>
 <ul>
-<li><b>Medidas.</b> Una o varias, cada una con <code>SUM</code>, <code>COUNT</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code> o <code>STDDEV</code>; <code>DISTINCT</code> dentro del agregado. <code>SHOW AS PCT_OF</code> devuelve una proporción (por ejemplo <code>0,4667</code>), no un texto con <code>%</code>. <code>MEASURES ON COLUMNS|ROWS</code> decide si las medidas son columnas o filas.</li>
-<li><b>TOTALS.</b> Sin <code>TOTALS</code> o con <code>NONE</code> no hay totales. <code>ALL</code> genera los subtotales de todos los niveles menos el último y el total general en ambos ejes; en forma de ejes se eligen <code>ROWS</code>/<code>COLUMNS</code> con <code>GRAND</code> o <code>SUBTOTAL BY</code>. Por defecto van <code>POSITION AFTER</code>, <code>COMPUTE SOURCE</code> e <code>INCLUDE HIDDEN</code>; <code>ONLY</code> limita las medidas del total y <code>COMPUTE CELLS</code> calcula el total a partir de las celdas visibles (solo <code>SUM</code>, <code>COUNT</code>, <code>MIN</code> y <code>MAX</code> sin <code>DISTINCT</code> ni <code>SHOW</code>).</li>
-<li><b>Etiquetas.</b> <code>AS 'texto'</code>; en los totales admite <code>{value}</code> y <code>{dim}</code>, y <code>POSITION BEFORE|AFTER</code> decide el sitio.</li>
-<li><b>FILL.</b> Distingue una celda <b>vacía</b> (ninguna fila cae en el cruce) de una celda <b>nula</b> (hay filas pero el agregado da <code>null</code>). <code>FILL EMPTY '–'</code>, <code>FILL NULLVALUE 'n/d'</code> o <code>FILL '–'</code> para ambas; el <code>FILL</code> de la medida manda sobre el global, y este sobre el valor por defecto (<code>COUNT</code> rellena las celdas vacías con 0). También se aplica a las celdas de totales.</li>
+<li><b>Medidas.</b> Una o varias, cada una con <code>SUM</code>, <code>COUNT</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code> o <code>STDDEV</code>; <code>DISTINCT</code> dentro del agregado y <code>FILTER (WHERE …)</code> para medidas condicionales. Una medida derivada (<code>SUM(a) / SUM(b)</code>) se calcula como razón de sumas también en los totales.</li>
+<li><b>SHOW.</b> <code>SHOW PCT_OF_ROW_TOTAL|PCT_OF_COLUMN_TOTAL|PCT_OF_GRAND_TOTAL|PCT_OF_ROW_PARENT|PCT_OF_COLUMN_PARENT</code> devuelve una proporción (por ejemplo <code>0,4667</code>), no un texto con <code>%</code>. Solo vale para un único <code>SUM</code> o <code>COUNT</code> sin <code>DISTINCT</code>.</li>
+<li><b>TOTALS.</b> <code>ON ROWS</code>/<code>ON COLUMNS</code> añaden el miembro de total a ese eje: <code>ON ROWS GRAND</code> es una fila de total y <code>ON COLUMNS GRAND</code> una columna de total. <code>SUBTOTAL BY</code> usa una dimensión del eje que no sea la última. <code>ALL</code> genera los subtotales de todos los niveles menos el último y el total general en ambos ejes. Por defecto van <code>POSITION AFTER</code>; <code>ONLY</code> limita las medidas del total (las demás quedan en <code>NULL</code>).</li>
+<li><b>Etiquetas.</b> <code>AS 'texto'</code>; en los totales admite <code>{value}</code> y <code>{dim}</code>.</li>
+<li><b>FILL.</b> Distingue una celda <b>sin datos</b> (ninguna fila cae en el cruce) de una celda con <b>resultado nulo</b> (hay filas pero el agregado da <code>null</code>). <code>FILL NO_DATA '–' NULL_RESULT 'n/d'</code> o un único valor para ambas; el <code>FILL</code> de la medida manda sobre <code>DEFAULT FILL</code>.</li>
 </ul>
 
 <h4>Orden de evaluación de un PIVOT</h4>
-<pre class="sql-ejemplo mono">FROM → filtro base (WHERE de PIVOT + NULLS EXCLUDE)
-     → miembros de columna (WHERE de BY, NULLS HIDE, TOP/BOTTOM/OTHERS)
-     → agregación por dimensiones y medidas
-     → HAVING (miembros de fila)
-     → totales y FILL
-     → orden y presentación (ORDER BY de cada eje, MEASURES ON)</pre>
-<p>El <code>WHERE</code> del eje <code>BY</code> no entra en el cálculo de las celdas: solo decide qué columnas se muestran. Los detalles de cada opción están en «Tablas dinámicas (PIVOT)».</p>
+<pre class="sql-ejemplo mono">FROM + WHERE  →  filas base
+     → miembros de cada eje (NULLS, KEEP)
+     → ORDER BY jerárquico y LIMIT (RANKED BY, WITHIN PARENT, OTHERS)
+     → celdas, medidas y medidas derivadas
+     → totales según COMPUTE FROM
+     → SHOW y FILL
+     → presentación (MEASURES, etiquetas)</pre>
+<p>El <code>KEEP</code> de un eje no entra en el cálculo de las celdas: solo decide qué miembros se muestran; el <code>WHERE</code> global sí afecta a todo. Los detalles de cada opción están en «Tablas dinámicas (PIVOT)».</p>
 
 <h4>6 · Lo que la gramática no comprueba</h4>
 
 <ul>
 <li><b>Nombres y dependencias.</b> Las tablas, consultas, scripts y columnas deben existir; las consultas se pueden leer como tablas (vistas) y no puede haber círculos. El nombre de una tabla gana al de una consulta con el mismo nombre.</li>
 <li><b>Funciones y agregados.</b> Solo se ejecutan las funciones admitidas, con su número de argumentos; <code>CASE</code> e <code>IF</code> son expresiones y siguen sus propias reglas (ramas y tipo común). <code>DISTINCT</code> solo vale dentro de un agregado, los agregados no se anidan ni aparecen en <code>WHERE</code>, <code>ON</code> o <code>GROUP BY</code>, y <code>*</code> solo vale en <code>COUNT</code>. <code>GROUP_CONCAT</code> se analiza con su forma propia y las expresiones de su <code>ORDER BY</code> interno también se validan: sus columnas deben existir y no pueden contener otro agregado.</li>
-<li><b>Límites de PIVOT.</b> <code>TOP</code>/<code>BOTTOM</code> solo se aplica a la última dimensión de su eje; <code>WITHIN PARENT</code> no vale en la primera; <code>SUBTOTAL BY</code> no puede usar la última; <code>COMPUTE CELLS</code> solo vale para <code>SUM</code>, <code>COUNT</code>, <code>MIN</code> y <code>MAX</code> sin <code>DISTINCT</code> ni <code>SHOW</code>; <code>ONLY</code> debe nombrar medidas existentes y los alias de medida no se repiten.</li>
+<li><b>Límites de PIVOT.</b> <code>LIMIT</code> necesita <code>RANKED BY</code> u <code>ORDER BY</code>; <code>WITHIN PARENT</code> exige al menos dos dimensiones; <code>SUBTOTAL BY</code> no puede usar la última dimensión ni <code>MEASURES</code>; <code>SHOW</code> solo vale para un único <code>SUM</code> o <code>COUNT</code> sin <code>DISTINCT</code>; <code>ONLY</code> debe nombrar medidas existentes y los nombres de medida no se repiten. El motor aborta si un eje supera <code>pivotMaxMembers</code>.</li>
 <li><b>Parámetros.</b> Los rangos admiten como máximo 1000 valores y las fuentes como máximo 2000 filas; el valor elegido no se guarda en el proyecto. Los detalles están en «Parámetros de consultas y scripts».</li>
 <li><b>Solo lectura y una sentencia.</b> No hay <code>INSERT</code>, <code>UPDATE</code> ni <code>DELETE</code>, ni <code>CAST</code>, <code>WITH</code> ni funciones de ventana: todo eso no está en la gramática. <code>CASE</code> e <code>IF</code> sí están: son expresiones condicionales, no sentencias de escritura. Se ejecuta una sola sentencia; lo que vaya después del <code>;</code> final es un error.</li>
 </ul>
@@ -2223,7 +2241,7 @@ ORDER BY students DESC;</pre>
 <li>Row pages with the total and a jump to the first or the last one.</li>
 <li><b>Table folders</b>: the tables are grouped in folders the same way, each one in its own list: <b>add folder</b> adds one, <b>drag</b> a table onto a folder to put it inside (or onto «No folder» to take it out), its header moves it up or down with its <b>▲</b> and <b>▼</b> arrows, renames it, deletes it and folds it and the button beside it folds or unfolds <b>every folder of the tables</b> at once. In the table editor the field <b>Folder</b> is a drop-down with the folders of the tables (and «No folder» to take the table out); the <b>add folder</b> button of the panel creates a new one. With folders of tables the «All tables» group steps aside and the file keeps them in <code>tableFolders</code>, plus which ones are folded in <code>foldedTableFolders</code>. Table folders have a <b>single level</b>; the second level is only for queries and scripts. Folders <b>never</b> change the SQL: two tables cannot share a name even if they are in different folders, and a query reads a table the same wherever it is.</li>
 <li>Press the <b>Tables</b> or <b>Queries</b> title in the sidebar to see the full list with its <b>properties</b> on the right: description, rows, ID field and fields with their type; in the queries, their assert and the test result. Every row of the summary opens that item.</li>
-<li>In the <b>Project tables</b> summary, <b>View structure JSON…</b> opens a window with the structure of every table, the same one shown by <b>Structure JSON…</b> for each table (without the rows); inside that window, <b>Download structure JSON</b> saves the JSON to a file.</li>
+<li>In the <b>Project tables</b> summary, <b>View structure JSON…</b> opens a window with the structure of every table, the same one shown by <b>Structure JSON…</b> for each table (without the rows); inside that window, <b>Download structure JSON</b> saves the JSON to a file. The window of one table shows its <b>fields on the right, one per line and separated by commas</b>, with <b>Copy fields</b>, to paste them into the <code>SELECT</code> of a query; a name that needs brackets (spaces, reserved word…) is copied between brackets.</li>
 <li>The link <b>Relations between tables and queries</b> opens the project's relation <b>matrix</b>: who points to whom and which queries cite each pair of tables. The detail is in the <b>Relations</b> section.</li>
 <li>The width of the left column is <b>variable</b>: drag the <b>handle</b> between the sidebar and the view (from 140 to 480 px), double-click to go back to 480 px or use the arrows with the handle focused.</li>
 </ul>
@@ -2250,7 +2268,7 @@ ORDER BY students DESC;</pre>
 <dt>Export JSON…</dt>
 <dd>Downloads <b>every row</b> (not just the visible page) as an <b>array of objects</b>, with the column names as keys and two-space indentation.</dd>
 <dt>Structure JSON…</dt>
-<dd>On a table or in the table summary: opens or downloads the definition of fields, types, descriptions and foreign keys, <b>without the rows</b>.</dd>
+<dd>On a table or in the table summary: opens or downloads the definition of fields, types, descriptions and foreign keys, <b>without the rows</b>. In the window of one table, the right column lists the <b>fields one per line, separated by commas</b>, with <b>Copy fields</b>, ready to paste into a <code>SELECT</code>.</dd>
 <dt>Save project</dt>
 <dd>The whole project (tables with data, queries, scripts, folders, asserts and settings) is saved in a single JSON file. It is the backup and the format for sharing.</dd>
 </dl>
@@ -2268,6 +2286,7 @@ ORDER BY students DESC;</pre>
 <h3>Queries</h3>
 <ul>
 <li>Create with <b>+</b>, give it a name and a description, and run with <b>Run</b> or <b>Ctrl+Enter</b>. While a query or the test battery takes a while, a window with a <b>spinner</b> says what is running until it ends.</li>
+<li>While you edit, the <b>status bar</b> at the bottom shows the cursor's <b>Position: line N, column M</b>.</li>
 <li>The <b>eye</b> button to the right of the description opens a window to <b>read, edit and copy</b> the full description, with its paragraphs and line breaks; <b>Save</b> keeps it in the project and <b>Ctrl+Enter</b> also saves it.</li>
 <li><b>Insert table, query or field…</b> (above the editor, or <b>Ctrl+Space</b> inside it) opens a <b>list</b> with the project's tables and queries: click a name to write it <b>at the cursor</b> (with brackets when the name needs them) or press the <b>arrow</b> to see its <b>fields</b> and click one. The <b>search box</b> filters the list and the fields. Next to it, <b>Read as a table by (n)</b> and <b>Reads as tables (n)</b> drop down the queries that read the open one as a table and the ones it reads, to jump from one to another; each button shows only while there is any.</li>
 <li>A query can <b>be read from another one as if it were a table</b>: write its name in the <code>FROM</code> and the engine runs it straight away (section <b>SQL help</b>, «Queries as tables»). Also, when you <b>rename it</b>, the queries that use it are rewritten and, if you <b>delete it</b>, it warns you which ones are left hanging.</li>
@@ -2290,6 +2309,7 @@ ORDER BY students DESC;</pre>
 <h3>Scripts (JavaScript)</h3>
 <ul>
 <li>Scripts are saved in the project (the <code>scripts</code> key of the JSON) and run in the browser. Each one has a name, a description and its code; they no longer have a fixed “source”.</li>
+<li>While you edit, the <b>status bar</b> at the bottom shows the cursor's <b>Position: line N, column M</b>.</li>
 <li>The script description can be <b>read, edited and copied</b> in the window opened by the <b>eye</b> button, to the right of its box; the changes are saved in the project with <b>Save</b>.</li>
 <li>The <b>Queries and scripts</b> panel in the sidebar mixes both kinds in the same folders: an icon before the name tells a query (a magnifier over a document) from a script (code brackets). Only one item is selected at a time between both kinds. The arrows move each item among both kinds, inside its folder. The <b>+</b> buttons create one of each; press a name to open its editor.</li>
 <li>Data is read only with <code>tables</code> (every table by its name), <code>queries</code> (every query by its name, as a function: <code>queries["sales"]()</code>) and <code>scripts</code> (every script by its name, as a function: <code>scripts["summary"]()</code>).</li>
@@ -2887,7 +2907,7 @@ digit          = &quot;0&quot; | ... | &quot;9&quot; ;
 <li>A <b>label</b> may be added to the source after a vertical bar: <code>{{ 50..120 | Minimum capacity }}</code>, <code>{{ SELECT id_campus, name FROM campuses | Choose a campus }}</code> or <code>{{ campuses | Campus }}</code>. The label is the <b>header</b> of the drop-down; without it the name of the field it filters is used. The <code>||</code> concatenation operator of SQL is not confused with the separator.</li>
 <li>Inside an <code>IN</code> or a <code>NOT IN</code> the parameter stands for the <b>whole list</b>: <code>WHERE id_campus IN {{ … }}</code>, <code>WHERE id_campus NOT IN {{ … }}</code>. With sources of several rows the drop-down also offers <b>«All»</b>, which uses every value at once and is the default option.</li>
 <li>A single SQL may carry <b>several parameters</b>; they are shown in the order they are written.</li>
-<li>In a <b>PIVOT</b> query the parameters are resolved on the original text before the internal queries are generated, so each drop-down keeps its value even though the PIVOT becomes several <code>SELECT</code> statements; parameters inside <code>IN</code>/<code>NOT IN</code> are replaced by the chosen list.</li>
+<li>In a <b>PIVOT</b> query parameters are bound on the AST, not substituted in the text: in value positions they are typed values, and in identifier positions they are resolved against the source columns. Each drop-down keeps its value even though the PIVOT becomes several <code>SELECT</code> statements, and parameters inside <code>IN</code>/<code>NOT IN</code> represent the chosen list.</li>
 <li>Parameters are not stored apart: the value chosen in the drop-downs lives in the session and is not written in the project file. What is stored is the <b>text</b> of the query or of the script with its <code>{{ … }}</code>.</li>
 <li><b>Ranges</b> allow at most 1000 values and sources at most 2000 rows, so the drop-down stays manageable; beyond that a message explains it.</li>
 <li>When the source of the parameter does not exist, has a SQL error or reads itself in a circle, the drop-down shows the <b>reason</b> and the error is explained when running too.</li>
@@ -3641,91 +3661,102 @@ ORDER BY fecha DESC;</pre>
 <div class="help-sql-text">
 <section>
 <h4>General shape</h4>
-<p>A <b>PIVOT</b> query describes the two axes of a pivot table over <b>one single source</b>. <code>FROM</code> appears once, after <code>BY</code>; neither <code>PIVOT</code> nor <code>BY</code> repeats it. The shape is:</p>
-<pre class="sql-ejemplo mono">PIVOT
-  (SELECT region                    -- rows
-   WHERE  region IS NOT NULL)
-BY
-  (SELECT customer_id               -- columns
-   WHERE  orders &gt; 12
-   ORDER BY customer_id DESC)
-FROM sales
-VALUES SUM(revenue) AS ingresos     -- one or more measures
-TOTALS ROWS GRAND COLUMNS GRAND EXCLUDE HIDDEN;</pre>
+<p>A <b>PIVOT</b> query describes the two axes of a pivot table over <b>one single source</b>. <code>FROM</code> comes first, so the editor knows the columns while the axes are written; then come the global <code>WHERE</code>, the two axes and the measures. The shape is:</p>
+<pre class="sql-ejemplo mono">PIVOT FROM sales
+WHERE region IS NOT NULL              -- global base filter
+ROWS    region, product               -- row axis
+        KEEP SUM(revenue) &gt;= 5000     -- member filter
+        ORDER BY SUM(revenue) DESC
+        LIMIT 3 WITHIN PARENT OTHERS AS 'Others'
+COLUMNS year, MEASURES                -- column axis
+        ORDER BY year
+VALUES  SUM(revenue) AS revenue        -- one or more measures
+TOTALS  ON ROWS GRAND AS 'Total'
+        ON COLUMNS GRAND ONLY revenue
+        COMPUTE FROM VISIBLE
+DEFAULT FILL NULL_RESULT NULL;</pre>
 <p>The result is a table like any other: it runs, paginates, exports to CSV/JSON, can be turned into a test and can be read from another query as if it were a table.</p>
-<p>Parameters <code>{{ … }}</code> are resolved once on the PIVOT text before its internal queries are generated: each drop-down keeps its value even though the PIVOT runs as several <code>SELECT</code> statements.</p>
+<p>Parameters <code>{{ … }}</code> are bound on the AST, not substituted in the text: in value positions they are typed values, and in identifier positions they are checked against the source columns.</p>
 </section>
 <section>
-<h4>The two WHERE clauses</h4>
+<h4>Global WHERE and per-axis KEEP</h4>
 <ul>
-<li>The <code>WHERE</code> of <b>PIVOT</b> is the <b>base filter</b>: it discards source rows and affects values, totals and the members of both axes.</li>
-<li>The <code>WHERE</code> of <b>BY</b> is a <b>column-member filter</b>: it chooses which columns appear, but it does not change the cell values.</li>
-<li><code>NULLS EXCLUDE</code> removes the rows with <code>NULL</code> in that dimension from the source; <code>NULLS HIDE</code> hides the member but keeps it in the totals; <code>NULLS AS 'x'</code> labels it.</li>
+<li>The global <code>WHERE</code>, before the axes, is the <b>base filter</b>: it discards source rows and affects values, totals and the members of both axes.</li>
+<li><code>KEEP</code> is a <b>member filter</b> per axis: it chooses which rows or columns appear, but it does not change the cells. Each axis has its own independent KEEP.</li>
+<li><code>NULLS HIDE</code> hides the null member; <code>NULLS AS 'x'</code> labels it. To remove the null rows from the source, use the global <code>WHERE</code> (<code>WHERE region IS NOT NULL</code>).</li>
 </ul>
 </section>
 <section>
-<h4>Measures and totals</h4>
+<h4>Measures, derived measures and totals</h4>
 <ul>
-<li><code>VALUES</code> accepts several comma-separated measures: <code>SUM</code>, <code>COUNT</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code>, <code>STDDEV</code>, with <code>DISTINCT</code> when it makes sense.</li>
-<li><code>AS name</code> sets the visible name. <code>SHOW AS PCT_OF ROW|COLUMN|GRAND|PARENT_ROW|PARENT_COLUMN</code> returns the ratio (for example <code>0.4667</code>), not a text with <code>%</code>.</li>
-<li><code>TOTALS</code> accepts <code>ROWS</code>/<code>COLUMNS</code>, <code>GRAND</code>, <code>SUBTOTAL BY dimension</code>, <code>POSITION BEFORE|AFTER</code>, <code>AS 'label'</code> (with <code>{value}</code> and <code>{dim}</code>), <code>COMPUTE SOURCE|CELLS</code>, <code>ONLY measure</code> and <code>INCLUDE|EXCLUDE HIDDEN</code>. <code>TOTALS ALL</code> generates the subtotals of every level and the grand total.</li>
+<li><code>VALUES</code> accepts several comma-separated measures: <code>SUM</code>, <code>COUNT</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code>, <code>STDDEV</code>, with <code>DISTINCT</code> when it makes sense. <code>COUNT(*)</code> is the only form with an asterisk.</li>
+<li>A measure may be a <b>derived expression</b>: <code>SUM(revenue) / SUM(units)</code>. In totals it is also a ratio of sums, not a sum of ratios. Division by zero returns <code>NULL</code>.</li>
+<li><code>FILTER (WHERE …)</code> allows conditional measures: <code>COUNT(*) FILTER (WHERE active)</code>.</li>
+<li><code>AS name</code> sets the visible name. <code>SHOW PCT_OF_ROW_TOTAL|PCT_OF_COLUMN_TOTAL|PCT_OF_GRAND_TOTAL|PCT_OF_ROW_PARENT|PCT_OF_COLUMN_PARENT</code> returns the ratio (for example <code>0.4667</code>), not a text with <code>%</code>. SHOW only accepts a single <code>SUM</code> or <code>COUNT</code> without <code>DISTINCT</code>.</li>
+<li><code>TOTALS</code> uses <code>ON ROWS</code> or <code>ON COLUMNS</code> and adds <code>GRAND</code> or <code>SUBTOTAL BY dimension</code>, with <code>POSITION BEFORE|AFTER</code>, <code>AS 'label'</code> (with <code>{value}</code> and <code>{dim}</code>) and <code>ONLY measure</code>. <code>TOTALS ALL</code> generates the subtotals of every level and the grand total.</li>
+</ul>
+<p>The axis where the total is written is also the axis where it appears:</p>
+<pre class="sql-ejemplo mono">TOTALS ON ROWS GRAND              TOTALS ON ROWS GRAND
+(only a total row)                + ON COLUMNS GRAND
+         2023  2024                       2023  2024  Total
+America   140   160              America  140   160    300
+Europe    240   305              Europe   240   305    545
+Total     380   465              Total    380   465    845</pre>
+<ul>
+<li><code>COMPUTE FROM VISIBLE|SOURCE</code> decides whether totals are recomputed from the visible rows (the default) or from the whole source, including hidden members.</li>
 </ul>
 </section>
 <section>
-<h4>Members: TOP, BOTTOM and OTHERS</h4>
+<h4>Members: LIMIT, RANKED BY and OTHERS</h4>
 <ul>
-<li><code>TOP n BY aggregate</code> and <code>BOTTOM n BY aggregate</code> keep the best or worst members. <code>OTHERS AS 'x'</code> groups the rest into a synthetic member at the end; <code>OTHERS HIDE</code> hides it.</li>
-<li><code>WITHIN PARENT</code> ranks inside each group of the previous level.</li>
-<li>The <code>ORDER BY</code> of each axis sorts after aggregation and accepts measures. Without <code>ORDER BY</code>, the axis is ascending with <code>NULLS LAST</code>; with <code>TOP</code>/<code>BOTTOM</code>, the ranking decides.</li>
+<li><code>LIMIT n</code> keeps the first n members of the last dimension of the axis. <code>RANKED BY expression DESC|ASC</code> chooses the criterion; without it the axis <code>ORDER BY</code> is used, and with neither of them it is an error.</li>
+<li><code>OTHERS AS 'x'</code> groups the rest into a synthetic member at the end; without <code>OTHERS</code> the excluded members simply do not appear.</li>
+<li><code>WITHIN PARENT</code> applies LIMIT inside each group of the previous level; it needs at least two dimensions.</li>
+<li>The <code>ORDER BY</code> of each axis is hierarchical and runs after aggregation; it accepts dimensions, measures and <code>NULLS FIRST|LAST</code>. Without <code>ORDER BY</code>, each level is ascending with <code>NULLS LAST</code>.</li>
 </ul>
 </section>
 <section>
 <h4>Layout and filling</h4>
 <ul>
-<li><code>MEASURES ON COLUMNS|ROWS</code> decides whether measures are columns (the default) or rows.</li>
-<li><code>FILL EMPTY '–', NULLVALUE 'n/d'</code> tells a cell with no rows from a cell with rows but a null aggregate. A <code>FILL</code> inside a measure applies to that measure; the global one is the last resort.</li>
-<li><code>HAVING</code> filters row members after aggregation; it hides them but does not remove them from the source.</li>
+<li><code>MEASURES</code> is a <b>pseudo-dimension</b>: it can be placed anywhere inside an axis. <code>COLUMNS year, MEASURES</code> leaves the measures at the inner level; <code>ROWS region, MEASURES</code> puts them on the rows. With several measures and no <code>MEASURES</code>, it goes at the innermost level of <code>COLUMNS</code>; with a single measure there is no measure header.</li>
+<li><code>FILL NO_DATA '–' NULL_RESULT 'n/d'</code> tells a cell with no rows from a cell with rows but a null aggregate. A <code>FILL</code> inside a measure applies to that measure; <code>DEFAULT FILL</code> is the last resort. By default, a no-data or null-result cell stays <code>NULL</code>.</li>
 </ul>
 </section>
 <section>
 <h4>Limits of this version</h4>
 <ul>
-<li><code>TOP</code>/<code>BOTTOM</code> only applies to the <b>last</b> dimension of its axis; <code>WITHIN PARENT</code> is not valid on the first one.</li>
-<li><code>SUBTOTAL BY</code> cannot use the last dimension of its axis.</li>
-<li>Both <code>WHERE</code> clauses are predicates over the source; to filter by an aggregate use <code>HAVING</code>. In <code>HAVING</code> write the expressions (<code>SUM(amount) &gt; 100</code>), not the measure aliases.</li>
-<li>The six <a href="#en-test-files">test files</a> include <b>PIVOT</b> examples in test mode. The <b>J · PIVOT</b> folder in education gathers 30 queries that cover the whole syntax —expressions, nulls, TOP/BOTTOM, WITHIN PARENT, OTHERS, ORDER BY, percentages, totals, fill, measures on rows, sources and parameters— and the one in health gathers 26; the <b>I · PIVOT</b> folder in enterprise gathers 66 cases about sales, purchases and invoicing. Every query carries comments and a description so the option it demonstrates can be learned.</li>
+<li><code>LIMIT</code> needs <code>RANKED BY</code> or <code>ORDER BY</code>; <code>WITHIN PARENT</code> needs at least two dimensions.</li>
+<li><code>SUBTOTAL BY</code> cannot use the last dimension of its axis or <code>MEASURES</code>. <code>ONLY</code> must name existing measures and measure names are not repeated.</li>
+<li>The engine aborts with an error if an axis exceeds <code>pivotMaxMembers</code> (200 by default, configurable in the project settings); it never truncates silently.</li>
+<li>The six <a href="#en-test-files">test files</a> include <b>PIVOT</b> examples in test mode. The <b>J · PIVOT</b> folder in education gathers 32 queries that cover the whole syntax —expressions, nulls, KEEP, LIMIT/RANKED BY, WITHIN PARENT, OTHERS, ORDER BY, percentages, totals, fill, measures on rows, sources and parameters— and the one in health gathers 28; the <b>I · PIVOT</b> folder in enterprise gathers 68 cases about sales, purchases and invoicing. Every query carries comments and a description so the option it demonstrates can be learned.</li>
 </ul>
 </section>
 </div>
 <div class="help-sql-code">
 <h4>Rows, columns and totals</h4>
-<pre class="sql-ejemplo mono">PIVOT
-  (SELECT region NULLS AS '(no region)'
-   ORDER BY region ASC NULLS LAST)
-BY
-  (SELECT fiscal_year)
-FROM sales
-VALUES SUM(revenue) AS ingresos
-TOTALS ROWS GRAND COLUMNS GRAND;</pre>
+<pre class="sql-ejemplo mono">PIVOT FROM sales
+ROWS    region NULLS AS '(no region)'
+        ORDER BY region ASC NULLS LAST
+COLUMNS fiscal_year
+VALUES  SUM(revenue) AS ingresos
+TOTALS  ON ROWS GRAND
+        ON COLUMNS GRAND;</pre>
 <h4>Measures on rows and percentages</h4>
-<pre class="sql-ejemplo mono">PIVOT
-  (SELECT region NULLS EXCLUDE)
-BY
-  (SELECT fiscal_year)
-FROM sales
-VALUES SUM(revenue) AS ingresos,
-       SUM(revenue) SHOW AS PCT_OF ROW AS pct_row
-TOTALS ROWS GRAND COLUMNS GRAND ONLY ingresos
-MEASURES ON ROWS;</pre>
+<pre class="sql-ejemplo mono">PIVOT FROM sales
+WHERE region IS NOT NULL
+ROWS    region, MEASURES
+COLUMNS fiscal_year
+VALUES  SUM(revenue) AS ingresos,
+        SUM(revenue) SHOW PCT_OF_ROW_TOTAL AS pct_row
+TOTALS  ON ROWS GRAND
+        ON COLUMNS GRAND ONLY ingresos;</pre>
 <h4>Hierarchical columns with a subtotal</h4>
-<pre class="sql-ejemplo mono">PIVOT
-  (SELECT region)
-BY
-  (SELECT fiscal_year, customer_id)
-FROM sales
-VALUES SUM(revenue) AS ingresos
-TOTALS ROWS GRAND
-       COLUMNS SUBTOTAL BY fiscal_year GRAND;</pre>
+<pre class="sql-ejemplo mono">PIVOT FROM sales
+ROWS    region
+COLUMNS fiscal_year, customer_id
+VALUES  SUM(revenue) AS ingresos
+TOTALS  ON ROWS GRAND
+        ON COLUMNS SUBTOTAL BY fiscal_year GRAND;</pre>
 </div>
 </div>
 <p class="muted">The formal grammar of <code>PIVOT</code> is in the <a href="#en-sql-ebnf">EBNF grammar</a>.</p>
@@ -3933,63 +3964,66 @@ group_concat_order = expression [ "ASC" | "DESC" ]
 </ul>
 
 <h4>4 · PIVOT queries</h4>
-<pre class="sql-ejemplo mono">pivot_query = "PIVOT" row_axis "BY" col_axis
-              "FROM" source
+<pre class="sql-ejemplo mono">pivot_query = "PIVOT" "FROM" from_source
+              [ "WHERE" expression ]
+              "ROWS" axis
+              "COLUMNS" axis
               "VALUES" measure { "," measure }
-              [ "HAVING" expression ]
-              [ "TOTALS" totals_spec ]
-              [ "FILL" fill_spec ]
-              [ "MEASURES" "ON" ( "ROWS" | "COLUMNS" ) ] ;
+              [ totals_clause ]
+              [ "DEFAULT" "FILL" fill_spec ] ;
 
-row_axis    = "(" "SELECT" axis_dim { "," axis_dim }
-              [ "WHERE" expression ]
-              [ "ORDER" "BY" pivot_order_item { "," pivot_order_item } ] ")" ;
-col_axis    = "(" "SELECT" axis_dim { "," axis_dim }
-              [ "WHERE" expression ]
-              [ "ORDER" "BY" pivot_order_item { "," pivot_order_item } ] ")" ;
+axis        = axis_member { "," axis_member }
+              [ "KEEP" expression ]
+              [ "ORDER" "BY" order_item { "," order_item } ]
+              [ limit_clause ] ;
 
-axis_dim    = expression [ "AS" identifier ] { axis_option } ;
-axis_option = null_option | limit_option ;
-null_option = "NULLS" ( "AS" string | "HIDE" | "EXCLUDE" ) ;
-limit_option = ( "TOP" | "BOTTOM" ) integer
-               [ "BY" aggregate ]
+axis_member = "MEASURES" | dimension ;
+dimension   = expression [ "AS" identifier ] [ nulls_option ] ;
+nulls_option = "NULLS" ( "AS" string | "HIDE" ) ;
+
+limit_clause = "LIMIT" int_value
+               [ "RANKED" "BY" order_item { "," order_item } ]
                [ "WITHIN" "PARENT" ]
-               [ "OTHERS" ( "AS" string | "HIDE" ) ] ;
+               [ "OTHERS" "AS" string ] ;
 
-source      = table_ref { "," table_ref } { join } ;
-
-measure     = aggregate [ "SHOW" "AS" show_mode ]
-              [ "AS" identifier ] [ "FILL" fill_value ] ;
-aggregate   = agg_fn "(" [ "DISTINCT" ] ( "*" | expression ) ")" ;
+measure     = measure_expr [ "SHOW" show_mode ]
+              [ "AS" identifier ] [ "FILL" fill_spec ] ;
+measure_expr = measure_term { ( "+" | "-" ) measure_term } ;
+measure_term = measure_factor { ( "*" | "/" ) measure_factor } ;
+measure_factor = aggregate | number | "(" measure_expr ")" | "-" measure_factor ;
+aggregate   = ( "COUNT" "(" "*" ")"
+              | agg_fn "(" [ "DISTINCT" ] expression ")" )
+              [ "FILTER" "(" "WHERE" expression ")" ] ;
 agg_fn      = "SUM" | "COUNT" | "AVG" | "MIN" | "MAX" | "MEDIAN" | "STDDEV" ;
-show_mode   = "PCT_OF" ( "ROW" | "COLUMN" | "GRAND"
-                       | "PARENT_ROW" | "PARENT_COLUMN" ) ;
+show_mode   = "PCT_OF_ROW_TOTAL" | "PCT_OF_COLUMN_TOTAL"
+            | "PCT_OF_GRAND_TOTAL" | "PCT_OF_ROW_PARENT"
+            | "PCT_OF_COLUMN_PARENT" ;
 
-pivot_order_item = expression [ "ASC" | "DESC" ]
-                   [ "NULLS" ( "FIRST" | "LAST" ) ] ;
+totals_clause = "TOTALS" totals_spec
+                [ "COMPUTE" "FROM" ( "VISIBLE" | "SOURCE" ) ] ;
+totals_spec = "ALL" [ position_option ] [ only_option ]
+            | totals_axis { totals_axis } ;
+totals_axis = "ON" ( "ROWS" | "COLUMNS" ) total_item { total_item } ;
+total_item  = ( "GRAND" | "SUBTOTAL" "BY" identifier )
+              [ position_option ] [ label_option ] [ only_option ] ;
+position_option = "POSITION" ( "BEFORE" | "AFTER" ) ;
+label_option = "AS" string ;
+only_option  = "ONLY" identifier { "," identifier } ;
 
-fill_spec   = fill_value
-            | fill_item { "," fill_item } ;
-fill_item   = ( "EMPTY" | "NULLVALUE" ) fill_value ;
-fill_value  = number | string | "NULL" ;
-
-totals_spec = [ "NONE"
-              | "ALL" { total_opt }
-              | totals_axis { totals_axis } [ hidden_option ] ] ;
-totals_axis = ( "ROWS" | "COLUMNS" ) { total_item } ;
-total_item  = ( "GRAND" | "SUBTOTAL" "BY" identifier ) { total_opt } ;
-total_opt   = "POSITION" ( "BEFORE" | "AFTER" )
-            | "AS" string
-            | "COMPUTE" ( "SOURCE" | "CELLS" )
-            | "ONLY" identifier { "," identifier } ;
-hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
+fill_spec   = fill_value | fill_item { fill_item } ;
+fill_item   = ( "NO_DATA" | "NULL_RESULT" ) fill_value ;
+fill_value  = number | string | "NULL" | param_ref ;
+int_value   = integer | param_ref ;
+param_ref   = "{{" identifier "}}" ;</pre>
 <p class="muted">The complete grammar, with the lexical detail and the semantic constraints, is available as an EBNF file in <code>src/datilandia/sql.ebnf</code>.</p>
 <ul>
-<li>A query is <b>PIVOT</b> when its first token is <code>PIVOT</code>. The two axes are <code>SELECT</code>s without <code>FROM</code>; each has at least one dimension. <code>FROM</code> is written once, after <code>BY</code>; it is not repeated inside the axes.</li>
-<li>The <code>WHERE</code> of the <code>PIVOT</code> axis is the <b>base filter</b> (it affects values, totals and members of both axes). The <code>WHERE</code> of <code>BY</code> only <b>chooses column members</b>. <code>NULLS EXCLUDE</code> removes the source rows whose dimension is null.</li>
-<li><code>VALUES</code> takes one or more measures, each with a function from <code>agg_fn</code>; <code>COUNT(*)</code>, <code>DISTINCT</code> inside the aggregate, <code>SHOW AS PCT_OF …</code>, an alias and a per-measure <code>FILL</code>. Aggregates cannot appear in dimensions.</li>
-<li><code>TOTALS</code> accepts <code>NONE</code>, <code>ALL</code> or <code>ROWS</code>/<code>COLUMNS</code> axes with <code>GRAND</code> or <code>SUBTOTAL BY</code>; every total takes <code>POSITION</code>, <code>AS</code>, <code>COMPUTE</code> and <code>ONLY</code>, and the axes end with <code>INCLUDE|EXCLUDE HIDDEN</code>. The global <code>FILL</code> goes after <code>TOTALS</code> and <code>MEASURES ON</code> goes last.</li>
-<li><code>source</code> is a <code>FROM</code> like the one of a <code>SELECT</code>: a table, query or script with an alias, a derived table, or several references and joins. In practice it is usually a single table or view.</li>
+<li>A query is <b>PIVOT</b> when its first token is <code>PIVOT</code>. <code>FROM</code> comes first and is written once; it feeds both axes and the measures. The source ends at the first top-level <code>WHERE</code> or <code>ROWS</code>, so a table called <code>values</code> is written like any other.</li>
+<li>The global <code>WHERE</code>, before the axes, is the <b>base filter</b>. <code>KEEP</code> is a member filter <b>per axis</b>; each axis has its own independent KEEP. <code>NULLS HIDE</code> hides the null member and <code>NULLS AS 'x'</code> labels it.</li>
+<li><code>VALUES</code> carries one or more measures. A measure may be an arithmetic expression over aggregates (<code>SUM(a) / SUM(b)</code>), accepts <code>FILTER (WHERE …)</code>, <code>SHOW</code>, an alias and <code>FILL</code>. <code>COUNT(*)</code> is the only form with an asterisk. Aggregates cannot appear in dimensions.</li>
+<li><code>MEASURES</code> is a pseudo-dimension that can be placed anywhere inside an axis. It replaces <code>MEASURES ON ROWS|COLUMNS</code>. With several measures and no <code>MEASURES</code>, it goes at the innermost level of <code>COLUMNS</code>.</li>
+<li><code>LIMIT</code> needs <code>RANKED BY</code> or <code>ORDER BY</code> on the same axis. <code>WITHIN PARENT</code> needs at least two dimensions. Without <code>OTHERS</code>, the excluded members do not appear.</li>
+<li><code>TOTALS</code> accepts <code>ALL</code> or axes <code>ON ROWS</code>/<code>ON COLUMNS</code> with <code>GRAND</code> or <code>SUBTOTAL BY</code>; each total accepts <code>POSITION</code>, <code>AS</code> and <code>ONLY</code>. <code>COMPUTE FROM VISIBLE|SOURCE</code> decides whether totals are recomputed from the visible rows or from the whole source. To have no totals, omit <code>TOTALS</code>.</li>
+<li>The <code>source</code> is a <code>FROM</code> like the one of a <code>SELECT</code>: a table, query or script with an alias, a derived table or several references and joins. In practice it is usually a single table or view.</li>
 </ul>
 
 <h4>5 · Behaviour rules</h4>
@@ -4032,42 +4066,44 @@ hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
 
 <h4>PIVOT: axes and filters</h4>
 <ul>
-<li><b>A single FROM.</b> It feeds both axes and the measures; <code>FROM</code> is written once, after <code>BY</code>, and is not repeated inside the axes.</li>
-<li><b>The two WHEREs.</b> The <code>WHERE</code> of the <code>PIVOT</code> axis is the <b>base filter</b>: it discards source rows and affects values, totals and members of both axes. The <code>WHERE</code> of the <code>BY</code> axis only <b>chooses column members</b>: it hides columns but does not change the cells. To filter values by a column condition, use the <code>WHERE</code> of the <code>PIVOT</code> axis or the <code>FROM</code>; to filter by an aggregate measure, use <code>HAVING</code>.</li>
-<li><b>NULLS.</b> By default the null member appears as <code>(null)</code>; <code>NULLS AS 'x'</code> labels it, <code>NULLS HIDE</code> hides it but keeps it in totals by default, and <code>NULLS EXCLUDE</code> removes the source rows whose dimension is null, on whichever axis it is declared.</li>
+<li><b>One FROM, first.</b> It feeds both axes and the measures. The editor knows the columns while the axes are written, and the source ends at <code>WHERE</code> or <code>ROWS</code>, not at a top-level <code>VALUES</code>.</li>
+<li><b>Global WHERE and per-axis KEEP.</b> The global <code>WHERE</code> discards source rows and affects values, totals and the members of both axes. <code>KEEP</code> chooses members of its axis and does not change the cells; each axis has its own independent KEEP. To remove null rows from the source, use <code>WHERE expr IS NOT NULL</code>.</li>
+<li><b>NULLS.</b> By default the null member appears as <code>(null)</code>; <code>NULLS AS 'x'</code> labels it and <code>NULLS HIDE</code> hides it. Hidden members are not shown, but how they count in totals depends on <code>COMPUTE FROM</code>.</li>
 </ul>
 
-<h4>PIVOT: members and order</h4>
+<h4>PIVOT: members, order and LIMIT</h4>
 <ul>
-<li><b>TOP / BOTTOM.</b> They apply to the last dimension of their axis, after aggregating, and order by <code>BY</code> (by default, the first measure). <code>WITHIN PARENT</code> ranks inside each group of the previous level; ties are broken by the member value. <code>OTHERS AS 'x'</code> groups the rest into a member at the end and <code>OTHERS HIDE</code> hides it; without <code>OTHERS</code>, the members not chosen are hidden.</li>
-<li><b>HAVING.</b> It filters row members after aggregating: it hides them but does not remove them from the source. Write the expressions (<code>SUM(amount) &gt; 100</code>), not the measure aliases.</li>
-<li><b>Order of each axis.</b> <code>ORDER BY</code> is evaluated after aggregating and can use measures. Without <code>ORDER BY</code>, the axis goes in ascending order with <code>NULLS LAST</code>; with <code>TOP</code>/<code>BOTTOM</code> the ranking decides and <code>OTHERS</code> goes last. There is no global <code>ORDER BY</code> for the query.</li>
-<li><b>Hidden members and totals.</b> With <code>INCLUDE HIDDEN</code> (the default) totals include hidden members; with <code>EXCLUDE HIDDEN</code> only the visible ones are added.</li>
+<li><b>KEEP.</b> It is evaluated on every complete tuple of members of the axis with the aggregates of the whole other axis. It runs before <code>ORDER BY</code> and <code>LIMIT</code>; what KEEP discards does not enter <code>OTHERS</code>.</li>
+<li><b>ORDER BY.</b> It is hierarchical: at each level the siblings are sorted with the same criteria, evaluated on that member's portion. It accepts dimensions, measures and <code>NULLS FIRST|LAST</code>. Without <code>ORDER BY</code>, each level is ascending with <code>NULLS LAST</code>.</li>
+<li><b>LIMIT.</b> <code>LIMIT n</code> takes the first n members of the last dimension (MEASURES does not count), according to <code>RANKED BY</code> or the axis <code>ORDER BY</code>. <code>WITHIN PARENT</code> applies it inside each parent. <code>OTHERS AS 'x'</code> groups the rest into a synthetic member at the end; its cells are computed from the source, also for <code>AVG</code>, <code>MEDIAN</code> and <code>COUNT DISTINCT</code>.</li>
+<li><b>Hidden members and totals.</b> <code>COMPUTE FROM VISIBLE</code> (the default) computes totals only with the rows whose row and column members are visible; <code>COMPUTE FROM SOURCE</code> also includes those hidden by <code>NULLS HIDE</code>, <code>KEEP</code> or <code>LIMIT</code>. Both recompute from the source, so every aggregate and derived measure is valid in totals.</li>
 </ul>
 
-<h4>PIVOT: measures, totals and fill</h4>
+<h4>PIVOT: measures, totals and filling</h4>
 <ul>
-<li><b>Measures.</b> One or more, each with <code>SUM</code>, <code>COUNT</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code> or <code>STDDEV</code>; <code>DISTINCT</code> inside the aggregate. <code>SHOW AS PCT_OF</code> returns a proportion (for example <code>0.4667</code>), not a text with <code>%</code>. <code>MEASURES ON COLUMNS|ROWS</code> decides whether measures are columns or rows.</li>
-<li><b>TOTALS.</b> Without <code>TOTALS</code> or with <code>NONE</code> there are no totals. <code>ALL</code> generates the subtotals of every level except the last and the grand total on both axes; in axis form, <code>ROWS</code>/<code>COLUMNS</code> are chosen with <code>GRAND</code> or <code>SUBTOTAL BY</code>. By default they use <code>POSITION AFTER</code>, <code>COMPUTE SOURCE</code> and <code>INCLUDE HIDDEN</code>; <code>ONLY</code> limits the measures of the total and <code>COMPUTE CELLS</code> computes the total from the visible cells (only <code>SUM</code>, <code>COUNT</code>, <code>MIN</code> and <code>MAX</code> without <code>DISTINCT</code> or <code>SHOW</code>).</li>
-<li><b>Labels.</b> <code>AS 'text'</code>; in totals it accepts <code>{value}</code> and <code>{dim}</code>, and <code>POSITION BEFORE|AFTER</code> decides the place.</li>
-<li><b>FILL.</b> It distinguishes an <b>empty</b> cell (no row falls in the intersection) from a <b>null</b> cell (there are rows but the aggregate gives <code>null</code>). <code>FILL EMPTY '–'</code>, <code>FILL NULLVALUE 'n/a'</code> or <code>FILL '–'</code> for both; the measure's <code>FILL</code> wins over the global one, and that over the default (<code>COUNT</code> fills empty cells with 0). It also applies to total cells.</li>
+<li><b>Measures.</b> One or more, each with <code>SUM</code>, <code>COUNT</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code> or <code>STDDEV</code>; <code>DISTINCT</code> inside the aggregate and <code>FILTER (WHERE …)</code> for conditional measures. A derived measure (<code>SUM(a) / SUM(b)</code>) is a ratio of sums also in totals.</li>
+<li><b>SHOW.</b> <code>SHOW PCT_OF_ROW_TOTAL|PCT_OF_COLUMN_TOTAL|PCT_OF_GRAND_TOTAL|PCT_OF_ROW_PARENT|PCT_OF_COLUMN_PARENT</code> returns a ratio (for example <code>0.4667</code>), not a text with <code>%</code>. It only accepts a single <code>SUM</code> or <code>COUNT</code> without <code>DISTINCT</code>.</li>
+<li><b>TOTALS.</b> <code>ON ROWS</code>/<code>ON COLUMNS</code> add the total member to that axis: <code>ON ROWS GRAND</code> is a total row and <code>ON COLUMNS GRAND</code> a total column. <code>SUBTOTAL BY</code> uses a dimension of the axis that is not the last one. <code>ALL</code> generates the subtotals of every level except the last and the grand total on both axes. By default they are <code>POSITION AFTER</code>; <code>ONLY</code> limits the measures of the total (the others are <code>NULL</code>).</li>
+<li><b>Labels.</b> <code>AS 'text'</code>; in totals it accepts <code>{value}</code> and <code>{dim}</code>.</li>
+<li><b>FILL.</b> It tells a cell with <b>no data</b> (no rows fall in the intersection) from a cell with a <b>null result</b> (there are rows but the aggregate returns <code>null</code>). <code>FILL NO_DATA '–' NULL_RESULT 'n/d'</code> or a single value for both; the measure's <code>FILL</code> wins over <code>DEFAULT FILL</code>.</li>
 </ul>
 
 <h4>Evaluation order of a PIVOT</h4>
-<pre class="sql-ejemplo mono">FROM → base filter (PIVOT WHERE + NULLS EXCLUDE)
-     → column members (BY WHERE, NULLS HIDE, TOP/BOTTOM/OTHERS)
-     → aggregation by dimensions and measures
-     → HAVING (row members)
-     → totals and FILL
-     → order and presentation (ORDER BY of each axis, MEASURES ON)</pre>
-<p>The <code>WHERE</code> of the <code>BY</code> axis does not take part in the calculation of the cells: it only decides which columns are shown. The details of every option are in “Pivot tables (PIVOT)”.</p>
+<pre class="sql-ejemplo mono">FROM + WHERE  →  base rows
+     → members of each axis (NULLS, KEEP)
+     → hierarchical ORDER BY and LIMIT (RANKED BY, WITHIN PARENT, OTHERS)
+     → cells, measures and derived measures
+     → totals according to COMPUTE FROM
+     → SHOW and FILL
+     → presentation (MEASURES, labels)</pre>
+<p>The <code>KEEP</code> of an axis does not enter the cell calculation: it only decides which members are shown; the global <code>WHERE</code> does affect everything. The details of each option are in “Pivot tables (PIVOT)”.</p>
 
 <h4>6 · What the grammar does not check</h4>
 
 <ul>
 <li><b>Names and dependencies.</b> Tables, queries, scripts and columns must exist; queries can be read as tables (views) and cannot form cycles. A table name wins over a query with the same name.</li>
 <li><b>Functions and aggregates.</b> Only the supported functions run, with their number of arguments; <code>CASE</code> and <code>IF</code> are expressions and follow their own rules (branches and a common type). <code>DISTINCT</code> is only valid inside an aggregate, aggregates are not nested and do not appear in <code>WHERE</code>, <code>ON</code> or <code>GROUP BY</code>, and <code>*</code> is only valid in <code>COUNT</code>. <code>GROUP_CONCAT</code> is parsed with its own form and the expressions of its inner <code>ORDER BY</code> are validated too: their columns must exist and they cannot contain another aggregate.</li>
-<li><b>PIVOT limits.</b> <code>TOP</code>/<code>BOTTOM</code> only applies to the last dimension of its axis; <code>WITHIN PARENT</code> is not valid on the first; <code>SUBTOTAL BY</code> cannot use the last; <code>COMPUTE CELLS</code> is only valid for <code>SUM</code>, <code>COUNT</code>, <code>MIN</code> and <code>MAX</code> without <code>DISTINCT</code> or <code>SHOW</code>; <code>ONLY</code> must name existing measures and measure aliases cannot repeat.</li>
+<li><b>PIVOT limits.</b> <code>LIMIT</code> needs <code>RANKED BY</code> or <code>ORDER BY</code>; <code>WITHIN PARENT</code> needs at least two dimensions; <code>SUBTOTAL BY</code> cannot use the last dimension or <code>MEASURES</code>; <code>SHOW</code> only accepts a single <code>SUM</code> or <code>COUNT</code> without <code>DISTINCT</code>; <code>ONLY</code> must name existing measures and measure names cannot repeat. The engine aborts if an axis exceeds <code>pivotMaxMembers</code>.</li>
 <li><b>Parameters.</b> Ranges allow at most 1000 values and sources at most 2000 rows; the chosen value is not saved in the project. The details are in “Parameters of queries and scripts”.</li>
 <li><b>Read-only and one statement.</b> There is no <code>INSERT</code>, <code>UPDATE</code> or <code>DELETE</code>, and no <code>CAST</code>, <code>WITH</code> or window functions: none of that is in the grammar. <code>CASE</code> and <code>IF</code> are available: they are conditional expressions, not writing statements. One statement runs; anything after the final <code>;</code> is an error.</li>
 </ul>

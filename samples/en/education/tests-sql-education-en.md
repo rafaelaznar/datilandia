@@ -1654,7 +1654,12 @@ PIVOT with status rows, academic-year columns and COUNT(*), plus row and column 
 Keywords: `pivot`, `dynamic table`, `count`, `average`, `subtotal`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT academic_year) FROM enrollments VALUES COUNT(*) AS enrollments TOTALS ROWS GRAND COLUMNS GRAND;
+PIVOT FROM enrollments
+ROWS    status
+COLUMNS academic_year
+VALUES  COUNT(*) AS enrollments
+TOTALS ON ROWS GRAND
+       ON COLUMNS GRAND COMPUTE FROM SOURCE;
 ```
 
 {{query:P01 · Enrollments by status and year}}
@@ -1666,7 +1671,14 @@ Two measures on columns (seats and rooms) by floor and projector, with totals.
 Keywords: `pivot`, `dynamic table`, `count`, `average`, `subtotal`
 
 ```sql
-PIVOT (SELECT floor) BY (SELECT has_projector) FROM classrooms VALUES SUM(capacity) AS seats, COUNT(*) AS rooms TOTALS ROWS GRAND COLUMNS GRAND MEASURES ON COLUMNS;
+PIVOT FROM classrooms
+ROWS    floor
+COLUMNS has_projector,
+        MEASURES
+VALUES  SUM(capacity) AS seats,
+        COUNT(*) AS rooms
+TOTALS ON ROWS GRAND
+       ON COLUMNS GRAND COMPUTE FROM SOURCE;
 ```
 
 {{query:P02 · Seats and rooms by floor and projector}}
@@ -1678,7 +1690,13 @@ AVG(grade) by status and year; an empty cell is filled with “–” and a null
 Keywords: `pivot`, `dynamic table`, `count`, `average`, `subtotal`
 
 ```sql
-PIVOT (SELECT status) BY (SELECT academic_year) FROM enrollments VALUES AVG(grade) AS average_grade TOTALS ROWS GRAND COLUMNS GRAND FILL EMPTY '–', NULLVALUE 'n/d';
+PIVOT FROM enrollments
+ROWS    status
+COLUMNS academic_year
+VALUES  AVG(grade) AS average_grade
+TOTALS ON ROWS GRAND
+       ON COLUMNS GRAND COMPUTE FROM SOURCE
+DEFAULT FILL NO_DATA '–' NULL_RESULT 'n/d';
 ```
 
 {{query:P03 · Average grade by status and year}}
@@ -1690,7 +1708,13 @@ AVG(weekly_hours) and COUNT(*) of teachers by category and research profile.
 Keywords: `pivot`, `dynamic table`, `count`, `average`, `subtotal`
 
 ```sql
-PIVOT (SELECT category) BY (SELECT is_researcher) FROM teachers VALUES AVG(weekly_hours) AS average_hours, COUNT(*) AS teachers TOTALS ROWS GRAND COLUMNS GRAND;
+PIVOT FROM teachers
+ROWS    category
+COLUMNS is_researcher
+VALUES  AVG(weekly_hours) AS average_hours,
+        COUNT(*) AS teachers
+TOTALS ON ROWS GRAND
+       ON COLUMNS GRAND COMPUTE FROM SOURCE;
 ```
 
 {{query:P04 · Teacher load by category and research}}
@@ -1702,7 +1726,13 @@ Hierarchical columns (projector and board type) with a subtotal by the first col
 Keywords: `pivot`, `dynamic table`, `count`, `average`, `subtotal`
 
 ```sql
-PIVOT (SELECT floor) BY (SELECT has_projector, board_type) FROM classrooms VALUES COUNT(*) AS rooms TOTALS ROWS GRAND COLUMNS SUBTOTAL BY has_projector GRAND;
+PIVOT FROM classrooms
+ROWS    floor
+COLUMNS has_projector,
+        board_type
+VALUES  COUNT(*) AS rooms
+TOTALS ON ROWS GRAND
+       ON COLUMNS SUBTOTAL BY has_projector GRAND COMPUTE FROM SOURCE;
 ```
 
 {{query:P05 · Classrooms by floor, projector and board}}
@@ -1716,18 +1746,18 @@ Palabras clave: `pivot`, `pivot table`, `expression`, `case`
 ```sql
 -- A dimension can be an expression, not just a column.
 -- CASE turns the grade into four bands; the alias names the row.
-PIVOT
-  (SELECT CASE
+-- a column of the source
+-- base filter: null grades do not count
+PIVOT FROM enrollments
+WHERE grade IS NOT NULL
+ROWS    CASE
             WHEN grade >= 9 THEN 'Excellent'
             WHEN grade >= 7 THEN 'Good'
             WHEN grade >= 5 THEN 'Pass'
             ELSE 'Fail'
-          END AS grade_band)
-BY
-  (SELECT academic_year)          -- a column of the source
-FROM enrollments
-WHERE grade IS NOT NULL          -- base filter: null grades do not count
-VALUES COUNT(*) AS enrollments;
+          END AS grade_band
+COLUMNS academic_year
+VALUES  COUNT(*) AS enrollments;
 ```
 
 {{query:P06 · A dimension with CASE}}
@@ -1741,15 +1771,13 @@ Palabras clave: `pivot`, `pivot table`, `columnas`, `subtotal`
 ```sql
 -- Three column dimensions: projector, board and large classroom.
 -- SUBTOTAL BY can be asked for any level except the last one.
-PIVOT
-  (SELECT floor)
-BY
-  (SELECT has_projector, board_type, capacity >= 50 AS large_room)
-FROM classrooms
-VALUES COUNT(*) AS classrooms
-TOTALS COLUMNS SUBTOTAL BY has_projector POSITION BEFORE AS 'Projector {value}'
-       COLUMNS SUBTOTAL BY board_type AS 'Board {value}'
-       COLUMNS GRAND AS 'All classrooms';
+PIVOT FROM classrooms
+ROWS    floor
+COLUMNS has_projector,
+        board_type,
+        capacity >= 50 AS large_room
+VALUES  COUNT(*) AS classrooms
+TOTALS ON COLUMNS SUBTOTAL BY has_projector POSITION BEFORE AS 'Projector {value}' SUBTOTAL BY board_type AS 'Board {value}' GRAND AS 'All classrooms' COMPUTE FROM SOURCE;
 ```
 
 {{query:P07 · Three column levels and subtotals}}
@@ -1762,194 +1790,187 @@ Palabras clave: `pivot`, `pivot table`, `nulos`, `etiqueta`
 
 ```sql
 -- The null member can be labelled on both axes.
-PIVOT
-  (SELECT board_type NULLS AS '(no board)')
-BY
-  (SELECT CASE WHEN has_projector THEN 'with projector' END AS projector
-          NULLS AS '(no projector)')
-FROM classrooms
-VALUES COUNT(*) AS classrooms;
+PIVOT FROM classrooms
+ROWS    board_type NULLS AS '(no board)'
+COLUMNS CASE WHEN has_projector THEN 'with projector' END AS projector NULLS AS '(no projector)'
+VALUES  COUNT(*) AS classrooms;
 ```
 
 {{query:P08 · Labelled nulls on both axes}}
 
 ##### P09 · Hide the null member
 
-NULLS HIDE hides the null member from the presentation, but its rows still count in totals (INCLUDE HIDDEN is the default). Compare the grand total with the sum of the visible rows.
+NULLS HIDE hides the null member from the presentation. By default totals use COMPUTE FROM VISIBLE, so they add up only the visible members; with COMPUTE FROM SOURCE they would include the hidden ones. Compare the grand total with the sum of the visible rows.
 
 Palabras clave: `pivot`, `pivot table`, `nulos`, `ocultar`
 
 ```sql
 -- NULLS HIDE hides the null language, but it stays in the calculation.
-PIVOT
-  (SELECT language NULLS HIDE)
-BY
-  (SELECT is_compulsory)
-FROM subjects
-VALUES COUNT(*) AS subjects
-TOTALS ROWS GRAND INCLUDE HIDDEN;  -- the total includes the 4 hidden rows
+-- the total includes the 4 hidden rows
+PIVOT FROM subjects
+ROWS    language NULLS HIDE
+COLUMNS is_compulsory
+VALUES  COUNT(*) AS subjects
+TOTALS ON ROWS GRAND COMPUTE FROM SOURCE;
 ```
 
 {{query:P09 · Hide the null member}}
 
 ##### P10 · Exclude null rows
 
-NULLS EXCLUDE is not HIDE: it removes from the source the rows whose dimension is NULL. That is why totals go down. It applies to both axes when declared on both.
+To remove from the source the rows with NULL in a dimension, use WHERE expr IS NOT NULL. NULLS HIDE only hides the member. The WHERE is global, so it affects values, totals and members of both axes.
 
 Palabras clave: `pivot`, `pivot table`, `nulos`, `excluir`
 
 ```sql
--- NULLS EXCLUDE removes null rows from the source, not just from the view.
-PIVOT
-  (SELECT board_type NULLS EXCLUDE)
-BY
-  (SELECT has_projector NULLS EXCLUDE)
-FROM classrooms
-VALUES COUNT(*) AS classrooms
-TOTALS ROWS GRAND COLUMNS GRAND;  -- only the 12 classrooms with a board remain
+-- WHERE expr IS NOT NULL removes null rows from the source, not just from the view.
+-- only the 12 classrooms with a board remain
+PIVOT FROM classrooms
+WHERE (board_type) IS NOT NULL
+  AND (has_projector) IS NOT NULL
+ROWS    board_type
+COLUMNS has_projector
+VALUES  COUNT(*) AS classrooms
+TOTALS ON ROWS GRAND
+       ON COLUMNS GRAND COMPUTE FROM SOURCE;
 ```
 
 {{query:P10 · Exclude null rows}}
 
-##### P11 · TOP with its own aggregate
+##### P11 · LIMIT with its own ranking
 
-TOP n BY aggregate keeps the n best members of the last dimension of its axis, ordered by that aggregate. Ties are broken by the member value. The measures in VALUES may differ from the aggregate that ranks.
+LIMIT n RANKED BY aggregate DESC keeps the n best members of the last dimension of its axis. The ORDER BY of the axis decides how the chosen members are displayed. The measures in VALUES may differ from the aggregate that ranks.
 
-Palabras clave: `pivot`, `pivot table`, `top`, `ranking`
+Palabras clave: `pivot`, `pivot table`, `limit`, `ranking`
 
 ```sql
--- TOP 5 buildings by seats; the ranking uses SUM, though we also show COUNT.
-PIVOT
-  (SELECT e.name AS building TOP 5 BY SUM(a.capacity))
-BY
-  (SELECT a.has_projector)
-FROM classrooms AS a
+-- LIMIT 5 buildings by seats; the ranking uses SUM, though we also show COUNT.
+PIVOT FROM classrooms AS a
 INNER JOIN buildings AS e ON e.id_building = a.id_building
-VALUES SUM(a.capacity) AS seats,
-       COUNT(*) AS classrooms
-TOTALS ROWS GRAND EXCLUDE HIDDEN;
+ROWS    e.name AS building
+        LIMIT 5 RANKED BY SUM(a.capacity) DESC
+COLUMNS a.has_projector
+VALUES  SUM(a.capacity) AS seats,
+        COUNT(*) AS classrooms
+TOTALS ON ROWS GRAND COMPUTE FROM VISIBLE;
 ```
 
-{{query:P11 · TOP with its own aggregate}}
+{{query:P11 · LIMIT with its own ranking}}
 
-##### P12 · BOTTOM without a BY aggregate
+##### P12 · LIMIT without RANKED BY
 
-If TOP/BOTTOM has no BY, the ranking uses the first measure in VALUES. Here BOTTOM 2 picks the two boards with the fewest classrooms according to COUNT(*), the first measure.
+If LIMIT has no RANKED BY, the ORDER BY of the axis is used; with neither of them it is an error. Here RANKED BY COUNT(*) ASC picks the two boards with the fewest classrooms and the axis ORDER BY displays them by value.
 
-Palabras clave: `pivot`, `pivot table`, `bottom`, `ranking`
+Palabras clave: `pivot`, `pivot table`, `limit`, `ranking`
 
 ```sql
--- BOTTOM without BY: it ranks by the first measure, COUNT(*).
-PIVOT
-  (SELECT floor)
-BY
-  (SELECT board_type BOTTOM 2)
-FROM classrooms
-VALUES COUNT(*) AS classrooms,
-       SUM(capacity) AS seats;
+-- LIMIT without RANKED BY: it uses the axis ORDER BY, the first measure here.
+PIVOT FROM classrooms
+ROWS    floor
+COLUMNS board_type
+        LIMIT 2 RANKED BY COUNT(*) ASC
+VALUES  COUNT(*) AS classrooms,
+        SUM(capacity) AS seats;
 ```
 
-{{query:P12 · BOTTOM without a BY aggregate}}
+{{query:P12 · LIMIT without RANKED BY}}
 
 ##### P13 · WITHIN PARENT: rank by group
 
-WITHIN PARENT runs TOP/BOTTOM inside each group of the previous level. Here it asks for the two statuses with the most enrollments in each campus, not the two of the whole table.
+WITHIN PARENT runs LIMIT inside each group of the previous level. Here it asks for the two statuses with the most enrollments in each campus, not the two of the whole table.
 
 Palabras clave: `pivot`, `pivot table`, `within parent`, `ranking`
 
 ```sql
--- TOP 2 statuses INSIDE each campus (WITHIN PARENT).
-PIVOT
-  (SELECT c.name AS campus, en.status AS status TOP 2 BY COUNT(*) WITHIN PARENT)
-BY
-  (SELECT en.academic_year)
-FROM enrollments AS en
+-- LIMIT 2 statuses INSIDE each campus (WITHIN PARENT).
+PIVOT FROM enrollments AS en
 INNER JOIN students AS st ON st.id_student = en.id_student
 INNER JOIN campuses AS c ON c.id_campus = st.id_campus
-VALUES COUNT(*) AS enrollments;
+ROWS    c.name AS campus,
+        en.status AS status
+        LIMIT 2 RANKED BY COUNT(*) DESC WITHIN PARENT
+COLUMNS en.academic_year
+VALUES  COUNT(*) AS enrollments;
 ```
 
 {{query:P13 · WITHIN PARENT: rank by group}}
 
 ##### P14 · OTHERS AS on columns
 
-OTHERS AS 'text' groups every member left out of TOP/BOTTOM into one synthetic member. That member goes last and adds up its cells. It is how the rest of the data is kept.
+OTHERS AS 'text' groups every member left out of LIMIT into one synthetic member. That member goes last and its cells are computed from the source. It is how the rest of the data is kept.
 
 Palabras clave: `pivot`, `pivot table`, `others`, `columnas`
 
 ```sql
--- TOP 2 boards by number of classrooms; the rest is grouped in one column.
-PIVOT
-  (SELECT floor)
-BY
-  (SELECT board_type TOP 2 BY COUNT(*) OTHERS AS 'Other boards')
-FROM classrooms
-VALUES COUNT(*) AS classrooms,
-       SUM(capacity) AS seats;
+-- LIMIT 2 boards by number of classrooms; the rest is grouped in one column.
+PIVOT FROM classrooms
+ROWS    floor
+COLUMNS board_type
+        LIMIT 2 RANKED BY COUNT(*) DESC OTHERS AS 'Other boards'
+VALUES  COUNT(*) AS classrooms,
+        SUM(capacity) AS seats;
 ```
 
 {{query:P14 · OTHERS AS on columns}}
 
-##### P15 · OTHERS HIDE on rows
+##### P15 · LIMIT without OTHERS on rows
 
-OTHERS HIDE hides the synthetic member that collects the rest. Without OTHERS, members outside the TOP are also hidden; with OTHERS AS they are shown grouped and with OTHERS HIDE they are computed but not shown.
+Without OTHERS, members outside LIMIT simply do not appear: OTHERS HIDE is no longer needed. With OTHERS AS they are shown grouped in a member at the end of the axis or of its parent.
 
 Palabras clave: `pivot`, `pivot table`, `others`, `filas`
 
 ```sql
--- TOP 3 buildings by seats; the rest is computed but not shown.
-PIVOT
-  (SELECT e.name AS building TOP 3 BY SUM(a.capacity) OTHERS HIDE)
-BY
-  (SELECT a.has_projector)
-FROM classrooms AS a
+-- LIMIT 3 buildings by seats; the rest is computed but not shown.
+PIVOT FROM classrooms AS a
 INNER JOIN buildings AS e ON e.id_building = a.id_building
-VALUES SUM(a.capacity) AS seats;
+ROWS    e.name AS building
+        LIMIT 3 RANKED BY SUM(a.capacity) DESC
+COLUMNS a.has_projector
+VALUES  SUM(a.capacity) AS seats;
 ```
 
-{{query:P15 · OTHERS HIDE on rows}}
+{{query:P15 · LIMIT without OTHERS on rows}}
 
 ##### P16 · ORDER BY on each axis
 
-Each axis has its own ORDER BY, applied after aggregation. It accepts measures, aliases and NULLS FIRST/LAST. Without ORDER BY the axis goes ascending with NULLS LAST; with TOP/BOTTOM the ranking wins.
+Each axis has its own ORDER BY, applied after aggregation. It accepts measures, aliases and NULLS FIRST/LAST. Without ORDER BY the axis goes ascending with NULLS LAST; with LIMIT the ranking chooses and ORDER BY displays.
 
 Palabras clave: `pivot`, `pivot table`, `order by`, `orden`
 
 ```sql
 -- ORDER BY after aggregating: a measure for rows and the dimension with NULLS FIRST for columns.
-PIVOT
-  (SELECT e.name AS building
-   ORDER BY SUM(a.capacity) DESC, e.name ASC)
-BY
-  (SELECT board_type
-   ORDER BY board_type ASC NULLS FIRST)
-FROM classrooms AS a
+PIVOT FROM classrooms AS a
 INNER JOIN buildings AS e ON e.id_building = a.id_building
-VALUES SUM(a.capacity) AS seats,
-       COUNT(*) AS classrooms;
+ROWS    e.name AS building
+        ORDER BY SUM(a.capacity) DESC, e.name ASC
+COLUMNS board_type
+        ORDER BY board_type ASC NULLS FIRST
+VALUES  SUM(a.capacity) AS seats,
+        COUNT(*) AS classrooms;
 ```
 
 {{query:P16 · ORDER BY on each axis}}
 
-##### P17 · Both WHERE clauses and HAVING
+##### P17 · Global WHERE and per-axis KEEP
 
-The WHERE of the PIVOT axis is the base filter: it removes source rows and affects values, totals and members of both axes. The WHERE of the BY axis only chooses which columns are shown and does not change the cells. HAVING filters row members after aggregating; a row can therefore pass HAVING and still show an empty cell in the chosen column.
+The WHERE of the PIVOT axis is the base filter: it removes source rows and affects values, totals and members of both axes. The WHERE of the BY axis only chooses which columns are shown and does not change the cells. KEEP filters row members after aggregating; a row can therefore pass KEEP and still show an empty cell in the chosen column.
 
 Palabras clave: `pivot`, `pivot table`, `where`, `having`
 
 ```sql
 -- The PIVOT WHERE filters the source; the BY WHERE only chooses columns.
-PIVOT
-  (SELECT id_subject AS subject WHERE grade IS NOT NULL)
-BY
-  (SELECT academic_year WHERE academic_year = '2024-2025')
-FROM enrollments
-VALUES COUNT(*) AS graded,
-       AVG(grade) AS average_grade
-HAVING COUNT(*) >= 2;             -- hides subjects with a single grade
+-- hides subjects with a single grade
+PIVOT FROM enrollments
+WHERE (grade IS NOT NULL)
+ROWS    id_subject AS subject
+        KEEP COUNT(*) >= 2
+COLUMNS academic_year
+        KEEP academic_year = '2024-2025'
+VALUES  COUNT(*) AS graded,
+        AVG(grade) AS average_grade;
 ```
 
-{{query:P17 · Both WHERE clauses and HAVING}}
+{{query:P17 · Global WHERE and per-axis KEEP}}
 
 ##### P18 · Every aggregate function
 
@@ -1959,198 +1980,180 @@ Palabras clave: `pivot`, `pivot table`, `agregados`, `distinct`
 
 ```sql
 -- One measure per aggregate function; DISTINCT removes repeated values.
-PIVOT
-  (SELECT status)
-BY
-  (SELECT is_recognised)
-FROM enrollments
-VALUES COUNT(*) AS rows,
-       COUNT(grade) AS with_grade,
-       COUNT(DISTINCT id_student) AS students,
-       SUM(grade) AS grade_sum,
-       AVG(grade) AS average_grade,
-       MIN(grade) AS min_grade,
-       MAX(grade) AS max_grade,
-       MEDIAN(grade) AS median_grade,
-       STDDEV(grade) AS stddev_grade,
-       SUM(DISTINCT grade) AS sum_without_repeats;
+PIVOT FROM enrollments
+ROWS    status
+COLUMNS is_recognised
+VALUES  COUNT(*) AS [rows],
+        COUNT(grade) AS with_grade,
+        COUNT(DISTINCT id_student) AS students,
+        SUM(grade) AS grade_sum,
+        AVG(grade) AS average_grade,
+        MIN(grade) AS min_grade,
+        MAX(grade) AS max_grade,
+        MEDIAN(grade) AS median_grade,
+        STDDEV(grade) AS stddev_grade,
+        SUM(DISTINCT grade) AS sum_without_repeats;
 ```
 
 {{query:P18 · Every aggregate function}}
 
 ##### P19 · Row, column and grand percentages
 
-SHOW AS PCT_OF returns a proportion between 0 and 1, not a text with %. ROW divides by the row total, COLUMN by the column total and GRAND by the grand total. Each percentage is an independent measure.
+SHOW PCT_OF_ROW_TOTAL, PCT_OF_COLUMN_TOTAL and PCT_OF_GRAND_TOTAL return a proportion between 0 and 1, not a text with %. Each percentage is an independent measure.
 
 Palabras clave: `pivot`, `pivot table`, `porcentaje`, `pct_of`
 
 ```sql
 -- Three kinds of percentage in the same table.
-PIVOT
-  (SELECT status)
-BY
-  (SELECT academic_year)
-FROM enrollments
-VALUES COUNT(*) AS total,
-       COUNT(*) SHOW AS PCT_OF ROW AS pct_row,
-       COUNT(*) SHOW AS PCT_OF COLUMN AS pct_column,
-       COUNT(*) SHOW AS PCT_OF GRAND AS pct_total;
+PIVOT FROM enrollments
+ROWS    status
+COLUMNS academic_year
+VALUES  COUNT(*) AS total,
+        COUNT(*) SHOW PCT_OF_ROW_TOTAL AS pct_row,
+        COUNT(*) SHOW PCT_OF_COLUMN_TOTAL AS pct_column,
+        COUNT(*) SHOW PCT_OF_GRAND_TOTAL AS pct_total;
 ```
 
 {{query:P19 · Row, column and grand percentages}}
 
 ##### P20 · Percentages of the parent
 
-PCT_OF PARENT_ROW divides each cell by the total of its parent group on the rows; PCT_OF PARENT_COLUMN does the same on the columns. The parent is the SUBTOTAL BY configured in TOTALS for that axis, so it must be declared; without a subtotal the grand total is used.
+PCT_OF_ROW_PARENT divides each cell by the total of its parent group on the rows; PCT_OF_COLUMN_PARENT does the same on the columns. The parent is the SUBTOTAL BY configured in TOTALS for that axis, so it must be declared; without a subtotal the grand total is used.
 
 Palabras clave: `pivot`, `pivot table`, `porcentaje`, `parent`
 
 ```sql
 -- PARENT_ROW and PARENT_COLUMN need a subtotal to define the parent.
-PIVOT
-  (SELECT c.name AS campus, en.status AS status)
-BY
-  (SELECT en.academic_year AS year, en.is_recognised AS recognised)
-FROM enrollments AS en
+PIVOT FROM enrollments AS en
 INNER JOIN students AS st ON st.id_student = en.id_student
 INNER JOIN campuses AS c ON c.id_campus = st.id_campus
-VALUES COUNT(*) AS enrollments,
-       COUNT(*) SHOW AS PCT_OF PARENT_ROW AS pct_parent_row,
-       COUNT(*) SHOW AS PCT_OF PARENT_COLUMN AS pct_parent_column
-TOTALS ROWS SUBTOTAL BY campus
-       COLUMNS SUBTOTAL BY year;
+ROWS    c.name AS campus,
+        en.status AS status
+COLUMNS en.academic_year AS year,
+        en.is_recognised AS recognised
+VALUES  COUNT(*) AS enrollments,
+        COUNT(*) SHOW PCT_OF_ROW_PARENT AS pct_parent_row,
+        COUNT(*) SHOW PCT_OF_COLUMN_PARENT AS pct_parent_column
+TOTALS ON ROWS SUBTOTAL BY campus
+       ON COLUMNS SUBTOTAL BY year COMPUTE FROM SOURCE;
 ```
 
 {{query:P20 · Percentages of the parent}}
 
 ##### P21 · TOTALS ALL with options
 
-TOTALS ALL creates one subtotal per level and the grand total on both axes. POSITION, AS, COMPUTE, ONLY and INCLUDE/EXCLUDE HIDDEN apply to all those totals. COMPUTE CELLS rebuilds the total by adding the visible cells.
+TOTALS ALL creates one subtotal per level and the grand total on both axes. POSITION and ONLY apply to all those totals; COMPUTE FROM VISIBLE|SOURCE decides whether totals are recomputed from the visible source rows or from the whole source.
 
 Palabras clave: `pivot`, `pivot table`, `totales`, `compute cells`
 
 ```sql
 -- TOTALS ALL applies the same options to every total.
--- ONLY limits the totals to the «classrooms» measure and COMPUTE CELLS
--- builds them from the visible cells; POSITION BEFORE puts them first.
-PIVOT
-  (SELECT floor, board_type)
-BY
-  (SELECT has_projector)
-FROM classrooms
-VALUES COUNT(*) AS classrooms,
-       SUM(capacity) AS seats
-TOTALS ALL POSITION BEFORE ONLY classrooms COMPUTE CELLS;
+-- ONLY limits the totals to the «classrooms» measure and COMPUTE FROM VISIBLE
+-- builds them from the visible source rows; POSITION BEFORE puts them first.
+PIVOT FROM classrooms
+ROWS    floor,
+        board_type
+COLUMNS has_projector
+VALUES  COUNT(*) AS classrooms,
+        SUM(capacity) AS seats
+TOTALS ALL POSITION BEFORE ONLY classrooms COMPUTE FROM VISIBLE;
 ```
 
 {{query:P21 · TOTALS ALL with options}}
 
 ##### P22 · Per-axis totals with labels
 
-In the per-axis form you choose ROWS or COLUMNS and add GRAND or SUBTOTAL BY. Each total accepts POSITION, AS (with {value} and {dim}), COMPUTE, ONLY and INCLUDE/EXCLUDE HIDDEN at the end. Here the totals exclude hidden members.
+In the per-axis form you choose ROWS or COLUMNS and add GRAND or SUBTOTAL BY. Each total accepts POSITION, AS (with {value} and {dim}) and ONLY. Here the totals exclude hidden members.
 
 Palabras clave: `pivot`, `pivot table`, `totales`, `subtotal`
 
 ```sql
 -- A row subtotal before its group and a column grand total.
-PIVOT
-  (SELECT floor, board_type)
-BY
-  (SELECT has_projector, capacity >= 50 AS large_room)
-FROM classrooms
-VALUES COUNT(*) AS classrooms,
-       SUM(capacity) AS seats
-TOTALS ROWS SUBTOTAL BY floor POSITION BEFORE AS 'Subtotal {value}'
-       ROWS GRAND AS 'Row total'
-       COLUMNS SUBTOTAL BY has_projector AS 'Projector {value}'
-       COLUMNS GRAND AS 'Column total'
-       EXCLUDE HIDDEN;
+PIVOT FROM classrooms
+ROWS    floor,
+        board_type
+COLUMNS has_projector,
+        capacity >= 50 AS large_room
+VALUES  COUNT(*) AS classrooms,
+        SUM(capacity) AS seats
+TOTALS ON ROWS SUBTOTAL BY floor POSITION BEFORE AS 'Subtotal {value}' GRAND AS 'Row total'
+       ON COLUMNS SUBTOTAL BY has_projector AS 'Projector {value}' GRAND AS 'Column total' COMPUTE FROM VISIBLE;
 ```
 
 {{query:P22 · Per-axis totals with labels}}
 
 ##### P23 · No totals
 
-TOTALS NONE is explicit and equals omitting TOTALS. It documents that the absence of totals is intentional.
+To have no totals, omit TOTALS: no TOTALS and the empty TOTALS are gone.
 
 Palabras clave: `pivot`, `pivot table`, `totales`, `none`
 
 ```sql
--- TOTALS NONE leaves the table without totals, just like omitting TOTALS.
-PIVOT
-  (SELECT status)
-BY
-  (SELECT academic_year)
-FROM enrollments
-VALUES COUNT(*) AS enrollments
-TOTALS NONE;
+-- no TOTALS leaves the table without totals, just like omitting TOTALS.
+PIVOT FROM enrollments
+ROWS    status
+COLUMNS academic_year
+VALUES  COUNT(*) AS enrollments;
 ```
 
 {{query:P23 · No totals}}
 
 ##### P24 · Per-measure and global fill
 
-FILL EMPTY fills a cell with no rows; FILL NULLVALUE fills a cell with rows but a null aggregate. A FILL inside a measure wins over the global one, and the global wins over the default (COUNT fills empty cells with 0). Here SUM and AVG show the difference between empty and null, COUNT(grade) has its own FILL 0 and SUM(1) has FILL NULL to leave the cell empty.
+NO_DATA fills a cell with no rows; NULL_RESULT fills a cell with rows but a null aggregate. A FILL inside a measure wins over DEFAULT FILL, and that wins over the default value. Here SUM and AVG show the difference between empty and null, COUNT(grade) has its own FILL 0 and SUM(1) has FILL NULL to leave the cell empty.
 
 Palabras clave: `pivot`, `pivot table`, `relleno`, `fill`
 
 ```sql
 -- SUM and AVG show empty against null; COUNT(grade) has its own FILL.
-PIVOT
-  (SELECT status)
-BY
-  (SELECT academic_year)
-FROM enrollments
-VALUES SUM(grade) AS grade_sum,
-       AVG(grade) AS average_grade,
-       COUNT(grade) AS graded FILL 0,
-       SUM(1) AS rows FILL NULL
-TOTALS NONE
-FILL EMPTY '–', NULLVALUE 'n/a';
+PIVOT FROM enrollments
+ROWS    status
+COLUMNS academic_year
+VALUES  SUM(grade) AS grade_sum,
+        AVG(grade) AS average_grade,
+        COUNT(grade) AS graded FILL 0,
+        SUM(1) AS [rows] FILL NULL
+DEFAULT FILL NO_DATA '–' NULL_RESULT 'n/a';
 ```
 
 {{query:P24 · Per-measure and global fill}}
 
 ##### P25 · A single fill value
 
-FILL 'text' fills both empty and null cells at once. It is the short form of FILL EMPTY 'text', NULLVALUE 'text'.
+DEFAULT FILL 'text' fills both no-data and null-result cells at once. It is the short form of DEFAULT FILL NO_DATA 'text' NULL_RESULT 'text'.
 
 Palabras clave: `pivot`, `pivot table`, `relleno`, `fill`
 
 ```sql
 -- A single FILL value covers empty and null cells.
-PIVOT
-  (SELECT status)
-BY
-  (SELECT academic_year)
-FROM enrollments
-VALUES AVG(grade) AS average_grade
-TOTALS NONE
-FILL 'no data';
+PIVOT FROM enrollments
+ROWS    status
+COLUMNS academic_year
+VALUES  AVG(grade) AS average_grade
+DEFAULT FILL 'no data';
 ```
 
 {{query:P25 · A single fill value}}
 
-##### P26 · Measures on rows
+##### P26 · MEASURES on the rows
 
-MEASURES ON ROWS changes the layout: each measure takes a row and the dimensions of the BY axis remain columns. MEASURES ON COLUMNS is the default.
+MEASURES is a pseudo-dimension: ROWS ..., MEASURES puts it on the row axis and each measure takes a row. With several measures and no MEASURES, it goes in the innermost level of COLUMNS.
 
 Palabras clave: `pivot`, `pivot table`, `medidas`, `rows`
 
 ```sql
 -- Measures move to the row axis; columns are the academic years.
-PIVOT
-  (SELECT status)
-BY
-  (SELECT academic_year)
-FROM enrollments
-VALUES COUNT(*) AS enrollments,
-       AVG(grade) AS average_grade
-TOTALS ROWS GRAND COLUMNS GRAND
-MEASURES ON ROWS;
+PIVOT FROM enrollments
+ROWS    status,
+        MEASURES
+COLUMNS academic_year
+VALUES  COUNT(*) AS enrollments,
+        AVG(grade) AS average_grade
+TOTALS ON ROWS GRAND
+       ON COLUMNS GRAND COMPUTE FROM SOURCE;
 ```
 
-{{query:P26 · Measures on rows}}
+{{query:P26 · MEASURES on the rows}}
 
 ##### P27 · PIVOT from a derived table
 
@@ -2160,14 +2163,12 @@ Palabras clave: `pivot`, `pivot table`, `tabla derivada`, `origen`
 
 ```sql
 -- The source can be a derived table (a subquery in FROM).
-PIVOT
-  (SELECT SUBSTR(enrollment_date, 1, 7) AS month)
-BY
-  (SELECT status)
-FROM (SELECT enrollment_date, status
+PIVOT FROM (SELECT enrollment_date, status
       FROM enrollments
       WHERE grade IS NOT NULL) AS t
-VALUES COUNT(*) AS enrollments;
+ROWS    SUBSTR(enrollment_date, 1, 7) AS month
+COLUMNS status
+VALUES  COUNT(*) AS enrollments;
 ```
 
 {{query:P27 · PIVOT from a derived table}}
@@ -2180,13 +2181,11 @@ Palabras clave: `pivot`, `pivot table`, `vista`, `consulta`
 
 ```sql
 -- A saved query (view) also works as a source.
-PIVOT
-  (SELECT floor)
-BY
-  (SELECT capacity >= 60 AS very_large_room)
-FROM [A03 · Large classrooms (>= 55 seats)]
-VALUES COUNT(*) AS classrooms,
-       SUM(capacity) AS seats;
+PIVOT FROM [A03 · Large classrooms (>= 55 seats)]
+ROWS    floor
+COLUMNS capacity >= 60 AS very_large_room
+VALUES  COUNT(*) AS classrooms,
+        SUM(capacity) AS seats;
 ```
 
 {{query:P28 · PIVOT from a saved query}}
@@ -2199,38 +2198,35 @@ Palabras clave: `pivot`, `pivot table`, `parameters`, `pivot`
 
 ```sql
 -- Two parameters: a range and a labelled list.
-PIVOT
-  (SELECT status
-   WHERE id_campus = {{ 1..4 | Campus }}
-     AND academic_year IN {{ SELECT academic_year FROM enrollments GROUP BY academic_year ORDER BY academic_year | Academic year }})
-BY
-  (SELECT is_recognised)
-FROM enrollments AS en
+PIVOT FROM enrollments AS en
 INNER JOIN students AS st ON st.id_student = en.id_student
-VALUES COUNT(*) AS enrollments;
+WHERE (id_campus = {{ 1..4 | Campus }}
+     AND academic_year IN {{ SELECT academic_year FROM enrollments GROUP BY academic_year ORDER BY academic_year | Academic year }})
+ROWS    status
+COLUMNS is_recognised
+VALUES  COUNT(*) AS enrollments;
 ```
 
 {{query:P29 · Parameters inside PIVOT}}
 
-##### P30 · HAVING on a measure
+##### P30 · KEEP on a measure
 
-HAVING filters the row members after aggregating: it does not remove source rows, it only hides the groups that fail the condition. Write the expressions (SUM(grade) > 100), not the measure aliases.
+KEEP filters the members of the axis after aggregating: it does not remove source rows, it only hides the groups that fail the condition. Write the expressions (SUM(grade) > 100), not the measure aliases.
 
 Palabras clave: `pivot`, `pivot table`, `having`, `filtro`
 
 ```sql
--- HAVING hides groups that are already aggregated; it is not a WHERE.
-PIVOT
-  (SELECT status)
-BY
-  (SELECT academic_year)
-FROM enrollments
-VALUES COUNT(*) AS enrollments,
-       SUM(grade) AS grade_sum
-HAVING COUNT(*) > 5;             -- cancelled (3 enrollments) disappears
+-- KEEP hides groups that are already aggregated; it is not a WHERE.
+-- cancelled (3 enrollments) disappears
+PIVOT FROM enrollments
+ROWS    status
+        KEEP COUNT(*) > 5
+COLUMNS academic_year
+VALUES  COUNT(*) AS enrollments,
+        SUM(grade) AS grade_sum;
 ```
 
-{{query:P30 · HAVING on a measure}}
+{{query:P30 · KEEP on a measure}}
 
 #### K · CASE and IF
 
@@ -2375,7 +2371,17 @@ PIVOT with COUNT, SUM, AVG, MIN and MAX as measures, one measure per row, by flo
 Keywords: `education`, `functions`, `pivot`, `aggregate`
 
 ```sql
-PIVOT (SELECT floor) BY (SELECT has_projector) FROM classrooms VALUES COUNT(*) AS rooms, SUM(capacity) AS seats, AVG(capacity) AS average_seats, MIN(capacity) AS min_seats, MAX(capacity) AS max_seats TOTALS ROWS GRAND COLUMNS GRAND MEASURES ON ROWS;
+PIVOT FROM classrooms
+ROWS    floor,
+        MEASURES
+COLUMNS has_projector
+VALUES  COUNT(*) AS rooms,
+        SUM(capacity) AS seats,
+        AVG(capacity) AS average_seats,
+        MIN(capacity) AS min_seats,
+        MAX(capacity) AS max_seats
+TOTALS ON ROWS GRAND
+       ON COLUMNS GRAND COMPUTE FROM SOURCE;
 ```
 
 {{query:L07 · PIVOT with all aggregate functions}}
@@ -2387,7 +2393,14 @@ PIVOT with scalar functions in the row axis: UPPER and CASE create the load, REG
 Keywords: `education`, `functions`, `pivot`, `scalar`, `case`, `regexpr_instr`
 
 ```sql
-PIVOT (SELECT UPPER(CASE WHEN weekly_hours >= 15 THEN 'high' ELSE 'low' END) AS load WHERE REGEXPR_INSTR(email, '@') > 0) BY (SELECT is_researcher) FROM teachers VALUES COUNT(*) AS teachers, AVG(weekly_hours) AS average_hours TOTALS ROWS GRAND COLUMNS GRAND;
+PIVOT FROM teachers
+WHERE (REGEXPR_INSTR(email, '@') > 0)
+ROWS    UPPER(CASE WHEN weekly_hours >= 15 THEN 'high' ELSE 'low' END) AS load
+COLUMNS is_researcher
+VALUES  COUNT(*) AS teachers,
+        AVG(weekly_hours) AS average_hours
+TOTALS ON ROWS GRAND
+       ON COLUMNS GRAND COMPUTE FROM SOURCE;
 ```
 
 {{query:L08 · PIVOT with scalar functions in the row axis}}

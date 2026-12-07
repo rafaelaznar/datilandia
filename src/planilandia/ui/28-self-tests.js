@@ -409,6 +409,7 @@
           language: "es",
           rowsPerPageTable: 30,
           rowsPerPageQuery: 40,
+          pivotMaxMembers: 200,
           importCsv: { delimiter: ";", customDelimiter: "", header: false, skipInvalid: true },
           exportCsv: { delimiter: "otro", customDelimiter: "|", header: false, decimalComma: true },
         },
@@ -5844,12 +5845,73 @@
       const dialog = document.getElementById("dlg-structure");
       assertEqual(dialog.open, true, "the structure window opens");
       assertEqual(document.getElementById("structure-json-text").value, Ui.structureJson(table), "the box shows the structure");
+      assertEqual(document.getElementById("structure-fields-text").value, Ui.structureFields(table), "the box shows the field list");
+      assertEqual(Ui.structureFields(table), "id_sede,\nnombre,\nid_edificio", "the fields go one per line separated by commas");
+      assertEqual(Ui.structureFields({ fields: [{ name: "order" }, { name: "Fecha nacimiento" }] }), "[order],\n[Fecha nacimiento]", "names that need brackets are quoted for the SQL");
       assertEqual(document.getElementById("dlg-structure-table").textContent, I18n.t("ui.tableTitle", { tableName: "sedes" }), "the title names the table");
       document.getElementById("btn-close-structure").click();
       assertEqual(dialog.open, false, "it closes with the button");
 
       Store.replaceProject(antes.project);
       Ui.state.activeTable = antes.table;
+      Ui.showView(antes.view);
+      Ui.renderAll();
+      Store.dirty = antes.dirty;
+      UiProject.updateDirtyIndicator();
+    });
+
+    SelfTests.add("When_MoveCursorInQueryOrScript_Expect_PositionInStatusBar", () => {
+      const antes = {
+        project: Utils.cloneJson(Store.project),
+        dirty: Store.dirty,
+        view: Ui.state.view,
+        table: Ui.state.activeTable,
+        query: Ui.state.activeQuery,
+        script: Ui.state.activeScript,
+      };
+      Store.replaceProject({
+        name: "cursor",
+        testing: false,
+        tables: [],
+        queries: [{ name: "q", description: "", sql: "SELECT 1\nFROM t", assert: null }],
+        scripts: [{ name: "s", description: "", code: "const a = 1;\nconst b = 2;" }],
+        settings: Utils.cloneJson(DEFAULT_SETTINGS),
+      });
+      Ui.renderAll();
+
+      // A query: line 2, column 6 (just after «FROM »).
+      UiQueries.select("q");
+      const query = document.getElementById("query-sql");
+      const queryOffset = query.value.indexOf("FROM t") + "FROM ".length;
+      query.setSelectionRange(queryOffset, queryOffset);
+      query.dispatchEvent(new Event("select"));
+      assertEqual(
+        document.getElementById("cursor-position").textContent,
+        I18n.t("status.position", { line: 2, column: 6 }),
+        "the position of the query is shown",
+      );
+      assertEqual(document.getElementById("cursor-position").hidden, false, "and it is visible");
+
+      // A script: line 2, column 7 (just after «const »).
+      UiScripts.select("s");
+      const script = document.getElementById("script-code");
+      const scriptOffset = script.value.indexOf("const b") + "const ".length;
+      script.setSelectionRange(scriptOffset, scriptOffset);
+      script.dispatchEvent(new Event("select"));
+      assertEqual(
+        document.getElementById("cursor-position").textContent,
+        I18n.t("status.position", { line: 2, column: 7 }),
+        "the position of the script is shown",
+      );
+
+      // Any other view hides it.
+      Ui.showView("vacio");
+      assertEqual(document.getElementById("cursor-position").hidden, true, "it hides outside a query or a script");
+
+      Store.replaceProject(antes.project);
+      Ui.state.activeTable = antes.table;
+      Ui.state.activeQuery = antes.query;
+      Ui.state.activeScript = antes.script;
       Ui.showView(antes.view);
       Ui.renderAll();
       Store.dirty = antes.dirty;
@@ -9728,7 +9790,7 @@
       Store.replaceProject(project);
 
       const pivot = SqlEngine.runSafe(
-        "PIVOT (SELECT region) BY (SELECT year) FROM sales VALUES SUM(amount) AS total TOTALS ROWS GRAND COLUMNS GRAND",
+        "PIVOT FROM sales ROWS region COLUMNS year VALUES SUM(amount) AS total TOTALS ON ROWS GRAND ON COLUMNS GRAND",
         project,
       );
       assert(pivot.ok, "the PIVOT runs: " + (pivot.ok ? "" : pivot.error.message));
@@ -9758,14 +9820,14 @@
       assertEqual(chosen.result.rows, [["S", 30]], "and with the chosen value");
 
       const pivotParam = SqlEngine.runSafe(
-        "PIVOT (SELECT region WHERE amount >= {{ 15..30 }}) BY (SELECT year) FROM sales VALUES SUM(amount) AS total",
+        "PIVOT FROM sales WHERE amount >= {{ 15..30 }} ROWS region COLUMNS year VALUES SUM(amount) AS total",
         project,
       );
       assert(pivotParam.ok, "a parameterised PIVOT runs: " + (pivotParam.ok ? "" : pivotParam.error.message));
       assertEqual(pivotParam.result.rows[0], ["N", null, 20], "with the parameter applied to the base filter");
 
       const pivotSeveral = SqlEngine.runSafe(
-        "PIVOT (SELECT region WHERE year = {{ 2023..2024 | Y }}) BY (SELECT year) FROM sales VALUES SUM(amount + {{ 0..0 | M }}) AS total",
+        "PIVOT FROM sales WHERE year = {{ 2023..2024 | Y }} ROWS region COLUMNS year VALUES SUM(amount + {{ 0..0 | M }}) AS total",
         project,
         null,
         [1, 0],
@@ -9776,7 +9838,7 @@
 
       project.queries.push({ name: "years", description: "", sql: "SELECT DISTINCT year FROM sales ORDER BY year" });
       const pivotIn = SqlEngine.runSafe(
-        "PIVOT (SELECT region WHERE year IN {{ years | Y }}) BY (SELECT year) FROM sales VALUES SUM(amount) AS total",
+        "PIVOT FROM sales WHERE year IN {{ years | Y }} ROWS region COLUMNS year VALUES SUM(amount) AS total",
         project,
         null,
         [1],
@@ -9817,7 +9879,7 @@
           ],
         }],
         queries: [
-          { name: "resumen_pivot", description: "", sql: "PIVOT (SELECT region) BY (SELECT year) FROM sales VALUES SUM(amount) AS total" },
+          { name: "resumen_pivot", description: "", sql: "PIVOT FROM sales ROWS region COLUMNS year VALUES SUM(amount) AS total" },
           { name: "lee_pivot", description: "", sql: "SELECT * FROM resumen_pivot ORDER BY region" },
         ],
         scripts: [],

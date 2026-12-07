@@ -336,8 +336,8 @@
       /** Token indexes of a VALUES source that the analysis of the FROM must
        *  ignore: the word VALUES, its rows and the optional column alias list.
        *  They are data, not tables or source aliases. A PIVOT also writes
-       *  VALUES, but what follows is a measure, not a parenthesised row, so it
-       *  is left alone.
+       *  VALUES, now as the measure clause after the axes; what follows is a
+       *  measure, not a parenthesised row, so it is left alone.
        *
        *  A row may hold a subquery (`(VALUES ((SELECT … FROM t)))`). That
        *  subquery is SQL, not data: its tokens are left visible so that
@@ -347,8 +347,32 @@
         const ignored = new Set();
         const columns = new Set();
         const aliases = new Set();
+        // The VALUES of a PIVOT is the measure clause, not a source. The
+        // table block and the derived sources end at the first top-level
+        // ROWS; a VALUES after it is never a source.
+        const isPivot = Boolean(tokens[0] && tokens[0].type !== "eof"
+          && String(tokens[0].value).toUpperCase() === "PIVOT");
+        let pivotRows = -1;
+        if (isPivot) {
+          let depth = 0;
+          for (let position = 0; position < tokens.length; position += 1) {
+            const token = tokens[position];
+            if (token.type === "punct" && token.value === "(") {
+              depth += 1;
+            } else if (token.type === "punct" && token.value === ")") {
+              depth -= 1;
+            } else if (depth === 0 && token.type === "identifier"
+              && String(token.value).toUpperCase() === "ROWS") {
+              pivotRows = position;
+              break;
+            }
+          }
+        }
         tokens.forEach((token, index) => {
           if (token.type !== "identifier" || String(token.value).toUpperCase() !== "VALUES") {
+            return;
+          }
+          if (pivotRows >= 0 && index > pivotRows) {
             return;
           }
           // A source alias named values is not a VALUES source. Without this
@@ -503,6 +527,8 @@
         const enOrden = new Set();
         const values = SqlRename.valuesTokenIndexes(tokens);
         const ignored = values.ignored;
+        const isPivot = Boolean(tokens[0] && tokens[0].type !== "eof"
+          && String(tokens[0].value).toUpperCase() === "PIVOT");
         let enTables = false;
         let esperandoTable = false;
         let esperandoAlias = false;
@@ -516,10 +542,20 @@
           if (ignored.has(index)) {
             return;
           }
-          // In a PIVOT query the table block ends at VALUES: the identifiers
-          // that follow are dimensions and measures, not table aliases. A
-          // table that happens to be called «values» —or an alias declared
-          // with AS values— is a normal source.
+          // In a PIVOT query the table block ends at the first ROWS of the
+          // axes. The identifiers that follow are dimensions, measures and
+          // clauses, not table aliases. WHERE closes it already.
+          if (isPivot && token.type === "identifier"
+            && String(token.value).toUpperCase() === "ROWS"
+            && enTables && opened.length === 0) {
+            enTables = false;
+            esperandoTable = false;
+            esperandoAlias = false;
+            return;
+          }
+          // A VALUES source ends the table block, except when VALUES is the
+          // name of the source itself (`FROM values`) or an alias declared
+          // with AS values.
           if (token.type === "identifier" && String(token.value).toUpperCase() === "VALUES"
             && !(enTables && esperandoTable)
             && !(tokens[index - 1] && tokens[index - 1].type === "keyword" && tokens[index - 1].value === "AS")) {

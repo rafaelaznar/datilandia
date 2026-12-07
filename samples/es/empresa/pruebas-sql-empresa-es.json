@@ -45904,7 +45904,7 @@
         "parameters",
         "pivot"
       ],
-      "sql": "PIVOT (SELECT estado WHERE id_almacen = {{1..8 | Almacén}}) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas",
+      "sql": "PIVOT FROM ventas\nWHERE (id_almacen = {{1..8 | Almacén}})\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  COUNT(*) AS ventas;",
       "folder": "H · Parámetros",
       "color": "#fce4e4",
       "assert": {
@@ -45927,10 +45927,10 @@
           ],
           [
             "pendiente",
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
             1
           ]
         ]
@@ -45944,7 +45944,7 @@
         "parameters",
         "pivot"
       ],
-      "sql": "PIVOT (SELECT estado WHERE id_almacen = {{1..8 | Almacén}}) BY (SELECT prioridad) FROM pedidos_clientes VALUES COUNT(*) AS pedidos",
+      "sql": "PIVOT FROM pedidos_clientes\nWHERE (id_almacen = {{1..8 | Almacén}})\nROWS    estado\nCOLUMNS prioridad\nVALUES  COUNT(*) AS pedidos;",
       "folder": "H · Parámetros",
       "color": "#fce4e4",
       "assert": {
@@ -46090,7 +46090,7 @@
         "count",
         "sales"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas",
+      "sql": "PIVOT FROM ventas\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  COUNT(*) AS ventas;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -46148,7 +46148,7 @@
         "join",
         "revenue"
       ],
-      "sql": "PIVOT (SELECT w.nombre AS almacen) BY (SELECT s.estado) FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES SUM(sl.cantidad * sl.precio_unitario * (1 - sl.descuento_pct / 100.0)) AS ingresos",
+      "sql": "PIVOT FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen\nROWS    w.nombre AS almacen\nCOLUMNS s.estado\nVALUES  SUM(sl.cantidad * sl.precio_unitario * (1 - sl.descuento_pct / 100.0)) AS ingresos;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -46229,7 +46229,7 @@
         "units",
         "warehouses"
       ],
-      "sql": "PIVOT (SELECT w.nombre AS almacen) BY (SELECT s.estado) FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES SUM(sl.cantidad) AS unidades",
+      "sql": "PIVOT FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen\nROWS    w.nombre AS almacen\nCOLUMNS s.estado\nVALUES  SUM(sl.cantidad) AS unidades;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -46309,7 +46309,7 @@
         "date",
         "expression"
       ],
-      "sql": "PIVOT (SELECT SUBSTR(fecha_venta, 1, 7) AS mes) BY (SELECT estado) FROM ventas VALUES COUNT(*) AS ventas",
+      "sql": "PIVOT FROM ventas\nROWS    SUBSTR(fecha_venta, 1, 7) AS mes\nCOLUMNS estado\nVALUES  COUNT(*) AS ventas;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -46323,37 +46323,37 @@
         "rows": [
           [
             "2025-01",
-            0,
+            null,
             1,
-            0,
-            0
+            null,
+            null
           ],
           [
             "2025-02",
             1,
             3,
             2,
-            0
+            null
           ],
           [
             "2025-03",
-            0,
+            null,
             2,
-            0,
-            0
+            null,
+            null
           ],
           [
             "2025-04",
-            0,
+            null,
             5,
             2,
             1
           ],
           [
             "2025-05",
-            0,
+            null,
             8,
-            0,
+            null,
             1
           ],
           [
@@ -46368,28 +46368,28 @@
             1,
             5,
             1,
-            0
+            null
           ],
           [
             "2025-08",
             1,
             6,
-            0,
+            null,
             1
           ],
           [
             "2025-09",
-            0,
-            0,
+            null,
+            null,
             2,
-            0
+            null
           ],
           [
             "2025-10",
-            0,
+            null,
             5,
             2,
-            0
+            null
           ],
           [
             "2025-11",
@@ -46407,31 +46407,31 @@
           ],
           [
             "2026-01",
-            0,
+            null,
             4,
             1,
-            0
+            null
           ],
           [
             "2026-02",
             2,
             9,
-            0,
-            0
+            null,
+            null
           ],
           [
             "2026-03",
-            0,
+            null,
             4,
             2,
-            0
+            null
           ],
           [
             "2026-04",
             1,
             4,
-            0,
-            0
+            null,
+            null
           ],
           [
             "2026-05",
@@ -46445,69 +46445,69 @@
             1,
             4,
             1,
-            0
+            null
           ]
         ]
       }
     },
     {
       "name": "I05 · Ventas por estado y meses principales",
-      "description": "TOP limita la última dimensión de columna a seis meses.",
+      "description": "LIMIT limita la última dimensión de columna a seis meses.",
       "keywords": [
         "enterprise",
         "pivot",
-        "top",
+        "limit",
         "date"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT SUBSTR(fecha_venta, 1, 7) AS mes TOP 6 BY COUNT(*)) FROM ventas VALUES COUNT(*) AS ventas",
+      "sql": "PIVOT FROM ventas\nROWS    estado\nCOLUMNS SUBSTR(fecha_venta, 1, 7) AS mes\n        LIMIT 6 RANKED BY COUNT(*) DESC\nVALUES  COUNT(*) AS ventas;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
         "columns": [
           "estado",
-          "2026-05",
-          "2026-02",
-          "2025-05",
-          "2025-11",
           "2025-04",
-          "2025-08"
+          "2025-05",
+          "2025-08",
+          "2025-11",
+          "2026-02",
+          "2026-05"
         ],
         "rows": [
           [
             "cancelado",
+            null,
+            null,
+            1,
             1,
             2,
-            0,
-            1,
-            0,
             1
           ],
           [
             "completado",
-            13,
-            9,
+            5,
             8,
+            6,
             5,
-            5,
-            6
+            9,
+            13
           ],
           [
             "pendiente",
-            1,
-            0,
-            0,
             2,
+            null,
+            null,
             2,
-            0
+            null,
+            1
           ],
           [
             "reembolsado",
-            2,
-            0,
             1,
             1,
             1,
-            1
+            1,
+            null,
+            2
           ]
         ]
       }
@@ -46520,7 +46520,7 @@
         "pivot",
         "customer_orders"
       ],
-      "sql": "PIVOT (SELECT prioridad) BY (SELECT estado) FROM pedidos_clientes VALUES COUNT(*) AS pedidos",
+      "sql": "PIVOT FROM pedidos_clientes\nROWS    prioridad\nCOLUMNS estado\nVALUES  COUNT(*) AS pedidos;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -46577,7 +46577,7 @@
         "join",
         "warehouses"
       ],
-      "sql": "PIVOT (SELECT w.nombre AS almacen) BY (SELECT co.prioridad) FROM pedidos_clientes AS co INNER JOIN almacenes AS w ON w.id_almacen = co.id_almacen VALUES COUNT(*) AS pedidos",
+      "sql": "PIVOT FROM pedidos_clientes AS co INNER JOIN almacenes AS w ON w.id_almacen = co.id_almacen\nROWS    w.nombre AS almacen\nCOLUMNS co.prioridad\nVALUES  COUNT(*) AS pedidos;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -46591,59 +46591,59 @@
         "rows": [
           [
             "Almacén Central Madrid",
-            0,
+            null,
             15,
-            0,
-            0
+            null,
+            null
           ],
           [
             "Almacén de Bilbao",
-            0,
-            0,
+            null,
+            null,
             15,
-            0
+            null
           ],
           [
             "Almacén de Bogotá",
-            0,
-            0,
+            null,
+            null,
             15,
-            0
+            null
           ],
           [
             "Almacén de Ciudad de México",
             15,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ],
           [
             "Almacén de Lisboa",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             15
           ],
           [
             "Almacén de Valencia",
-            0,
+            null,
             15,
-            0,
-            0
+            null,
+            null
           ],
           [
             "Centro Logístico Barcelona",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             15
           ],
           [
             "Depósito de Sevilla",
             15,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ]
         ]
       }
@@ -46656,7 +46656,7 @@
         "pivot",
         "purchases"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM compras VALUES COUNT(*) AS compras",
+      "sql": "PIVOT FROM compras\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  COUNT(*) AS compras;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -46710,11 +46710,11 @@
       "keywords": [
         "enterprise",
         "pivot",
-        "top",
+        "limit",
         "suppliers",
         "sum"
       ],
-      "sql": "PIVOT (SELECT s.nombre AS proveedor TOP 5 BY SUM(pl.cantidad * pl.coste_unitario * (1 - pl.descuento_pct / 100.0))) BY (SELECT pu.estado) FROM compras AS pu INNER JOIN lineas_compra AS pl ON pl.id_compra = pu.id_compra INNER JOIN proveedores AS s ON s.id_proveedor = pu.id_proveedor VALUES SUM(pl.cantidad * pl.coste_unitario * (1 - pl.descuento_pct / 100.0)) AS gasto",
+      "sql": "PIVOT FROM compras AS pu INNER JOIN lineas_compra AS pl ON pl.id_compra = pu.id_compra INNER JOIN proveedores AS s ON s.id_proveedor = pu.id_proveedor\nROWS    s.nombre AS proveedor\n        LIMIT 5 RANKED BY SUM(pl.cantidad * pl.coste_unitario * (1 - pl.descuento_pct / 100.0)) DESC\nCOLUMNS pu.estado\nVALUES  SUM(pl.cantidad * pl.coste_unitario * (1 - pl.descuento_pct / 100.0)) AS gasto;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -46727,25 +46727,18 @@
         ],
         "rows": [
           [
-            "TecnoSur",
-            null,
-            7443.325,
-            null,
-            166504.5994
-          ],
-          [
-            "Rhein Technik GmbH",
-            null,
-            null,
-            84683.94200000001,
-            45566.26499999999
-          ],
-          [
             "HealthLine Europe",
             null,
             null,
             45998.759000000005,
             46179.6115
+          ],
+          [
+            "Mediterránea Foods S.A.",
+            3821.0164000000004,
+            null,
+            45495.282,
+            17365.53
           ],
           [
             "Muebles Nova",
@@ -46755,11 +46748,18 @@
             56824.1016
           ],
           [
-            "Mediterránea Foods S.A.",
-            3821.0164000000004,
+            "Rhein Technik GmbH",
             null,
-            45495.282,
-            17365.53
+            null,
+            84683.94200000001,
+            45566.26499999999
+          ],
+          [
+            "TecnoSur",
+            null,
+            7443.325,
+            null,
+            166504.5994
           ]
         ]
       }
@@ -46773,7 +46773,7 @@
         "sum",
         "purchases"
       ],
-      "sql": "PIVOT (SELECT w.nombre AS almacen) BY (SELECT pu.estado) FROM compras AS pu INNER JOIN lineas_compra AS pl ON pl.id_compra = pu.id_compra INNER JOIN almacenes AS w ON w.id_almacen = pu.id_almacen VALUES SUM(pl.cantidad) AS unidades",
+      "sql": "PIVOT FROM compras AS pu INNER JOIN lineas_compra AS pl ON pl.id_compra = pu.id_compra INNER JOIN almacenes AS w ON w.id_almacen = pu.id_almacen\nROWS    w.nombre AS almacen\nCOLUMNS pu.estado\nVALUES  SUM(pl.cantidad) AS unidades;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -46853,16 +46853,16 @@
         "products",
         "avg"
       ],
-      "sql": "PIVOT (SELECT l.nombre AS linea) BY (SELECT p.es_activo) FROM productos AS p INNER JOIN lineas_producto AS l ON l.id_linea = p.id_linea VALUES COUNT(*) AS productos, AVG(p.precio_unitario) AS precio_medio",
+      "sql": "PIVOT FROM productos AS p INNER JOIN lineas_producto AS l ON l.id_linea = p.id_linea\nROWS    l.nombre AS linea\nCOLUMNS p.es_activo\nVALUES  COUNT(*) AS productos,\n        AVG(p.precio_unitario) AS precio_medio;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
         "columns": [
           "linea",
-          "false productos",
-          "false precio_medio",
-          "true productos",
-          "true precio_medio"
+          "false · productos",
+          "false · precio_medio",
+          "true · productos",
+          "true · precio_medio"
         ],
         "rows": [
           [
@@ -46874,63 +46874,63 @@
           ],
           [
             "Automoción",
-            0,
+            null,
             null,
             4,
             74.17500000000001
           ],
           [
             "Deportes",
-            0,
+            null,
             null,
             4,
             69.67500000000001
           ],
           [
             "Electrónica",
-            0,
+            null,
             null,
             4,
             139.45
           ],
           [
             "Hogar y cocina",
-            0,
+            null,
             null,
             4,
             139.225
           ],
           [
             "Jardín",
-            0,
+            null,
             null,
             4,
             134.45
           ],
           [
             "Juguetes",
-            0,
+            null,
             null,
             4,
             33.65
           ],
           [
             "Moda",
-            0,
+            null,
             null,
             4,
             78.425
           ],
           [
             "Oficina",
-            0,
+            null,
             null,
             4,
             214.225
           ],
           [
             "Salud",
-            0,
+            null,
             null,
             4,
             32.15
@@ -46947,22 +46947,22 @@
         "aggregates",
         "products"
       ],
-      "sql": "PIVOT (SELECT l.nombre AS linea) BY (SELECT p.es_activo) FROM productos AS p INNER JOIN lineas_producto AS l ON l.id_linea = p.id_linea VALUES COUNT(*) AS productos, SUM(p.precio_unitario) AS precio_total, AVG(p.precio_unitario) AS precio_medio, MIN(p.precio_unitario) AS precio_minimo, MAX(p.precio_unitario) AS precio_maximo",
+      "sql": "PIVOT FROM productos AS p INNER JOIN lineas_producto AS l ON l.id_linea = p.id_linea\nROWS    l.nombre AS linea\nCOLUMNS p.es_activo\nVALUES  COUNT(*) AS productos,\n        SUM(p.precio_unitario) AS precio_total,\n        AVG(p.precio_unitario) AS precio_medio,\n        MIN(p.precio_unitario) AS precio_minimo,\n        MAX(p.precio_unitario) AS precio_maximo;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
         "columns": [
           "linea",
-          "false productos",
-          "false precio_total",
-          "false precio_medio",
-          "false precio_minimo",
-          "false precio_maximo",
-          "true productos",
-          "true precio_total",
-          "true precio_medio",
-          "true precio_minimo",
-          "true precio_maximo"
+          "false · productos",
+          "false · precio_total",
+          "false · precio_medio",
+          "false · precio_minimo",
+          "false · precio_maximo",
+          "true · productos",
+          "true · precio_total",
+          "true · precio_medio",
+          "true · precio_minimo",
+          "true · precio_maximo"
         ],
         "rows": [
           [
@@ -46980,7 +46980,7 @@
           ],
           [
             "Automoción",
-            0,
+            null,
             null,
             null,
             null,
@@ -46993,7 +46993,7 @@
           ],
           [
             "Deportes",
-            0,
+            null,
             null,
             null,
             null,
@@ -47006,7 +47006,7 @@
           ],
           [
             "Electrónica",
-            0,
+            null,
             null,
             null,
             null,
@@ -47019,7 +47019,7 @@
           ],
           [
             "Hogar y cocina",
-            0,
+            null,
             null,
             null,
             null,
@@ -47032,7 +47032,7 @@
           ],
           [
             "Jardín",
-            0,
+            null,
             null,
             null,
             null,
@@ -47045,7 +47045,7 @@
           ],
           [
             "Juguetes",
-            0,
+            null,
             null,
             null,
             null,
@@ -47058,7 +47058,7 @@
           ],
           [
             "Moda",
-            0,
+            null,
             null,
             null,
             null,
@@ -47071,7 +47071,7 @@
           ],
           [
             "Oficina",
-            0,
+            null,
             null,
             null,
             null,
@@ -47084,7 +47084,7 @@
           ],
           [
             "Salud",
-            0,
+            null,
             null,
             null,
             null,
@@ -47107,7 +47107,7 @@
         "inventory",
         "sum"
       ],
-      "sql": "PIVOT (SELECT w.nombre AS almacen) BY (SELECT l.nombre AS linea) FROM existencias AS i INNER JOIN almacenes AS w ON w.id_almacen = i.id_almacen INNER JOIN productos AS p ON p.id_producto = i.id_producto INNER JOIN lineas_producto AS l ON l.id_linea = p.id_linea VALUES SUM(i.cantidad) AS unidades",
+      "sql": "PIVOT FROM existencias AS i INNER JOIN almacenes AS w ON w.id_almacen = i.id_almacen INNER JOIN productos AS p ON p.id_producto = i.id_producto INNER JOIN lineas_producto AS l ON l.id_linea = p.id_linea\nROWS    w.nombre AS almacen\nCOLUMNS l.nombre AS linea\nVALUES  SUM(i.cantidad) AS unidades;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -47228,7 +47228,7 @@
         "inventory",
         "axes"
       ],
-      "sql": "PIVOT (SELECT l.nombre AS linea) BY (SELECT w.nombre AS almacen) FROM existencias AS i INNER JOIN almacenes AS w ON w.id_almacen = i.id_almacen INNER JOIN productos AS p ON p.id_producto = i.id_producto INNER JOIN lineas_producto AS l ON l.id_linea = p.id_linea VALUES SUM(i.cantidad) AS unidades",
+      "sql": "PIVOT FROM existencias AS i INNER JOIN almacenes AS w ON w.id_almacen = i.id_almacen INNER JOIN productos AS p ON p.id_producto = i.id_producto INNER JOIN lineas_producto AS l ON l.id_linea = p.id_linea\nROWS    l.nombre AS linea\nCOLUMNS w.nombre AS almacen\nVALUES  SUM(i.cantidad) AS unidades;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -47354,7 +47354,7 @@
         "pivot",
         "invoices"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM facturas VALUES COUNT(*) AS facturas",
+      "sql": "PIVOT FROM facturas\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  COUNT(*) AS facturas;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -47411,7 +47411,7 @@
         "date",
         "invoices"
       ],
-      "sql": "PIVOT (SELECT SUBSTR(fecha_factura, 1, 7) AS mes) BY (SELECT estado) FROM facturas VALUES COUNT(*) AS facturas",
+      "sql": "PIVOT FROM facturas\nROWS    SUBSTR(fecha_factura, 1, 7) AS mes\nCOLUMNS estado\nVALUES  COUNT(*) AS facturas;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -47425,10 +47425,10 @@
         "rows": [
           [
             "2025-01",
-            0,
+            null,
             1,
-            0,
-            0
+            null,
+            null
           ],
           [
             "2025-02",
@@ -47439,10 +47439,10 @@
           ],
           [
             "2025-03",
-            0,
+            null,
             1,
             1,
-            0
+            null
           ],
           [
             "2025-04",
@@ -47453,7 +47453,7 @@
           ],
           [
             "2025-05",
-            0,
+            null,
             5,
             1,
             1
@@ -47462,7 +47462,7 @@
             "2025-06",
             2,
             2,
-            0,
+            null,
             2
           ],
           [
@@ -47470,11 +47470,11 @@
             1,
             4,
             1,
-            0
+            null
           ],
           [
             "2025-08",
-            0,
+            null,
             3,
             2,
             1
@@ -47482,15 +47482,15 @@
           [
             "2025-09",
             1,
-            0,
-            0,
+            null,
+            null,
             1
           ],
           [
             "2025-10",
-            0,
+            null,
             2,
-            0,
+            null,
             4
           ],
           [
@@ -47502,9 +47502,9 @@
           ],
           [
             "2025-12",
-            0,
+            null,
             1,
-            0,
+            null,
             1
           ],
           [
@@ -47516,14 +47516,14 @@
           ],
           [
             "2026-02",
-            0,
+            null,
             3,
             4,
             1
           ],
           [
             "2026-03",
-            0,
+            null,
             2,
             3,
             1
@@ -47532,8 +47532,8 @@
             "2026-04",
             1,
             4,
-            0,
-            0
+            null,
+            null
           ],
           [
             "2026-05",
@@ -47547,7 +47547,7 @@
             1,
             4,
             2,
-            0
+            null
           ]
         ]
       }
@@ -47561,63 +47561,63 @@
         "payments",
         "sum"
       ],
-      "sql": "PIVOT (SELECT metodo) BY (SELECT SUBSTR(fecha_pago, 1, 7) AS mes TOP 6 BY SUM(importe)) FROM pagos VALUES SUM(importe) AS importe",
+      "sql": "PIVOT FROM pagos\nROWS    metodo\nCOLUMNS SUBSTR(fecha_pago, 1, 7) AS mes\n        LIMIT 6 RANKED BY SUM(importe) DESC\nVALUES  SUM(importe) AS importe;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
         "columns": [
           "metodo",
           "2025-06",
-          "2026-04",
           "2025-08",
-          "2026-02",
           "2025-11",
+          "2026-02",
+          "2026-04",
           "2026-06"
         ],
         "rows": [
           [
             "cheque",
             16128.61,
-            8371.95,
             9431.23,
-            869.81,
             8293.83,
+            869.81,
+            8371.95,
             11460.18
           ],
           [
             "domiciliación",
             5439.75,
-            null,
             19896.42,
-            null,
             1897.14,
+            null,
+            null,
             5257.92
           ],
           [
             "efectivo",
             null,
-            26554.389999999996,
             null,
-            18460.3,
             1397.31,
+            18460.3,
+            26554.389999999996,
             906.62
           ],
           [
             "tarjeta",
             20595.45,
-            1519.38,
             6928.29,
-            4709.37,
             19372.39,
+            4709.37,
+            1519.38,
             1879.57
           ],
           [
             "transferencia",
             1686.53,
-            4229.55,
             4059.07,
-            15419.04,
             1836.3799999999999,
+            15419.04,
+            4229.55,
             9941.69
           ]
         ]
@@ -47631,7 +47631,7 @@
         "pivot",
         "delivery"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT transportista) FROM albaranes VALUES COUNT(*) AS deliveries",
+      "sql": "PIVOT FROM albaranes\nROWS    estado\nCOLUMNS transportista\nVALUES  COUNT(*) AS deliveries;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -47649,7 +47649,7 @@
             "cancelado",
             1,
             1,
-            0,
+            null,
             1,
             1,
             1
@@ -47690,55 +47690,55 @@
       "keywords": [
         "enterprise",
         "pivot",
-        "top",
+        "limit",
         "delivery"
       ],
-      "sql": "PIVOT (SELECT transportista) BY (SELECT estado TOP 3 BY COUNT(*)) FROM albaranes VALUES COUNT(*) AS deliveries",
+      "sql": "PIVOT FROM albaranes\nROWS    transportista\nCOLUMNS estado\n        LIMIT 3 RANKED BY COUNT(*) DESC\nVALUES  COUNT(*) AS deliveries;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
         "columns": [
           "transportista",
-          "entregado",
           "devuelto",
-          "en tránsito"
+          "en tránsito",
+          "entregado"
         ],
         "rows": [
           [
             "Correos",
-            12,
             2,
-            1
+            1,
+            12
           ],
           [
             "DHL",
-            12,
             1,
-            2
+            2,
+            12
           ],
           [
             "FedEx",
-            11,
             2,
-            2
+            2,
+            11
           ],
           [
             "MRW",
-            12,
             2,
-            1
+            1,
+            12
           ],
           [
             "SEUR",
-            11,
             2,
-            2
+            2,
+            11
           ],
           [
             "UPS",
-            12,
             1,
-            2
+            2,
+            12
           ]
         ]
       }
@@ -47752,16 +47752,16 @@
         "customers",
         "avg"
       ],
-      "sql": "PIVOT (SELECT segmento) BY (SELECT es_activo) FROM clientes VALUES COUNT(*) AS clientes, AVG(limite_credito) AS credito_medio",
+      "sql": "PIVOT FROM clientes\nROWS    segmento\nCOLUMNS es_activo\nVALUES  COUNT(*) AS clientes,\n        AVG(limite_credito) AS credito_medio;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
         "columns": [
           "segmento",
-          "false clientes",
-          "false credito_medio",
-          "true clientes",
-          "true credito_medio"
+          "false · clientes",
+          "false · credito_medio",
+          "true · clientes",
+          "true · credito_medio"
         ],
         "rows": [
           [
@@ -47780,7 +47780,7 @@
           ],
           [
             "Mayorista",
-            0,
+            null,
             null,
             7,
             19000
@@ -47794,14 +47794,14 @@
           ],
           [
             "Público",
-            0,
+            null,
             null,
             7,
             19000
           ],
           [
             "VIP",
-            0,
+            null,
             null,
             7,
             19000
@@ -47819,7 +47819,7 @@
         "customers",
         "countries"
       ],
-      "sql": "PIVOT (SELECT co.nombre AS pais) BY (SELECT cu.segmento) FROM clientes AS cu INNER JOIN ciudades AS ci ON ci.id_ciudad = cu.id_ciudad INNER JOIN paises AS co ON co.id_pais = ci.id_pais VALUES COUNT(*) AS clientes",
+      "sql": "PIVOT FROM clientes AS cu INNER JOIN ciudades AS ci ON ci.id_ciudad = cu.id_ciudad INNER JOIN paises AS co ON co.id_pais = ci.id_pais\nROWS    co.nombre AS pais\nCOLUMNS cu.segmento\nVALUES  COUNT(*) AS clientes;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -47835,39 +47835,39 @@
         "rows": [
           [
             "Alemania",
-            0,
+            null,
             2,
-            0,
-            0,
+            null,
+            null,
             1,
-            0
+            null
           ],
           [
             "Argentina",
-            0,
+            null,
             1,
-            0,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            null
           ],
           [
             "Chile",
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
             2,
-            0
+            null
           ],
           [
             "Colombia",
             1,
-            0,
+            null,
             2,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ],
           [
             "España",
@@ -47881,65 +47881,65 @@
           [
             "Francia",
             1,
-            0,
+            null,
             2,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ],
           [
             "Italia",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             2,
-            0,
+            null,
             1
           ],
           [
             "Marruecos",
             2,
-            0,
+            null,
             1,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ],
           [
             "México",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             1,
-            0,
+            null,
             2
           ],
           [
             "Países Bajos",
-            0,
+            null,
             1,
-            0,
-            0,
+            null,
+            null,
             1,
-            0
+            null
           ],
           [
             "Perú",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             1,
-            0,
+            null,
             1
           ],
           [
             "Portugal",
             2,
-            0,
+            null,
             1,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ]
         ]
       }
@@ -47953,7 +47953,7 @@
         "suppliers",
         "countries"
       ],
-      "sql": "PIVOT (SELECT co.nombre AS pais) BY (SELECT s.es_activo) FROM proveedores AS s INNER JOIN ciudades AS ci ON ci.id_ciudad = s.id_ciudad INNER JOIN paises AS co ON co.id_pais = ci.id_pais VALUES COUNT(*) AS proveedores",
+      "sql": "PIVOT FROM proveedores AS s INNER JOIN ciudades AS ci ON ci.id_ciudad = s.id_ciudad INNER JOIN paises AS co ON co.id_pais = ci.id_pais\nROWS    co.nombre AS pais\nCOLUMNS s.es_activo\nVALUES  COUNT(*) AS proveedores;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -47965,7 +47965,7 @@
         "rows": [
           [
             "Argentina",
-            0,
+            null,
             6
           ],
           [
@@ -47980,12 +47980,12 @@
           ],
           [
             "Italia",
-            0,
+            null,
             6
           ],
           [
             "México",
-            0,
+            null,
             6
           ]
         ]
@@ -48000,7 +48000,7 @@
         "employees",
         "expression"
       ],
-      "sql": "PIVOT (SELECT puesto) BY (SELECT id_empleado <= 6) FROM empleados VALUES COUNT(*) AS empleados",
+      "sql": "PIVOT FROM empleados\nROWS    puesto\nCOLUMNS id_empleado <= 6\nVALUES  COUNT(*) AS empleados;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48012,23 +48012,23 @@
         "rows": [
           [
             "comercial",
-            0,
+            null,
             6
           ],
           [
             "comprador",
             2,
-            0
+            null
           ],
           [
             "contable",
             2,
-            0
+            null
           ],
           [
             "responsable de almacén",
             2,
-            0
+            null
           ]
         ]
       }
@@ -48042,7 +48042,7 @@
         "employees",
         "sales"
       ],
-      "sql": "PIVOT (SELECT e.nombre AS representative) BY (SELECT s.estado) FROM ventas AS s INNER JOIN empleados AS e ON e.id_empleado = s.id_comercial VALUES COUNT(*) AS ventas",
+      "sql": "PIVOT FROM ventas AS s INNER JOIN empleados AS e ON e.id_empleado = s.id_comercial\nROWS    e.nombre AS representative\nCOLUMNS s.estado\nVALUES  COUNT(*) AS ventas;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48108,7 +48108,7 @@
         "where",
         "filter"
       ],
-      "sql": "PIVOT (SELECT estado WHERE estado <> 'cancelado') BY (SELECT metodo_pago WHERE metodo_pago IN ('tarjeta', 'transferencia')) FROM ventas VALUES COUNT(*) AS ventas",
+      "sql": "PIVOT FROM ventas\nWHERE (estado <> 'cancelado')\nROWS    estado\nCOLUMNS metodo_pago\n        KEEP metodo_pago IN ('tarjeta', 'transferencia')\nVALUES  COUNT(*) AS ventas;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48145,7 +48145,7 @@
         "nulls",
         "label"
       ],
-      "sql": "PIVOT (SELECT id_pedido_cliente NULLS AS '(sin pedido)' TOP 5 BY COUNT(*)) BY (SELECT estado) FROM ventas VALUES COUNT(*) AS ventas",
+      "sql": "PIVOT FROM ventas\nROWS    id_pedido_cliente NULLS AS '(sin pedido)'\n        LIMIT 5 RANKED BY COUNT(*) DESC\nCOLUMNS estado\nVALUES  COUNT(*) AS ventas;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48158,39 +48158,39 @@
         ],
         "rows": [
           [
+            "82",
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "83",
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "84",
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "85",
+            null,
+            null,
+            1,
+            null
+          ],
+          [
             "(sin pedido)",
             12,
-            0,
+            null,
             15,
             8
-          ],
-          [
-            "1",
-            0,
-            1,
-            0,
-            0
-          ],
-          [
-            "2",
-            0,
-            1,
-            0,
-            0
-          ],
-          [
-            "3",
-            0,
-            1,
-            0,
-            0
-          ],
-          [
-            "4",
-            0,
-            1,
-            0,
-            0
           ]
         ]
       }
@@ -48204,7 +48204,7 @@
         "nulls",
         "hide"
       ],
-      "sql": "PIVOT (SELECT id_pedido_cliente NULLS HIDE TOP 5 BY COUNT(*)) BY (SELECT estado) FROM ventas VALUES COUNT(*) AS ventas",
+      "sql": "PIVOT FROM ventas\nROWS    id_pedido_cliente NULLS HIDE\n        LIMIT 5 RANKED BY COUNT(*) DESC\nCOLUMNS estado\nVALUES  COUNT(*) AS ventas;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48217,46 +48217,53 @@
         ],
         "rows": [
           [
-            "1",
-            0,
+            "81",
+            null,
+            null,
             1,
-            0,
-            0
+            null
           ],
           [
-            "2",
-            0,
+            "82",
+            null,
+            null,
             1,
-            0,
-            0
+            null
           ],
           [
-            "3",
-            0,
+            "83",
+            null,
+            null,
             1,
-            0,
-            0
+            null
           ],
           [
-            "4",
-            0,
+            "84",
+            null,
+            null,
             1,
-            0,
-            0
+            null
+          ],
+          [
+            "85",
+            null,
+            null,
+            1,
+            null
           ]
         ]
       }
     },
     {
       "name": "I28 · Filas nulas excluidas",
-      "description": "NULLS EXCLUDE elimina las filas de origen con dimensión nula.",
+      "description": "Las filas de origen con dimensión nula se quitan con WHERE expr IS NOT NULL.",
       "keywords": [
         "enterprise",
         "pivot",
         "nulls",
         "exclude"
       ],
-      "sql": "PIVOT (SELECT id_pedido_cliente NULLS EXCLUDE TOP 5 BY COUNT(*)) BY (SELECT estado) FROM ventas VALUES COUNT(*) AS ventas",
+      "sql": "PIVOT FROM ventas\nWHERE (id_pedido_cliente) IS NOT NULL\nROWS    id_pedido_cliente\n        LIMIT 5 RANKED BY COUNT(*) DESC\nCOLUMNS estado\nVALUES  COUNT(*) AS ventas;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48267,43 +48274,43 @@
         ],
         "rows": [
           [
-            "1",
-            1,
-            0
+            "81",
+            null,
+            1
           ],
           [
-            "2",
-            1,
-            0
+            "82",
+            null,
+            1
           ],
           [
-            "3",
-            1,
-            0
+            "83",
+            null,
+            1
           ],
           [
-            "4",
-            1,
-            0
+            "84",
+            null,
+            1
           ],
           [
-            "5",
-            1,
-            0
+            "85",
+            null,
+            1
           ]
         ]
       }
     },
     {
       "name": "I29 · Almacenes principales por ingresos",
-      "description": "TOP con agregación BY en el eje de filas.",
+      "description": "LIMIT n RANKED BY agregado en el eje de filas.",
       "keywords": [
         "enterprise",
         "pivot",
-        "top",
+        "limit",
         "revenue"
       ],
-      "sql": "PIVOT (SELECT w.nombre AS almacen TOP 5 BY SUM(sl.cantidad * sl.precio_unitario)) BY (SELECT s.estado) FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES SUM(sl.cantidad * sl.precio_unitario) AS ingresos",
+      "sql": "PIVOT FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen\nROWS    w.nombre AS almacen\n        LIMIT 5 RANKED BY SUM(sl.cantidad * sl.precio_unitario) DESC\nCOLUMNS s.estado\nVALUES  SUM(sl.cantidad * sl.precio_unitario) AS ingresos;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48315,6 +48322,20 @@
           "reembolsado"
         ],
         "rows": [
+          [
+            "Almacén de Bilbao",
+            null,
+            76299.66,
+            3275.68,
+            null
+          ],
+          [
+            "Almacén de Ciudad de México",
+            null,
+            73720.52999999998,
+            22883.440000000002,
+            null
+          ],
           [
             "Almacén de Lisboa",
             51698.66,
@@ -48330,24 +48351,10 @@
             46490.31
           ],
           [
-            "Almacén de Ciudad de México",
-            null,
-            73720.52999999998,
-            22883.440000000002,
-            null
-          ],
-          [
             "Depósito de Sevilla",
             null,
             94024.02,
             null,
-            null
-          ],
-          [
-            "Almacén de Bilbao",
-            null,
-            76299.66,
-            3275.68,
             null
           ]
         ]
@@ -48355,14 +48362,14 @@
     },
     {
       "name": "I30 · Almacenes con menos ingresos",
-      "description": "BOTTOM con agregación BY en el eje de filas.",
+      "description": "LIMIT n RANKED BY agregado ASC en el eje de filas.",
       "keywords": [
         "enterprise",
         "pivot",
-        "bottom",
+        "limit",
         "revenue"
       ],
-      "sql": "PIVOT (SELECT w.nombre AS almacen BOTTOM 5 BY SUM(sl.cantidad * sl.precio_unitario)) BY (SELECT s.estado) FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES SUM(sl.cantidad * sl.precio_unitario) AS ingresos",
+      "sql": "PIVOT FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen\nROWS    w.nombre AS almacen\n        LIMIT 5 RANKED BY SUM(sl.cantidad * sl.precio_unitario) ASC\nCOLUMNS s.estado\nVALUES  SUM(sl.cantidad * sl.precio_unitario) AS ingresos;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48382,6 +48389,13 @@
             null
           ],
           [
+            "Almacén de Bilbao",
+            null,
+            76299.66,
+            3275.68,
+            null
+          ],
+          [
             "Almacén de Bogotá",
             null,
             49821.47,
@@ -48393,13 +48407,6 @@
             null,
             53299.56,
             887.28,
-            null
-          ],
-          [
-            "Almacén de Bilbao",
-            null,
-            76299.66,
-            3275.68,
             null
           ],
           [
@@ -48419,9 +48426,9 @@
         "enterprise",
         "pivot",
         "within-parent",
-        "top"
+        "limit"
       ],
-      "sql": "PIVOT (SELECT w.nombre AS almacen, s.estado TOP 2 BY COUNT(*) WITHIN PARENT) BY (SELECT s.metodo_pago) FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES COUNT(*) AS ventas",
+      "sql": "PIVOT FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen\nROWS    w.nombre AS almacen,\n        s.estado\n        LIMIT 2 RANKED BY COUNT(*) DESC WITHIN PARENT\nCOLUMNS s.metodo_pago\nVALUES  COUNT(*) AS ventas;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48447,10 +48454,10 @@
           [
             "Almacén Central Madrid",
             "pendiente",
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
             1
           ],
           [
@@ -48465,11 +48472,11 @@
           [
             "Almacén de Bilbao",
             "pendiente",
-            0,
+            null,
             1,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ],
           [
             "Almacén de Bogotá",
@@ -48493,10 +48500,10 @@
             "Almacén de Ciudad de México",
             "pendiente",
             1,
-            0,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            null
           ],
           [
             "Almacén de Lisboa",
@@ -48528,11 +48535,11 @@
           [
             "Almacén de Valencia",
             "pendiente",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             1,
-            0
+            null
           ],
           [
             "Centro Logístico Barcelona",
@@ -48566,14 +48573,14 @@
     },
     {
       "name": "I32 · Otros almacenes agrupados",
-      "description": "OTHERS AS agrupa en una fila los miembros fuera del TOP.",
+      "description": "OTHERS AS agrupa en una fila los miembros fuera del LIMIT.",
       "keywords": [
         "enterprise",
         "pivot",
         "others",
-        "top"
+        "limit"
       ],
-      "sql": "PIVOT (SELECT w.nombre AS almacen TOP 3 BY SUM(sl.cantidad * sl.precio_unitario) OTHERS AS 'Otros almacenes') BY (SELECT s.estado) FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES SUM(sl.cantidad * sl.precio_unitario) AS ingresos",
+      "sql": "PIVOT FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen\nROWS    w.nombre AS almacen\n        LIMIT 3 RANKED BY SUM(sl.cantidad * sl.precio_unitario) DESC OTHERS AS 'Otros almacenes'\nCOLUMNS s.estado\nVALUES  SUM(sl.cantidad * sl.precio_unitario) AS ingresos;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48585,6 +48592,13 @@
           "reembolsado"
         ],
         "rows": [
+          [
+            "Almacén de Ciudad de México",
+            null,
+            73720.52999999998,
+            22883.440000000002,
+            null
+          ],
           [
             "Almacén de Lisboa",
             51698.66,
@@ -48598,13 +48612,6 @@
             105150.73,
             40421.7,
             46490.31
-          ],
-          [
-            "Almacén de Ciudad de México",
-            null,
-            73720.52999999998,
-            22883.440000000002,
-            null
           ],
           [
             "Otros almacenes",
@@ -48625,7 +48632,7 @@
         "others",
         "hide"
       ],
-      "sql": "PIVOT (SELECT w.nombre AS almacen TOP 3 BY SUM(sl.cantidad * sl.precio_unitario) OTHERS HIDE) BY (SELECT s.estado) FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES SUM(sl.cantidad * sl.precio_unitario) AS ingresos",
+      "sql": "PIVOT FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen\nROWS    w.nombre AS almacen\n        LIMIT 3 RANKED BY SUM(sl.cantidad * sl.precio_unitario) DESC\nCOLUMNS s.estado\nVALUES  SUM(sl.cantidad * sl.precio_unitario) AS ingresos;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48637,6 +48644,13 @@
           "reembolsado"
         ],
         "rows": [
+          [
+            "Almacén de Ciudad de México",
+            null,
+            73720.52999999998,
+            22883.440000000002,
+            null
+          ],
           [
             "Almacén de Lisboa",
             51698.66,
@@ -48650,13 +48664,6 @@
             105150.73,
             40421.7,
             46490.31
-          ],
-          [
-            "Almacén de Ciudad de México",
-            null,
-            73720.52999999998,
-            22883.440000000002,
-            null
           ]
         ]
       }
@@ -48669,7 +48676,7 @@
         "pivot",
         "order"
       ],
-      "sql": "PIVOT (SELECT estado ORDER BY COUNT(*) DESC) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas",
+      "sql": "PIVOT FROM ventas\nROWS    estado\n        ORDER BY COUNT(*) DESC\nCOLUMNS metodo_pago\nVALUES  COUNT(*) AS ventas;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48718,14 +48725,14 @@
       }
     },
     {
-      "name": "I35 · Having sobre una medida",
-      "description": "HAVING filtra miembros de fila después de agregar.",
+      "name": "I35 · KEEP sobre una medida",
+      "description": "KEEP filtra miembros del eje después de agregar.",
       "keywords": [
         "enterprise",
         "pivot",
         "having"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas HAVING COUNT(*) > 10",
+      "sql": "PIVOT FROM ventas\nROWS    estado\n        KEEP COUNT(*) > 10\nCOLUMNS metodo_pago\nVALUES  COUNT(*) AS ventas;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48767,13 +48774,13 @@
     },
     {
       "name": "I36 · Sin totales",
-      "description": "TOTALS NONE es explícito y equivalente a omitir TOTALS.",
+      "description": "Para no tener totales se omite TOTALS.",
       "keywords": [
         "enterprise",
         "pivot",
         "totals"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas TOTALS NONE",
+      "sql": "PIVOT FROM ventas\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  COUNT(*) AS ventas;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48829,7 +48836,7 @@
         "pivot",
         "totals"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas TOTALS ALL",
+      "sql": "PIVOT FROM ventas\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  COUNT(*) AS ventas\nTOTALS ALL COMPUTE FROM SOURCE;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48840,7 +48847,7 @@
           "efectivo",
           "tarjeta",
           "transferencia",
-          "Total general"
+          "Grand total"
         ],
         "rows": [
           [
@@ -48880,7 +48887,7 @@
             8
           ],
           [
-            "Total general",
+            "Grand total",
             24,
             24,
             24,
@@ -48900,7 +48907,7 @@
         "totals",
         "position"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas TOTALS ROWS GRAND POSITION BEFORE AS 'Total filas'",
+      "sql": "PIVOT FROM ventas\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  COUNT(*) AS ventas\nTOTALS ON ROWS GRAND POSITION BEFORE AS 'Total filas' COMPUTE FROM SOURCE;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -48910,7 +48917,8 @@
           "domiciliación",
           "efectivo",
           "tarjeta",
-          "transferencia"
+          "transferencia",
+          "Grand total"
         ],
         "rows": [
           [
@@ -48919,7 +48927,8 @@
             24,
             24,
             24,
-            24
+            24,
+            120
           ],
           [
             "cancelado",
@@ -48927,7 +48936,8 @@
             3,
             2,
             2,
-            3
+            3,
+            12
           ],
           [
             "completado",
@@ -48935,7 +48945,8 @@
             16,
             16,
             16,
-            16
+            16,
+            80
           ],
           [
             "pendiente",
@@ -48943,7 +48954,8 @@
             4,
             4,
             4,
-            4
+            4,
+            20
           ],
           [
             "reembolsado",
@@ -48951,7 +48963,8 @@
             1,
             2,
             2,
-            1
+            1,
+            8
           ]
         ]
       }
@@ -48965,7 +48978,7 @@
         "totals",
         "position"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas TOTALS COLUMNS GRAND POSITION AFTER AS 'Total columnas'",
+      "sql": "PIVOT FROM ventas\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  COUNT(*) AS ventas\nTOTALS ON COLUMNS GRAND AS 'Total columnas' COMPUTE FROM SOURCE;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49014,6 +49027,15 @@
             2,
             1,
             8
+          ],
+          [
+            "Grand total",
+            24,
+            24,
+            24,
+            24,
+            24,
+            120
           ]
         ]
       }
@@ -49026,7 +49048,7 @@
         "pivot",
         "subtotal"
       ],
-      "sql": "PIVOT (SELECT w.nombre AS almacen, s.estado) BY (SELECT s.metodo_pago) FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES COUNT(*) AS ventas TOTALS ROWS SUBTOTAL BY almacen",
+      "sql": "PIVOT FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen\nROWS    w.nombre AS almacen,\n        s.estado\nCOLUMNS s.metodo_pago\nVALUES  COUNT(*) AS ventas\nTOTALS ON ROWS SUBTOTAL BY almacen COMPUTE FROM SOURCE;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49037,7 +49059,8 @@
           "domiciliación",
           "efectivo",
           "tarjeta",
-          "transferencia"
+          "transferencia",
+          "Grand total"
         ],
         "rows": [
           [
@@ -49047,15 +49070,17 @@
             2,
             2,
             2,
-            1
+            1,
+            9
           ],
           [
             "Almacén Central Madrid",
             "pendiente",
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
+            1,
             1
           ],
           [
@@ -49065,7 +49090,8 @@
             2,
             2,
             2,
-            2
+            2,
+            10
           ],
           [
             "Almacén de Bilbao",
@@ -49074,16 +49100,18 @@
             2,
             3,
             2,
-            2
+            2,
+            10
           ],
           [
             "Almacén de Bilbao",
             "pendiente",
-            0,
+            null,
             1,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            1
           ],
           [
             "Almacén de Bilbao Subtotal",
@@ -49092,7 +49120,8 @@
             3,
             3,
             2,
-            2
+            2,
+            11
           ],
           [
             "Almacén de Bogotá",
@@ -49101,7 +49130,8 @@
             2,
             2,
             2,
-            2
+            2,
+            10
           ],
           [
             "Almacén de Bogotá Subtotal",
@@ -49110,7 +49140,8 @@
             2,
             2,
             2,
-            2
+            2,
+            10
           ],
           [
             "Almacén de Ciudad de México",
@@ -49119,16 +49150,18 @@
             2,
             2,
             2,
-            2
+            2,
+            10
           ],
           [
             "Almacén de Ciudad de México",
             "pendiente",
             1,
-            0,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            null,
+            1
           ],
           [
             "Almacén de Ciudad de México Subtotal",
@@ -49137,7 +49170,8 @@
             2,
             2,
             2,
-            2
+            2,
+            11
           ],
           [
             "Almacén de Lisboa",
@@ -49146,7 +49180,8 @@
             2,
             1,
             1,
-            1
+            1,
+            6
           ],
           [
             "Almacén de Lisboa",
@@ -49155,7 +49190,8 @@
             3,
             2,
             2,
-            2
+            2,
+            11
           ],
           [
             "Almacén de Lisboa",
@@ -49164,16 +49200,18 @@
             1,
             1,
             2,
-            2
+            2,
+            8
           ],
           [
             "Almacén de Lisboa",
             "reembolsado",
             1,
-            0,
+            null,
             1,
             1,
-            1
+            1,
+            4
           ],
           [
             "Almacén de Lisboa Subtotal",
@@ -49182,7 +49220,8 @@
             6,
             5,
             6,
-            6
+            6,
+            29
           ],
           [
             "Almacén de Valencia",
@@ -49191,16 +49230,18 @@
             1,
             2,
             2,
-            2
+            2,
+            10
           ],
           [
             "Almacén de Valencia",
             "pendiente",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             1,
-            0
+            null,
+            1
           ],
           [
             "Almacén de Valencia Subtotal",
@@ -49209,7 +49250,8 @@
             1,
             2,
             3,
-            2
+            2,
+            11
           ],
           [
             "Centro Logístico Barcelona",
@@ -49218,7 +49260,8 @@
             1,
             1,
             1,
-            2
+            2,
+            6
           ],
           [
             "Centro Logístico Barcelona",
@@ -49227,7 +49270,8 @@
             2,
             2,
             1,
-            3
+            3,
+            10
           ],
           [
             "Centro Logístico Barcelona",
@@ -49236,7 +49280,8 @@
             2,
             3,
             1,
-            1
+            1,
+            8
           ],
           [
             "Centro Logístico Barcelona",
@@ -49245,7 +49290,8 @@
             1,
             1,
             1,
-            0
+            null,
+            4
           ],
           [
             "Centro Logístico Barcelona Subtotal",
@@ -49254,7 +49300,8 @@
             6,
             7,
             4,
-            6
+            6,
+            28
           ],
           [
             "Depósito de Sevilla",
@@ -49263,7 +49310,8 @@
             2,
             1,
             3,
-            2
+            2,
+            10
           ],
           [
             "Depósito de Sevilla Subtotal",
@@ -49272,21 +49320,32 @@
             2,
             1,
             3,
-            2
+            2,
+            10
+          ],
+          [
+            "Grand total",
+            "",
+            24,
+            24,
+            24,
+            24,
+            24,
+            120
           ]
         ]
       }
     },
     {
-      "name": "I41 · Totales calculados desde las celdas",
-      "description": "COMPUTE CELLS construye el total desde las celdas visibles.",
+      "name": "I41 · Totales calculados desde las filas visibles",
+      "description": "COMPUTE FROM VISIBLE recalcula el total desde las filas de origen visibles.",
       "keywords": [
         "enterprise",
         "pivot",
         "totals",
         "compute"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas TOTALS ROWS GRAND COMPUTE CELLS",
+      "sql": "PIVOT FROM ventas\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  COUNT(*) AS ventas\nTOTALS ON ROWS GRAND COMPUTE FROM VISIBLE;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49296,7 +49355,8 @@
           "domiciliación",
           "efectivo",
           "tarjeta",
-          "transferencia"
+          "transferencia",
+          "Grand total"
         ],
         "rows": [
           [
@@ -49305,7 +49365,8 @@
             3,
             2,
             2,
-            3
+            3,
+            12
           ],
           [
             "completado",
@@ -49313,7 +49374,8 @@
             16,
             16,
             16,
-            16
+            16,
+            80
           ],
           [
             "pendiente",
@@ -49321,7 +49383,8 @@
             4,
             4,
             4,
-            4
+            4,
+            20
           ],
           [
             "reembolsado",
@@ -49329,15 +49392,17 @@
             1,
             2,
             2,
-            1
+            1,
+            8
           ],
           [
-            "Total general",
+            "Grand total",
             24,
             24,
             24,
             24,
-            24
+            24,
+            120
           ]
         ]
       }
@@ -49351,22 +49416,24 @@
         "totals",
         "only"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas, SUM(1) AS total TOTALS ROWS GRAND ONLY ventas",
+      "sql": "PIVOT FROM ventas\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  COUNT(*) AS ventas,\n        SUM(1) AS total\nTOTALS ON ROWS GRAND ONLY ventas COMPUTE FROM SOURCE;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
         "columns": [
           "estado",
-          "cheque ventas",
-          "cheque total",
-          "domiciliación ventas",
-          "domiciliación total",
-          "efectivo ventas",
-          "efectivo total",
-          "tarjeta ventas",
-          "tarjeta total",
-          "transferencia ventas",
-          "transferencia total"
+          "cheque · ventas",
+          "cheque · total",
+          "domiciliación · ventas",
+          "domiciliación · total",
+          "efectivo · ventas",
+          "efectivo · total",
+          "tarjeta · ventas",
+          "tarjeta · total",
+          "transferencia · ventas",
+          "transferencia · total",
+          "Grand total · ventas",
+          "Grand total · total"
         ],
         "rows": [
           [
@@ -49380,7 +49447,9 @@
             2,
             2,
             3,
-            3
+            3,
+            12,
+            12
           ],
           [
             "completado",
@@ -49393,7 +49462,9 @@
             16,
             16,
             16,
-            16
+            16,
+            80,
+            80
           ],
           [
             "pendiente",
@@ -49406,7 +49477,9 @@
             4,
             4,
             4,
-            4
+            4,
+            20,
+            20
           ],
           [
             "reembolsado",
@@ -49419,10 +49492,12 @@
             2,
             2,
             1,
-            1
+            1,
+            8,
+            8
           ],
           [
-            "Total general",
+            "Grand total",
             24,
             null,
             24,
@@ -49432,6 +49507,8 @@
             24,
             null,
             24,
+            null,
+            120,
             null
           ]
         ]
@@ -49439,14 +49516,14 @@
     },
     {
       "name": "I43 · Excluir miembros ocultos de los totales",
-      "description": "EXCLUDE HIDDEN calcula los totales sin los miembros ocultos.",
+      "description": "COMPUTE FROM VISIBLE calcula los totales solo con los miembros visibles.",
       "keywords": [
         "enterprise",
         "pivot",
         "totals",
         "hidden"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas TOTALS ROWS GRAND EXCLUDE HIDDEN",
+      "sql": "PIVOT FROM ventas\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  COUNT(*) AS ventas\nTOTALS ON ROWS GRAND COMPUTE FROM VISIBLE;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49456,7 +49533,8 @@
           "domiciliación",
           "efectivo",
           "tarjeta",
-          "transferencia"
+          "transferencia",
+          "Grand total"
         ],
         "rows": [
           [
@@ -49465,7 +49543,8 @@
             3,
             2,
             2,
-            3
+            3,
+            12
           ],
           [
             "completado",
@@ -49473,7 +49552,8 @@
             16,
             16,
             16,
-            16
+            16,
+            80
           ],
           [
             "pendiente",
@@ -49481,7 +49561,8 @@
             4,
             4,
             4,
-            4
+            4,
+            20
           ],
           [
             "reembolsado",
@@ -49489,29 +49570,31 @@
             1,
             2,
             2,
-            1
+            1,
+            8
           ],
           [
-            "Total general",
+            "Grand total",
             24,
             24,
             24,
             24,
-            24
+            24,
+            120
           ]
         ]
       }
     },
     {
       "name": "I44 · Rellenar celdas vacías",
-      "description": "FILL EMPTY sustituye las intersecciones sin filas.",
+      "description": "NO_DATA sustituye las intersecciones sin filas.",
       "keywords": [
         "enterprise",
         "pivot",
         "fill",
         "empty"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT transportista) FROM albaranes VALUES COUNT(*) AS deliveries TOTALS NONE FILL EMPTY '-'",
+      "sql": "PIVOT FROM albaranes\nROWS    estado\nCOLUMNS transportista\nVALUES  COUNT(*) AS deliveries\nDEFAULT FILL NO_DATA '-';",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49566,14 +49649,14 @@
     },
     {
       "name": "I45 · Rellenar valores nulos",
-      "description": "FILL NULLVALUE sustituye celdas cuya agregación es nula.",
+      "description": "NULL_RESULT sustituye celdas cuya agregación es nula.",
       "keywords": [
         "enterprise",
         "pivot",
         "fill",
         "null"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES SUM(NULL) AS n TOTALS NONE FILL NULLVALUE 'n/a'",
+      "sql": "PIVOT FROM ventas\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  SUM(NULL) AS n\nDEFAULT FILL NULL_RESULT 'n/a';",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49629,7 +49712,7 @@
         "pivot",
         "fill"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES SUM(NULL) AS n TOTALS NONE FILL '~'",
+      "sql": "PIVOT FROM ventas\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  SUM(NULL) AS n\nDEFAULT FILL '~';",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49686,7 +49769,7 @@
         "fill",
         "measure"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES SUM(1) AS n FILL 0",
+      "sql": "PIVOT FROM ventas\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  SUM(1) AS n FILL 0;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49736,13 +49819,13 @@
     },
     {
       "name": "I48 · Porcentaje de fila",
-      "description": "SHOW AS PCT_OF ROW devuelve una proporción de la fila.",
+      "description": "SHOW PCT_OF_ROW_TOTAL devuelve una proporción del total de su fila.",
       "keywords": [
         "enterprise",
         "pivot",
         "percentage"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) SHOW AS PCT_OF ROW AS pct",
+      "sql": "PIVOT FROM ventas\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  COUNT(*) SHOW PCT_OF_ROW_TOTAL AS pct;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49792,13 +49875,13 @@
     },
     {
       "name": "I49 · Porcentaje de columna",
-      "description": "SHOW AS PCT_OF COLUMN devuelve una proporción de la columna.",
+      "description": "SHOW PCT_OF_COLUMN_TOTAL devuelve una proporción del total de su columna.",
       "keywords": [
         "enterprise",
         "pivot",
         "percentage"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) SHOW AS PCT_OF COLUMN AS pct",
+      "sql": "PIVOT FROM ventas\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  COUNT(*) SHOW PCT_OF_COLUMN_TOTAL AS pct;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49848,13 +49931,13 @@
     },
     {
       "name": "I50 · Porcentaje del total general",
-      "description": "SHOW AS PCT_OF GRAND divide por el total general.",
+      "description": "SHOW PCT_OF_GRAND_TOTAL divide por el total general.",
       "keywords": [
         "enterprise",
         "pivot",
         "percentage"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) SHOW AS PCT_OF GRAND AS pct",
+      "sql": "PIVOT FROM ventas\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  COUNT(*) SHOW PCT_OF_GRAND_TOTAL AS pct;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49904,14 +49987,14 @@
     },
     {
       "name": "I51 · Porcentaje de fila padre",
-      "description": "SHOW AS PCT_OF PARENT_ROW con dos dimensiones de fila.",
+      "description": "SHOW PCT_OF_ROW_PARENT con dos dimensiones de fila.",
       "keywords": [
         "enterprise",
         "pivot",
         "percentage",
         "parent"
       ],
-      "sql": "PIVOT (SELECT w.nombre AS almacen, s.estado) BY (SELECT s.metodo_pago) FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES COUNT(*) SHOW AS PCT_OF PARENT_ROW AS pct",
+      "sql": "PIVOT FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen\nROWS    w.nombre AS almacen,\n        s.estado\nCOLUMNS s.metodo_pago\nVALUES  COUNT(*) SHOW PCT_OF_ROW_PARENT AS pct;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -49937,10 +50020,10 @@
           [
             "Almacén Central Madrid",
             "pendiente",
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
             0.0083
           ],
           [
@@ -49955,11 +50038,11 @@
           [
             "Almacén de Bilbao",
             "pendiente",
-            0,
+            null,
             0.0083,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ],
           [
             "Almacén de Bogotá",
@@ -49983,10 +50066,10 @@
             "Almacén de Ciudad de México",
             "pendiente",
             0.0083,
-            0,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            null
           ],
           [
             "Almacén de Lisboa",
@@ -50019,7 +50102,7 @@
             "Almacén de Lisboa",
             "reembolsado",
             0.0083,
-            0,
+            null,
             0.0083,
             0.0083,
             0.0083
@@ -50036,11 +50119,11 @@
           [
             "Almacén de Valencia",
             "pendiente",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             0.0083,
-            0
+            null
           ],
           [
             "Centro Logístico Barcelona",
@@ -50076,7 +50159,7 @@
             0.0083,
             0.0083,
             0.0083,
-            0
+            null
           ],
           [
             "Depósito de Sevilla",
@@ -50092,14 +50175,14 @@
     },
     {
       "name": "I52 · Porcentaje de columna padre",
-      "description": "SHOW AS PCT_OF PARENT_COLUMN con dos dimensiones de columna.",
+      "description": "SHOW PCT_OF_COLUMN_PARENT con dos dimensiones de columna.",
       "keywords": [
         "enterprise",
         "pivot",
         "percentage",
         "parent"
       ],
-      "sql": "PIVOT (SELECT s.estado) BY (SELECT w.nombre AS almacen, s.metodo_pago) FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES COUNT(*) SHOW AS PCT_OF PARENT_COLUMN AS pct",
+      "sql": "PIVOT FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen\nROWS    s.estado\nCOLUMNS w.nombre AS almacen,\n        s.metodo_pago\nVALUES  COUNT(*) SHOW PCT_OF_COLUMN_PARENT AS pct;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -50149,46 +50232,46 @@
         "rows": [
           [
             "cancelado",
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
             0.0083,
             0.0167,
             0.0083,
             0.0083,
             0.0083,
-            0,
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
+            null,
             0.0083,
             0.0083,
             0.0083,
             0.0083,
             0.0167,
-            0,
-            0,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            null,
+            null
           ],
           [
             "completado",
@@ -50235,108 +50318,108 @@
           ],
           [
             "pendiente",
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
             0.0083,
-            0,
+            null,
             0.0083,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
             0.0083,
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
             0.0167,
             0.0083,
             0.0083,
             0.0167,
             0.0167,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             0.0083,
-            0,
+            null,
             0.0083,
             0.0167,
             0.025,
             0.0083,
             0.0083,
-            0,
-            0,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            null,
+            null
           ],
           [
             "reembolsado",
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
             0.0083,
-            0,
-            0.0083,
-            0.0083,
-            0.0083,
-            0,
-            0,
-            0,
-            0,
-            0,
+            null,
             0.0083,
             0.0083,
             0.0083,
+            null,
+            null,
+            null,
+            null,
+            null,
             0.0083,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
+            0.0083,
+            0.0083,
+            0.0083,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
           ]
         ]
       }
     },
     {
       "name": "I53 · Medidas en filas",
-      "description": "MEASURES ON ROWS coloca las medidas en el eje de filas.",
+      "description": "MEASURES colocado en ROWS pone las medidas en el eje de filas.",
       "keywords": [
         "enterprise",
         "pivot",
         "measures"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas, SUM(1) AS total MEASURES ON ROWS",
+      "sql": "PIVOT FROM ventas\nROWS    estado,\n        MEASURES\nCOLUMNS metodo_pago\nVALUES  COUNT(*) AS ventas,\n        SUM(1) AS total;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
         "columns": [
           "estado",
-          "Medida",
+          "Measure",
           "cheque",
           "domiciliación",
           "efectivo",
@@ -50421,28 +50504,28 @@
     },
     {
       "name": "I54 · Medidas en columnas",
-      "description": "MEASURES ON COLUMNS es la disposición por defecto.",
+      "description": "Si no se escribe MEASURES y hay varias medidas, va en el nivel interior de COLUMNS.",
       "keywords": [
         "enterprise",
         "pivot",
         "measures"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) AS ventas, SUM(1) AS total MEASURES ON COLUMNS",
+      "sql": "PIVOT FROM ventas\nROWS    estado\nCOLUMNS metodo_pago,\n        MEASURES\nVALUES  COUNT(*) AS ventas,\n        SUM(1) AS total;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
         "columns": [
           "estado",
-          "cheque ventas",
-          "cheque total",
-          "domiciliación ventas",
-          "domiciliación total",
-          "efectivo ventas",
-          "efectivo total",
-          "tarjeta ventas",
-          "tarjeta total",
-          "transferencia ventas",
-          "transferencia total"
+          "cheque · ventas",
+          "cheque · total",
+          "domiciliación · ventas",
+          "domiciliación · total",
+          "efectivo · ventas",
+          "efectivo · total",
+          "tarjeta · ventas",
+          "tarjeta · total",
+          "transferencia · ventas",
+          "transferencia · total"
         ],
         "rows": [
           [
@@ -50509,22 +50592,22 @@
         "median",
         "stddev"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta VALUES MEDIAN(sl.cantidad) AS mediana_unidades, STDDEV(sl.cantidad) AS desviacion_unidades",
+      "sql": "PIVOT FROM ventas AS s INNER JOIN lineas_venta AS sl ON sl.id_venta = s.id_venta\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  MEDIAN(sl.cantidad) AS mediana_unidades,\n        STDDEV(sl.cantidad) AS desviacion_unidades;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
         "columns": [
           "estado",
-          "cheque mediana_unidades",
-          "cheque desviacion_unidades",
-          "domiciliación mediana_unidades",
-          "domiciliación desviacion_unidades",
-          "efectivo mediana_unidades",
-          "efectivo desviacion_unidades",
-          "tarjeta mediana_unidades",
-          "tarjeta desviacion_unidades",
-          "transferencia mediana_unidades",
-          "transferencia desviacion_unidades"
+          "cheque · mediana_unidades",
+          "cheque · desviacion_unidades",
+          "domiciliación · mediana_unidades",
+          "domiciliación · desviacion_unidades",
+          "efectivo · mediana_unidades",
+          "efectivo · desviacion_unidades",
+          "tarjeta · mediana_unidades",
+          "tarjeta · desviacion_unidades",
+          "transferencia · mediana_unidades",
+          "transferencia · desviacion_unidades"
         ],
         "rows": [
           [
@@ -50590,22 +50673,22 @@
         "pivot",
         "distinct"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(DISTINCT id_cliente) AS clientes, SUM(DISTINCT id_venta) AS suma_ventas",
+      "sql": "PIVOT FROM ventas\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  COUNT(DISTINCT id_cliente) AS clientes,\n        SUM(DISTINCT id_venta) AS suma_ventas;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
         "columns": [
           "estado",
-          "cheque clientes",
-          "cheque suma_ventas",
-          "domiciliación clientes",
-          "domiciliación suma_ventas",
-          "efectivo clientes",
-          "efectivo suma_ventas",
-          "tarjeta clientes",
-          "tarjeta suma_ventas",
-          "transferencia clientes",
-          "transferencia suma_ventas"
+          "cheque · clientes",
+          "cheque · suma_ventas",
+          "domiciliación · clientes",
+          "domiciliación · suma_ventas",
+          "efectivo · clientes",
+          "efectivo · suma_ventas",
+          "tarjeta · clientes",
+          "tarjeta · suma_ventas",
+          "transferencia · clientes",
+          "transferencia · suma_ventas"
         ],
         "rows": [
           [
@@ -50671,7 +50754,7 @@
         "pivot",
         "derived-table"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM (SELECT estado, metodo_pago FROM ventas) AS t VALUES COUNT(*) AS ventas",
+      "sql": "PIVOT FROM (SELECT estado, metodo_pago FROM ventas) AS t\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  COUNT(*) AS ventas;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -50728,7 +50811,7 @@
         "where",
         "columns"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT w.nombre AS almacen WHERE w.id_almacen <= 4) FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES COUNT(*) AS ventas",
+      "sql": "PIVOT FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen\nROWS    estado\nCOLUMNS w.nombre AS almacen\n        KEEP MIN(w.id_almacen) <= 4\nVALUES  COUNT(*) AS ventas;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -50742,10 +50825,10 @@
         "rows": [
           [
             "cancelado",
-            0,
-            0,
+            null,
+            null,
             6,
-            0
+            null
           ],
           [
             "completado",
@@ -50759,28 +50842,28 @@
             1,
             1,
             8,
-            0
+            null
           ],
           [
             "reembolsado",
-            0,
-            0,
+            null,
+            null,
             4,
-            0
+            null
           ]
         ]
       }
     },
     {
       "name": "I59 · PIVOT con totales y porcentajes",
-      "description": "PCT_OF ROW combinado con TOTALS ALL.",
+      "description": "PCT_OF_ROW_TOTAL combinado con TOTALS ALL.",
       "keywords": [
         "enterprise",
         "pivot",
         "percentage",
         "totals"
       ],
-      "sql": "PIVOT (SELECT estado) BY (SELECT metodo_pago) FROM ventas VALUES COUNT(*) SHOW AS PCT_OF ROW AS pct TOTALS ALL",
+      "sql": "PIVOT FROM ventas\nROWS    estado\nCOLUMNS metodo_pago\nVALUES  COUNT(*) SHOW PCT_OF_ROW_TOTAL AS pct\nTOTALS ALL COMPUTE FROM SOURCE;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -50791,7 +50874,7 @@
           "efectivo",
           "tarjeta",
           "transferencia",
-          "Total general"
+          "Grand total"
         ],
         "rows": [
           [
@@ -50801,7 +50884,7 @@
             0.1667,
             0.1667,
             0.25,
-            null
+            1
           ],
           [
             "completado",
@@ -50810,7 +50893,7 @@
             0.2,
             0.2,
             0.2,
-            null
+            1
           ],
           [
             "pendiente",
@@ -50819,7 +50902,7 @@
             0.2,
             0.2,
             0.2,
-            null
+            1
           ],
           [
             "reembolsado",
@@ -50828,16 +50911,16 @@
             0.25,
             0.25,
             0.125,
-            null
+            1
           ],
           [
-            "Total general",
-            null,
-            null,
-            null,
-            null,
-            null,
-            null
+            "Grand total",
+            0.2,
+            0.2,
+            0.2,
+            0.2,
+            0.2,
+            1
           ]
         ]
       }
@@ -50851,7 +50934,7 @@
         "axes",
         "columns"
       ],
-      "sql": "PIVOT (SELECT metodo_pago) BY (SELECT w.nombre AS almacen, s.estado) FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen VALUES COUNT(*) AS ventas",
+      "sql": "PIVOT FROM ventas AS s INNER JOIN almacenes AS w ON w.id_almacen = s.id_almacen\nROWS    metodo_pago\nCOLUMNS w.nombre AS almacen,\n        s.estado\nVALUES  COUNT(*) AS ventas;",
       "folder": "I · PIVOT",
       "color": "#fce4e4",
       "assert": {
@@ -50880,9 +50963,9 @@
           [
             "cheque",
             2,
-            0,
+            null,
             1,
-            0,
+            null,
             2,
             2,
             1,
@@ -50891,7 +50974,7 @@
             2,
             1,
             3,
-            0,
+            null,
             1,
             2,
             1,
@@ -50901,18 +50984,18 @@
           [
             "domiciliación",
             2,
-            0,
+            null,
             2,
             1,
             2,
             2,
-            0,
+            null,
             2,
             3,
             1,
-            0,
+            null,
             1,
-            0,
+            null,
             1,
             2,
             2,
@@ -50922,18 +51005,18 @@
           [
             "efectivo",
             2,
-            0,
+            null,
             3,
-            0,
+            null,
             2,
             2,
-            0,
+            null,
             1,
             2,
             1,
             1,
             2,
-            0,
+            null,
             1,
             2,
             3,
@@ -50943,12 +51026,12 @@
           [
             "tarjeta",
             2,
-            0,
+            null,
             2,
-            0,
+            null,
             2,
             2,
-            0,
+            null,
             1,
             2,
             2,
@@ -50966,20 +51049,20 @@
             1,
             1,
             2,
-            0,
+            null,
             2,
             2,
-            0,
+            null,
             1,
             2,
             2,
             1,
             2,
-            0,
+            null,
             2,
             3,
             1,
-            0,
+            null,
             2
           ]
         ]
@@ -50994,7 +51077,7 @@
         "case",
         "expresion"
       ],
-      "sql": "-- CASE crea una dimensión calculada; el mes es la otra dimensión de fila.\nPIVOT\n  (SELECT SUBSTR(v.fecha_venta, 1, 7) AS mes,\n          CASE WHEN v.fecha_venta >= '2025-01-01' THEN 'reciente' ELSE 'antigua' END AS periodo)\nBY\n  (SELECT v.estado)\nFROM ventas AS v\nVALUES COUNT(*) AS ventas\nTOTALS ROWS GRAND;",
+      "sql": "-- CASE crea una dimensión calculada; el mes es la otra dimensión de fila.\nPIVOT FROM ventas AS v\nROWS    SUBSTR(v.fecha_venta, 1, 7) AS mes,\n        CASE WHEN v.fecha_venta >= '2025-01-01' THEN 'reciente' ELSE 'antigua' END AS periodo\nCOLUMNS v.estado\nVALUES  COUNT(*) AS ventas\nTOTALS ON ROWS GRAND COMPUTE FROM SOURCE;",
       "assert": {
         "columns": [
           "mes",
@@ -51002,16 +51085,18 @@
           "cancelado",
           "completado",
           "pendiente",
-          "reembolsado"
+          "reembolsado",
+          "Grand total"
         ],
         "rows": [
           [
             "2025-01",
             "reciente",
-            0,
+            null,
             1,
-            0,
-            0
+            null,
+            null,
+            1
           ],
           [
             "2025-02",
@@ -51019,31 +51104,35 @@
             1,
             3,
             2,
-            0
+            null,
+            6
           ],
           [
             "2025-03",
             "reciente",
-            0,
+            null,
             2,
-            0,
-            0
+            null,
+            null,
+            2
           ],
           [
             "2025-04",
             "reciente",
-            0,
+            null,
             5,
             2,
-            1
+            1,
+            8
           ],
           [
             "2025-05",
             "reciente",
-            0,
+            null,
             8,
-            0,
-            1
+            null,
+            1,
+            9
           ],
           [
             "2025-06",
@@ -51051,7 +51140,8 @@
             1,
             1,
             3,
-            1
+            1,
+            6
           ],
           [
             "2025-07",
@@ -51059,31 +51149,35 @@
             1,
             5,
             1,
-            0
+            null,
+            7
           ],
           [
             "2025-08",
             "reciente",
             1,
             6,
-            0,
-            1
+            null,
+            1,
+            8
           ],
           [
             "2025-09",
             "reciente",
-            0,
-            0,
+            null,
+            null,
             2,
-            0
+            null,
+            2
           ],
           [
             "2025-10",
             "reciente",
-            0,
+            null,
             5,
             2,
-            0
+            null,
+            7
           ],
           [
             "2025-11",
@@ -51091,7 +51185,8 @@
             1,
             5,
             2,
-            1
+            1,
+            9
           ],
           [
             "2025-12",
@@ -51099,39 +51194,44 @@
             2,
             1,
             1,
-            1
+            1,
+            5
           ],
           [
             "2026-01",
             "reciente",
-            0,
+            null,
             4,
             1,
-            0
+            null,
+            5
           ],
           [
             "2026-02",
             "reciente",
             2,
             9,
-            0,
-            0
+            null,
+            null,
+            11
           ],
           [
             "2026-03",
             "reciente",
-            0,
+            null,
             4,
             2,
-            0
+            null,
+            6
           ],
           [
             "2026-04",
             "reciente",
             1,
             4,
-            0,
-            0
+            null,
+            null,
+            5
           ],
           [
             "2026-05",
@@ -51139,7 +51239,8 @@
             1,
             13,
             1,
-            2
+            2,
+            17
           ],
           [
             "2026-06",
@@ -51147,15 +51248,17 @@
             1,
             4,
             1,
-            0
+            null,
+            6
           ],
           [
-            "Total general",
+            "Grand total",
             "",
             12,
             80,
             20,
-            8
+            8,
+            120
           ]
         ]
       },
@@ -51171,78 +51274,88 @@
         "nulos",
         "columnas"
       ],
-      "sql": "-- NULLIF crea un nulo a propósito y NULLS AS le da una etiqueta.\nPIVOT\n  (SELECT a.nombre AS almacen)\nBY\n  (SELECT NULLIF(v.estado, 'cancelado') AS estado NULLS AS '(no cancelado)')\nFROM ventas AS v\nINNER JOIN almacenes AS a ON a.id_almacen = v.id_almacen\nVALUES COUNT(*) AS ventas\nTOTALS ROWS GRAND;",
+      "sql": "-- NULLIF crea un nulo a propósito y NULLS AS le da una etiqueta.\nPIVOT FROM ventas AS v\nINNER JOIN almacenes AS a ON a.id_almacen = v.id_almacen\nROWS    a.nombre AS almacen\nCOLUMNS NULLIF(v.estado, 'cancelado') AS estado NULLS AS '(no cancelado)'\nVALUES  COUNT(*) AS ventas\nTOTALS ON ROWS GRAND COMPUTE FROM SOURCE;",
       "assert": {
         "columns": [
           "almacen",
           "completado",
           "pendiente",
           "reembolsado",
-          "(no cancelado)"
+          "(no cancelado)",
+          "Grand total"
         ],
         "rows": [
           [
             "Almacén Central Madrid",
             9,
             1,
-            0,
-            0
+            null,
+            null,
+            10
           ],
           [
             "Almacén de Bilbao",
             10,
             1,
-            0,
-            0
+            null,
+            null,
+            11
           ],
           [
             "Almacén de Bogotá",
             10,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            10
           ],
           [
             "Almacén de Ciudad de México",
             10,
             1,
-            0,
-            0
+            null,
+            null,
+            11
           ],
           [
             "Almacén de Lisboa",
             11,
             8,
             4,
-            6
+            6,
+            29
           ],
           [
             "Almacén de Valencia",
             10,
             1,
-            0,
-            0
+            null,
+            null,
+            11
           ],
           [
             "Centro Logístico Barcelona",
             10,
             8,
             4,
-            6
+            6,
+            28
           ],
           [
             "Depósito de Sevilla",
             10,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            10
           ],
           [
-            "Total general",
+            "Grand total",
             80,
             20,
             8,
-            12
+            12,
+            120
           ]
         ]
       },
@@ -51251,90 +51364,90 @@
     },
     {
       "name": "I63 · WITHIN PARENT y OTHERS en columnas",
-      "description": "WITHIN PARENT hace el TOP dentro de cada grupo del nivel anterior, también en el eje de columnas. OTHERS AS agrupa los métodos que no entran en el TOP de cada estado en una columna sintética al final.",
+      "description": "WITHIN PARENT aplica el LIMIT dentro de cada grupo del nivel anterior, también en el eje de columnas. OTHERS AS agrupa los métodos que no entran en el LIMIT de cada estado en una columna sintética al final.",
       "keywords": [
         "pivot",
         "tabla dinámica",
         "within parent",
         "others"
       ],
-      "sql": "-- TOP 2 métodos de pago DENTRO de cada estado; el resto va a OTHERS.\nPIVOT\n  (SELECT a.nombre AS almacen)\nBY\n  (SELECT v.estado, v.metodo_pago TOP 2 BY COUNT(*) WITHIN PARENT OTHERS AS 'Otros métodos')\nFROM ventas AS v\nINNER JOIN almacenes AS a ON a.id_almacen = v.id_almacen\nVALUES COUNT(*) AS ventas;",
+      "sql": "-- LIMIT 2 métodos de pago DENTRO de cada estado; el resto va a OTHERS.\nPIVOT FROM ventas AS v\nINNER JOIN almacenes AS a ON a.id_almacen = v.id_almacen\nROWS    a.nombre AS almacen\nCOLUMNS v.estado,\n        v.metodo_pago\n        LIMIT 2 RANKED BY COUNT(*) DESC WITHIN PARENT OTHERS AS 'Otros métodos'\nVALUES  COUNT(*) AS ventas;",
       "assert": {
         "columns": [
           "almacen",
           "cancelado · domiciliación",
           "cancelado · transferencia",
           "cancelado · Otros métodos",
-          "completado · cheque",
-          "completado · domiciliación",
+          "completado · efectivo",
+          "completado · tarjeta",
           "completado · Otros métodos",
-          "pendiente · cheque",
-          "pendiente · domiciliación",
+          "pendiente · efectivo",
+          "pendiente · tarjeta",
           "pendiente · Otros métodos",
-          "reembolsado · cheque",
           "reembolsado · efectivo",
+          "reembolsado · tarjeta",
           "reembolsado · Otros métodos"
         ],
         "rows": [
           [
             "Almacén Central Madrid",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             2,
             2,
             5,
-            0,
-            0,
+            null,
+            null,
             1,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ],
           [
             "Almacén de Bilbao",
-            0,
-            0,
-            0,
-            1,
+            null,
+            null,
+            null,
+            3,
             2,
-            7,
-            0,
+            5,
+            null,
+            null,
             1,
-            0,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ],
           [
             "Almacén de Bogotá",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             2,
             2,
             6,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
           ],
           [
             "Almacén de Ciudad de México",
-            0,
-            0,
-            0,
+            null,
+            null,
+            null,
             2,
             2,
             6,
+            null,
+            null,
             1,
-            0,
-            0,
-            0,
-            0,
-            0
+            null,
+            null,
+            null
           ],
           [
             "Almacén de Lisboa",
@@ -51342,10 +51455,10 @@
             1,
             3,
             2,
-            3,
-            6,
             2,
+            7,
             1,
+            2,
             5,
             1,
             1,
@@ -51353,18 +51466,18 @@
           ],
           [
             "Almacén de Valencia",
-            0,
-            0,
-            0,
-            3,
-            1,
+            null,
+            null,
+            null,
+            2,
+            2,
             6,
-            0,
-            0,
+            null,
             1,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            null
           ],
           [
             "Centro Logístico Barcelona",
@@ -51372,29 +51485,29 @@
             2,
             3,
             2,
-            2,
-            6,
             1,
-            2,
-            5,
+            7,
+            3,
+            1,
+            4,
             1,
             1,
             2
           ],
           [
             "Depósito de Sevilla",
-            0,
-            0,
-            0,
-            2,
-            2,
+            null,
+            null,
+            null,
+            1,
+            3,
             6,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
           ]
         ]
       },
@@ -51403,35 +51516,37 @@
     },
     {
       "name": "I64 · TOTALS ALL con POSITION, ONLY y COMPUTE",
-      "description": "TOTALS ALL combina los subtotales de todos los niveles con el total general. Las opciones POSITION BEFORE, ONLY y COMPUTE CELLS se aplican a todos ellos; COMPUTE CELLS suma las celdas visibles en lugar de releer el origen.",
+      "description": "TOTALS ALL combina los subtotales de todos los niveles con el total general. Las opciones POSITION BEFORE y ONLY se aplican a todos ellos; COMPUTE FROM VISIBLE recalcula desde el origen las filas visibles en lugar de sumar las celdas ya agregadas.",
       "keywords": [
         "pivot",
         "tabla dinámica",
         "totales",
         "compute cells"
       ],
-      "sql": "-- Todos los totales delante y calculados desde las celdas visibles.\nPIVOT\n  (SELECT a.nombre AS almacen, v.estado)\nBY\n  (SELECT v.metodo_pago)\nFROM ventas AS v\nINNER JOIN almacenes AS a ON a.id_almacen = v.id_almacen\nINNER JOIN lineas_venta AS sl ON sl.id_venta = v.id_venta\nVALUES COUNT(*) AS lineas,\n       SUM(sl.cantidad * sl.precio_unitario) AS ingresos\nTOTALS ALL POSITION BEFORE ONLY lineas COMPUTE CELLS;",
+      "sql": "-- Todos los totales delante y calculados desde las filas de origen visibles.\nPIVOT FROM ventas AS v\nINNER JOIN almacenes AS a ON a.id_almacen = v.id_almacen\nINNER JOIN lineas_venta AS sl ON sl.id_venta = v.id_venta\nROWS    a.nombre AS almacen,\n        v.estado\nCOLUMNS v.metodo_pago\nVALUES  COUNT(*) AS lineas,\n        SUM(sl.cantidad * sl.precio_unitario) AS ingresos\nTOTALS ALL POSITION BEFORE ONLY lineas COMPUTE FROM VISIBLE;",
       "assert": {
         "columns": [
           "almacen",
           "v.estado",
-          "Total general lineas",
-          "cheque lineas",
-          "cheque ingresos",
-          "domiciliación lineas",
-          "domiciliación ingresos",
-          "efectivo lineas",
-          "efectivo ingresos",
-          "tarjeta lineas",
-          "tarjeta ingresos",
-          "transferencia lineas",
-          "transferencia ingresos"
+          "Grand total · lineas",
+          "Grand total · ingresos",
+          "cheque · lineas",
+          "cheque · ingresos",
+          "domiciliación · lineas",
+          "domiciliación · ingresos",
+          "efectivo · lineas",
+          "efectivo · ingresos",
+          "tarjeta · lineas",
+          "tarjeta · ingresos",
+          "transferencia · lineas",
+          "transferencia · ingresos"
         ],
         "rows": [
           [
-            "Total general",
+            "Grand total",
             "",
             420,
+            null,
             84,
             null,
             84,
@@ -51447,6 +51562,7 @@
             "Almacén Central Madrid Subtotal",
             "",
             20,
+            null,
             4,
             null,
             4,
@@ -51462,6 +51578,7 @@
             "Almacén Central Madrid",
             "completado",
             18,
+            null,
             4,
             12685.84,
             4,
@@ -51477,13 +51594,14 @@
             "Almacén Central Madrid",
             "pendiente",
             2,
-            0,
             null,
-            0,
             null,
-            0,
             null,
-            0,
+            null,
+            null,
+            null,
+            null,
+            null,
             null,
             2,
             781.95
@@ -51492,6 +51610,7 @@
             "Almacén de Bilbao Subtotal",
             "",
             34,
+            null,
             3,
             null,
             9,
@@ -51507,6 +51626,7 @@
             "Almacén de Bilbao",
             "completado",
             31,
+            null,
             3,
             10006,
             6,
@@ -51522,21 +51642,23 @@
             "Almacén de Bilbao",
             "pendiente",
             3,
-            0,
+            null,
+            null,
             null,
             3,
             3275.68,
-            0,
             null,
-            0,
             null,
-            0,
+            null,
+            null,
+            null,
             null
           ],
           [
             "Almacén de Bogotá Subtotal",
             "",
             30,
+            null,
             6,
             null,
             6,
@@ -51552,6 +51674,7 @@
             "Almacén de Bogotá",
             "completado",
             30,
+            null,
             6,
             10980.25,
             6,
@@ -51567,6 +51690,7 @@
             "Almacén de Ciudad de México Subtotal",
             "",
             44,
+            null,
             12,
             null,
             8,
@@ -51582,6 +51706,7 @@
             "Almacén de Ciudad de México",
             "completado",
             40,
+            null,
             8,
             13977.45,
             8,
@@ -51597,21 +51722,23 @@
             "Almacén de Ciudad de México",
             "pendiente",
             4,
+            null,
             4,
             22883.440000000002,
-            0,
             null,
-            0,
             null,
-            0,
             null,
-            0,
+            null,
+            null,
+            null,
+            null,
             null
           ],
           [
             "Almacén de Lisboa Subtotal",
             "",
             124,
+            null,
             26,
             null,
             25,
@@ -51627,6 +51754,7 @@
             "Almacén de Lisboa",
             "cancelado",
             24,
+            null,
             5,
             13915.98,
             8,
@@ -51642,6 +51770,7 @@
             "Almacén de Lisboa",
             "completado",
             52,
+            null,
             10,
             23352.649999999998,
             12,
@@ -51657,6 +51786,7 @@
             "Almacén de Lisboa",
             "pendiente",
             32,
+            null,
             8,
             19407.479999999996,
             5,
@@ -51672,9 +51802,10 @@
             "Almacén de Lisboa",
             "reembolsado",
             16,
+            null,
             3,
             3905.379999999999,
-            0,
+            null,
             null,
             3,
             4452.46,
@@ -51687,6 +51818,7 @@
             "Almacén de Valencia Subtotal",
             "",
             23,
+            null,
             7,
             null,
             2,
@@ -51702,6 +51834,7 @@
             "Almacén de Valencia",
             "completado",
             21,
+            null,
             7,
             17521.07,
             2,
@@ -51717,21 +51850,23 @@
             "Almacén de Valencia",
             "pendiente",
             2,
-            0,
             null,
-            0,
             null,
-            0,
+            null,
+            null,
+            null,
+            null,
             null,
             2,
             887.28,
-            0,
+            null,
             null
           ],
           [
             "Centro Logístico Barcelona Subtotal",
             "",
             104,
+            null,
             18,
             null,
             22,
@@ -51747,6 +51882,7 @@
             "Centro Logístico Barcelona",
             "cancelado",
             18,
+            null,
             4,
             13395.850000000002,
             4,
@@ -51762,6 +51898,7 @@
             "Centro Logístico Barcelona",
             "completado",
             47,
+            null,
             10,
             17415.25,
             10,
@@ -51777,6 +51914,7 @@
             "Centro Logístico Barcelona",
             "pendiente",
             27,
+            null,
             2,
             976.3,
             6,
@@ -51792,6 +51930,7 @@
             "Centro Logístico Barcelona",
             "reembolsado",
             12,
+            null,
             2,
             7192.469999999999,
             2,
@@ -51800,13 +51939,14 @@
             16115.810000000001,
             4,
             21681.809999999998,
-            0,
+            null,
             null
           ],
           [
             "Depósito de Sevilla Subtotal",
             "",
             41,
+            null,
             8,
             null,
             8,
@@ -51822,6 +51962,7 @@
             "Depósito de Sevilla",
             "completado",
             41,
+            null,
             8,
             16492.100000000002,
             8,
@@ -51847,37 +51988,16 @@
         "vista",
         "consulta"
       ],
-      "sql": "-- El origen es la vista G02, no una tabla base.\nPIVOT\n  (SELECT producto TOP 5 BY SUM(ingresos))\nBY\n  (SELECT unidades >= 250 AS muchas_unidades)\nFROM [G02 · Resumen de ventas por producto]\nVALUES SUM(ingresos) AS ingresos,\n       SUM(unidades) AS unidades;",
+      "sql": "-- El origen es la vista G02, no una tabla base.\nPIVOT FROM [G02 · Resumen de ventas por producto]\nROWS    producto\n        LIMIT 5 RANKED BY SUM(ingresos) DESC\nCOLUMNS unidades >= 250 AS muchas_unidades\nVALUES  SUM(ingresos) AS ingresos,\n        SUM(unidades) AS unidades;",
       "assert": {
         "columns": [
           "producto",
-          "false ingresos",
-          "false unidades",
-          "true ingresos",
-          "true unidades"
+          "false · ingresos",
+          "false · unidades",
+          "true · ingresos",
+          "true · unidades"
         ],
         "rows": [
-          [
-            "Escritorio elevable",
-            86179.24,
-            215,
-            null,
-            null
-          ],
-          [
-            "Cortacésped",
-            null,
-            null,
-            82012.96,
-            274
-          ],
-          [
-            "Monitor de 27 pulgadas",
-            null,
-            null,
-            70763.53,
-            273
-          ],
           [
             "Auriculares con cancelación de ruido",
             null,
@@ -51891,6 +52011,27 @@
             212,
             null,
             null
+          ],
+          [
+            "Cortacésped",
+            null,
+            null,
+            82012.96,
+            274
+          ],
+          [
+            "Escritorio elevable",
+            86179.24,
+            215,
+            null,
+            null
+          ],
+          [
+            "Monitor de 27 pulgadas",
+            null,
+            null,
+            70763.53,
+            273
           ]
         ]
       },
@@ -51906,7 +52047,7 @@
         "script",
         "origen"
       ],
-      "sql": "-- Un script como tabla: primero se ejecuta y luego se pivota su resultado.\nPIVOT\n  (SELECT cliente TOP 5 BY SUM(ingresos))\nBY\n  (SELECT ingresos >= 35000 AS cliente_grande)\nFROM [Ingresos por cliente (script)]\nVALUES SUM(ingresos) AS ingresos;",
+      "sql": "-- Un script como tabla: primero se ejecuta y luego se pivota su resultado.\nPIVOT FROM [Ingresos por cliente (script)]\nROWS    cliente\n        LIMIT 5 RANKED BY SUM(ingresos) DESC\nCOLUMNS ingresos >= 35000 AS cliente_grande\nVALUES  SUM(ingresos) AS ingresos;",
       "assert": {
         "columns": [
           "cliente",
@@ -51915,14 +52056,9 @@
         ],
         "rows": [
           [
-            "Worten",
-            null,
-            46481.51
-          ],
-          [
-            "Springfield",
-            null,
-            36573.32
+            "Alcampo Retail",
+            34455.27,
+            null
           ],
           [
             "Amazon Spain",
@@ -51930,14 +52066,19 @@
             35106.42
           ],
           [
-            "Alcampo Retail",
-            34455.27,
-            null
-          ],
-          [
             "Carrefour City",
             34128.19,
             null
+          ],
+          [
+            "Springfield",
+            null,
+            36573.32
+          ],
+          [
+            "Worten",
+            null,
+            46481.51
           ]
         ]
       },

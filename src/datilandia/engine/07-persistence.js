@@ -1330,7 +1330,7 @@
             settings.language = raw.language;
           }
         }
-        ["rowsPerPageTable", "rowsPerPageQuery"].forEach((key) => {
+        ["rowsPerPageTable", "rowsPerPageQuery", "pivotMaxMembers"].forEach((key) => {
           const value = raw[key];
           if (value === undefined) {
             return;

@@ -412,6 +412,7 @@
           language: "es",
           rowsPerPageTable: 30,
           rowsPerPageQuery: 40,
+          pivotMaxMembers: 200,
           importCsv: { delimiter: ";", customDelimiter: "", header: false, skipInvalid: true },
           exportCsv: { delimiter: "otro", customDelimiter: "|", header: false, decimalComma: true },
         },
@@ -5500,7 +5501,7 @@
       UiProject.updateDirtyIndicator();
     });
 
-    /* --- Cases P: PIVOT queries ----------------------------------------- */
+    /* --- Cases P: PIVOT queries (version 2) ---------------------------- */
 
     /** Sales project used by the PIVOT tests. The rows are the same reference
      *  data as the documentation examples. */
@@ -5534,152 +5535,130 @@
 
     /** Runs a PIVOT query and returns its result or fails the test with the
      *  engine message. */
-    function pivotRun(sql, project) {
-      const outcome = SqlEngine.runSafe(sql, project || buildPivotTestProject());
+    function pivotRun(sql, project, selections) {
+      const outcome = SqlEngine.runSafe(sql, project || buildPivotTestProject(), null, selections);
       assert(outcome.ok, "the PIVOT query runs: " + (outcome.error && outcome.error.message));
       return outcome.result;
     }
 
-    SelfTests.add("When_PivotCanonical_Expect_SelectedColumnsAndHiddenTotals", () => {
+    SelfTests.add("When_PivotCanonical_Expect_FromFirstAndTotals", () => {
       const result = pivotRun(`
-        PIVOT
-          (SELECT region
-           WHERE  region IS NOT NULL)
-        BY
-          (SELECT customer_id
-           WHERE  orders > 12
-           ORDER BY customer_id DESC)
-        FROM sales
-        VALUES SUM(revenue) AS ingresos
-        TOTALS ROWS GRAND COLUMNS GRAND EXCLUDE HIDDEN;
-      `);
-      assertEqual(result.columns, ["region", "C3", "C1", I18n.t("pivot.total.grand")], "headers");
-      assertEqual(result.rows, [
-        ["America", 70, 150, 220],
-        ["Europe", 230, 205, 435],
-        [I18n.t("pivot.total.grand"), 300, 355, 655],
-      ], "cells and totals excluding the hidden column members");
-    });
-
-    SelfTests.add("When_PivotBasicTotals_Expect_RowColumnAndGrandTotals", () => {
-      const result = pivotRun(`
-        PIVOT
-          (SELECT region NULLS AS '(sin región)'
-           ORDER BY region ASC NULLS LAST)
-        BY
-          (SELECT fiscal_year)
-        FROM sales
-        VALUES SUM(revenue) AS ingresos
-        TOTALS ROWS GRAND COLUMNS GRAND;
+        PIVOT FROM sales
+        WHERE region IS NOT NULL
+        ROWS    region
+        COLUMNS fiscal_year
+        VALUES  SUM(revenue) AS ingresos
+        TOTALS  ON ROWS GRAND
+                ON COLUMNS GRAND;
       `);
       assertEqual(result.columns, ["region", "2023", "2024", I18n.t("pivot.total.grand")], "headers");
       assertEqual(result.rows, [
         ["America", 140, 160, 300],
         ["Europe", 240, 305, 545],
-        ["(sin región)", 15, 10, 25],
-        [I18n.t("pivot.total.grand"), 395, 475, 870],
-      ], "rows, row totals and grand total");
+        [I18n.t("pivot.total.grand"), 380, 465, 845],
+      ], "the global WHERE removes the null region from cells, members and totals");
     });
 
-    SelfTests.add("When_PivotFill_Expect_EmptyAndNullFilled", () => {
+    SelfTests.add("When_PivotKeepFiltersColumnMembers_Expect_FewerColumns", () => {
       const result = pivotRun(`
-        PIVOT
-          (SELECT city
-           WHERE  region = 'America'
-           ORDER BY city DESC)
-        BY
-          (SELECT customer_id)
-        FROM sales
-        VALUES SUM(revenue) AS ingresos
-        FILL EMPTY '–', NULLVALUE 'n/d';
+        PIVOT FROM sales
+        ROWS    region
+        COLUMNS fiscal_year KEEP SUM(revenue) > 400
+        VALUES  SUM(revenue) AS ingresos
+        TOTALS  ON ROWS GRAND;
       `);
-      assertEqual(result.columns, ["city", "C1", "C2", "C3"], "headers");
+      assertEqual(result.columns, ["region", "2024", I18n.t("pivot.total.grand")], "only 2024 passes KEEP");
       assertEqual(result.rows, [
-        ["Lima", 90, 80, "–"],
-        ["Bogotá", 60, "n/d", 70],
-      ], "an empty cell and a null aggregate are filled differently");
+        ["America", 160, 160],
+        ["Europe", 305, 305],
+        [I18n.t("pivot.null"), 10, 10],
+        [I18n.t("pivot.total.grand"), 475, 475],
+      ], "KEEP chooses members; it does not change the cells");
     });
 
-    SelfTests.add("When_PivotTopOthers_Expect_SyntheticMemberAtTheEnd", () => {
+    SelfTests.add("When_PivotKeepAggregateWithMeasureAlias_Expect_NoNestedAggregate", () => {
       const result = pivotRun(`
-        PIVOT
-          (SELECT city TOP 2 BY SUM(revenue) OTHERS AS 'Otras ciudades')
-        BY
-          (SELECT fiscal_year)
-        FROM sales
-        VALUES SUM(revenue) AS ingresos
-        TOTALS ROWS GRAND COLUMNS GRAND;
+        PIVOT FROM sales
+        ROWS    region
+                KEEP SUM(revenue) > 100
+        COLUMNS fiscal_year
+        VALUES  SUM(revenue) AS revenue;
+      `);
+      assertEqual(result.rows, [
+        ["America", 140, 160],
+        ["Europe", 240, 305],
+      ], "KEEP SUM(revenue) is an aggregate of the column, not of the measure alias revenue");
+    });
+
+    SelfTests.add("When_PivotLimitOthers_Expect_SyntheticMemberAtTheEnd", () => {
+      const result = pivotRun(`
+        PIVOT FROM sales
+        ROWS    city
+                ORDER BY SUM(revenue) DESC
+                LIMIT 2 OTHERS AS 'Otros'
+        COLUMNS fiscal_year
+        VALUES  SUM(revenue) AS ingresos
+        TOTALS  ON ROWS GRAND;
       `);
       assertEqual(result.rows, [
         ["Valencia", 120, 150, 270],
         ["Madrid", 100, 155, 255],
-        ["Otras ciudades", 175, 170, 345],
+        ["Otros", 175, 170, 345],
         [I18n.t("pivot.total.grand"), 395, 475, 870],
-      ], "the top two and the OTHERS member");
+      ], "the two best cities and the OTHERS member, computed from the source");
     });
 
     SelfTests.add("When_PivotMultipleMeasures_Expect_MeasureColumns", () => {
       const result = pivotRun(`
-        PIVOT
-          (SELECT region NULLS EXCLUDE)
-        BY
-          (SELECT fiscal_year)
-        FROM sales
-        VALUES SUM(revenue) AS ingresos,
-               COUNT(DISTINCT customer_id) AS clientes
-        TOTALS ROWS GRAND COLUMNS GRAND
-        MEASURES ON COLUMNS;
+        PIVOT FROM sales
+        ROWS    region
+        COLUMNS fiscal_year, MEASURES
+        VALUES  SUM(revenue) AS ingresos,
+                COUNT(DISTINCT customer_id) AS clientes;
       `);
       assertEqual(result.columns, [
-        "region", "2023 ingresos", "2023 clientes", "2024 ingresos", "2024 clientes",
-        `${I18n.t("pivot.total.grand")} ingresos`, `${I18n.t("pivot.total.grand")} clientes`,
+        "region", "2023 · ingresos", "2023 · clientes", "2024 · ingresos", "2024 · clientes",
       ], "one column per column member and measure");
       assertEqual(result.rows, [
-        ["America", 140, 2, 160, 3, 300, 3],
-        ["Europe", 240, 3, 305, 3, 545, 3],
-        [I18n.t("pivot.total.grand"), 380, 3, 465, 3, 845, 3],
-      ], "the distinct count is recalculated on the total");
+        ["America", 140, 2, 160, 3],
+        ["Europe", 240, 3, 305, 3],
+        [I18n.t("pivot.null"), 15, 0, 10, 0],
+      ], "MEASURES is a pseudo-dimension inside COLUMNS");
     });
 
     SelfTests.add("When_PivotMeasuresOnRowsAndPercent_Expect_MeasureRows", () => {
       const result = pivotRun(`
-        PIVOT
-          (SELECT region NULLS EXCLUDE)
-        BY
-          (SELECT fiscal_year)
-        FROM sales
-        VALUES SUM(revenue) AS ingresos,
-               SUM(revenue) SHOW AS PCT_OF ROW AS pct_fila
-        TOTALS ROWS GRAND
-               COLUMNS GRAND ONLY ingresos
-        MEASURES ON ROWS;
+        PIVOT FROM sales
+        ROWS    region, MEASURES
+        COLUMNS fiscal_year
+        VALUES  SUM(revenue) AS ingresos,
+                SUM(revenue) SHOW PCT_OF_ROW_TOTAL AS pct
+        TOTALS  ON ROWS GRAND
+                ON COLUMNS GRAND;
       `);
       assertEqual(result.columns, [
         "region", I18n.t("pivot.measureColumn"), "2023", "2024", I18n.t("pivot.total.grand"),
       ], "headers with the measure column");
       assertEqual(result.rows, [
         ["America", "ingresos", 140, 160, 300],
-        ["America", "pct_fila", 0.4667, 0.5333, null],
+        ["America", "pct", 0.4667, 0.5333, 1],
         ["Europe", "ingresos", 240, 305, 545],
-        ["Europe", "pct_fila", 0.4404, 0.5596, null],
-        [I18n.t("pivot.total.grand"), "ingresos", 380, 465, 845],
-        [I18n.t("pivot.total.grand"), "pct_fila", null, null, null],
-      ], "percentages by row and the total only for ingresos");
+        ["Europe", "pct", 0.4404, 0.5596, 1],
+        [I18n.t("pivot.null"), "ingresos", 15, 10, 25],
+        [I18n.t("pivot.null"), "pct", 0.6, 0.4, 1],
+        [I18n.t("pivot.total.grand"), "ingresos", 395, 475, 870],
+        [I18n.t("pivot.total.grand"), "pct", 0.454, 0.546, 1],
+      ], "percentages by row, also in the total row");
     });
 
     SelfTests.add("When_PivotHierarchicalColumns_Expect_SubtotalColumns", () => {
       const result = pivotRun(`
-        PIVOT
-          (SELECT region
-           WHERE  orders > 8
-             AND  customer_id IN ('C1','C2')
-             AND  region IS NOT NULL)
-        BY
-          (SELECT fiscal_year, customer_id)
-        FROM sales
-        VALUES SUM(revenue) AS ingresos
-        TOTALS ROWS GRAND
-               COLUMNS SUBTOTAL BY fiscal_year GRAND;
+        PIVOT FROM sales
+        WHERE customer_id IN ('C1', 'C2')
+        ROWS    region
+        COLUMNS fiscal_year, customer_id
+        VALUES  SUM(revenue) AS ingresos
+        TOTALS  ON COLUMNS SUBTOTAL BY fiscal_year GRAND;
       `);
       assertEqual(result.columns, [
         "region", "2023 · C1", "2023 · C2", `2023 ${I18n.t("pivot.total.subtotal")}`,
@@ -5687,33 +5666,47 @@
         I18n.t("pivot.total.grand"),
       ], "two column levels and their subtotal");
       assertEqual(result.rows, [
-        ["America", 50, 30, 80, 40, 50, 90, 170],
-        ["Europe", 90, 50, 140, 90, 60, 150, 290],
-        [I18n.t("pivot.total.grand"), 140, 80, 220, 130, 110, 240, 460],
+        ["America", 110, 30, 140, 40, 50, 90, 230],
+        ["Europe", 90, 50, 140, 115, 60, 175, 315],
+        [I18n.t("pivot.total.grand"), 200, 80, 280, 155, 110, 265, 545],
       ], "column subtotals and grand total");
     });
 
-    SelfTests.add("When_PivotHavingAndOrder_Expect_HiddenRowsAndOrderedAxes", () => {
+    SelfTests.add("When_PivotKeepAndWithinParent_Expect_VisibleLeaves", () => {
       const result = pivotRun(`
-        PIVOT
-          (SELECT city
-           WHERE  orders > 8
-           ORDER BY SUM(revenue) DESC)
-        BY
-          (SELECT fiscal_year
-           ORDER BY fiscal_year DESC)
-        FROM sales
-        VALUES SUM(revenue) AS ingresos
-        HAVING SUM(revenue) > 100
-        TOTALS ROWS GRAND COLUMNS GRAND EXCLUDE HIDDEN;
+        PIVOT FROM sales
+        ROWS    region, city
+                KEEP SUM(revenue) > 50
+                ORDER BY SUM(revenue) DESC
+                LIMIT 2 WITHIN PARENT OTHERS AS 'Otras'
+        COLUMNS fiscal_year
+        VALUES  SUM(revenue) AS ingresos;
       `);
-      assertEqual(result.columns, ["city", "2024", "2023", I18n.t("pivot.total.grand")], "year columns descending");
       assertEqual(result.rows, [
-        ["Valencia", 150, 120, 270],
-        ["Madrid", 130, 100, 230],
-        ["Lima", 90, 80, 170],
-        [I18n.t("pivot.total.grand"), 370, 300, 670],
-      ], "HAVING hides Bogotá and the NULL city; the total only adds the visible ones");
+        ["Europe", "Valencia", 120, 150],
+        ["Europe", "Madrid", 100, 155],
+        ["America", "Lima", 80, 90],
+        ["America", "Bogotá", 60, 70],
+      ], "KEEP first, then LIMIT inside each parent; no OTHERS is needed when nothing is left");
+    });
+
+    SelfTests.add("When_PivotComputeFromVisible_Expect_HiddenOutOfTotal", () => {
+      const visible = pivotRun(`
+        PIVOT FROM sales
+        ROWS    region NULLS HIDE
+        COLUMNS fiscal_year
+        VALUES  COUNT(*) AS n
+        TOTALS  ON ROWS GRAND;
+      `);
+      assertEqual(visible.rows[visible.rows.length - 1], [I18n.t("pivot.total.grand"), 7, 8, 15], "VISIBLE is the default: hidden members do not add");
+      const source = pivotRun(`
+        PIVOT FROM sales
+        ROWS    region NULLS HIDE
+        COLUMNS fiscal_year
+        VALUES  COUNT(*) AS n
+        TOTALS  ON ROWS GRAND COMPUTE FROM SOURCE;
+      `);
+      assertEqual(source.rows[source.rows.length - 1], [I18n.t("pivot.total.grand"), 8, 9, 17], "SOURCE adds the hidden members");
     });
 
     SelfTests.add("When_PivotUsedAsView_Expect_ReadableAsTable", () => {
@@ -5721,7 +5714,13 @@
       project.queries = [
         {
           name: "pivot",
-          sql: `PIVOT (SELECT region WHERE region IS NOT NULL) BY (SELECT customer_id WHERE orders > 12 ORDER BY customer_id DESC) FROM sales VALUES SUM(revenue) AS ingresos TOTALS ROWS GRAND COLUMNS GRAND EXCLUDE HIDDEN;`,
+          sql: `PIVOT FROM sales
+WHERE region IS NOT NULL
+ROWS region
+COLUMNS fiscal_year
+VALUES SUM(revenue) AS ingresos
+TOTALS ON ROWS GRAND;
+`,
           assert: null,
         },
         { name: "view", sql: "SELECT COUNT(*) AS n FROM pivot", assert: null },
@@ -5732,31 +5731,57 @@
 
     SelfTests.add("When_PivotColumnsSafe_Expect_Headers", () => {
       const outcome = SqlEngine.columnsSafe(
-        "PIVOT (SELECT region) BY (SELECT fiscal_year) FROM sales VALUES SUM(revenue) AS ingresos TOTALS ROWS GRAND COLUMNS GRAND;",
+        "PIVOT FROM sales ROWS region COLUMNS fiscal_year VALUES SUM(revenue) TOTALS ON ROWS GRAND ON COLUMNS GRAND",
         buildPivotTestProject(),
       );
       assert(outcome.ok, "columnsSafe works: " + (outcome.error && outcome.error.message));
       assertEqual(outcome.columns, ["region", "2023", "2024", I18n.t("pivot.total.grand")], "headers without running the layout");
     });
 
-    SelfTests.add("When_PivotComputeCells_Expect_TotalFromVisibleCells", () => {
+    SelfTests.add("When_PivotDerivedMeasureAndFilter_Expect_RatiosAndConditionalCounts", () => {
       const table = Model.createTable("pairs", [{ name: "a" }, { name: "b" }, { name: "v" }]);
       table.rows = [
         { a: "x", b: "p", v: 1 }, { a: "x", b: "q", v: 2 },
         { a: "y", b: "p", v: 3 }, { a: "y", b: "q", v: 4 },
       ];
       const project = { name: "pairs", tables: [table], queries: [], scripts: [], settings: Utils.cloneJson(DEFAULT_SETTINGS) };
+      const result = pivotRun(`
+        PIVOT FROM pairs
+        ROWS    a
+        COLUMNS b
+        VALUES  SUM(v) / COUNT(*) AS avg,
+                COUNT(*) FILTER (WHERE v > 1) AS big
+        TOTALS  ON ROWS GRAND COMPUTE FROM SOURCE;
+      `, project);
+      assertEqual(result.rows, [
+        ["x", 1, 0, 2, 1, 1.5, 1],
+        ["y", 3, 1, 4, 1, 3.5, 2],
+        [I18n.t("pivot.total.grand"), 2, 1, 3, 2, 2.5, 3],
+      ], "a derived measure is a ratio of aggregates also in the totals; FILTER counts conditionally");
+    });
+
+    SelfTests.add("When_PivotDefaultFill_Expect_NoDataAndNullResult", () => {
+      const table = Model.createTable("pairs", [{ name: "a" }, { name: "b" }, { name: "v" }]);
+      table.rows = [
+        { a: "x", b: "p", v: 1 }, { a: "y", b: "p", v: 3 },
+        { a: "y", b: "q", v: 4 }, { a: "z", b: "q", v: null },
+      ];
+      const project = { name: "pairs", tables: [table], queries: [], scripts: [], settings: Utils.cloneJson(DEFAULT_SETTINGS) };
       const result = pivotRun(
-        "PIVOT (SELECT a) BY (SELECT b) FROM pairs VALUES SUM(v) AS s TOTALS ROWS GRAND COMPUTE CELLS;",
+        "PIVOT FROM pairs ROWS a COLUMNS b VALUES SUM(v) AS s DEFAULT FILL NO_DATA 'nd' NULL_RESULT 'nr'",
         project,
       );
-      assertEqual(result.rows, [["x", 1, 2], ["y", 3, 4], [I18n.t("pivot.total.grand"), 4, 6]], "COMPUTE CELLS adds the visible cells");
+      assertEqual(result.rows, [
+        ["x", 1, "nd"],
+        ["y", 3, 4],
+        ["z", "nd", "nr"],
+      ], "NO_DATA fills an intersection with no rows and NULL_RESULT a null aggregate");
     });
 
     SelfTests.add("When_PivotUnsupportedAggregate_Expect_ValidationError", () => {
       let error = null;
       try {
-        new PivotParser("PIVOT (SELECT region) BY (SELECT fiscal_year) FROM sales VALUES FOO(revenue) AS x").parse();
+        new PivotParser("PIVOT FROM sales ROWS region COLUMNS fiscal_year VALUES FOO(revenue) AS x").parse();
       } catch (err) {
         error = err;
       }
@@ -5766,7 +5791,7 @@
 
     SelfTests.add("When_PivotParameter_Expect_AnalysedAndRun", () => {
       const project = buildPivotTestProject();
-      const sql = "PIVOT (SELECT city WHERE orders > {{ 8..10 }}) BY (SELECT fiscal_year) FROM sales VALUES SUM(revenue) AS ingresos;";
+      const sql = "PIVOT FROM sales WHERE orders > {{ 8..10 }} ROWS city COLUMNS fiscal_year VALUES SUM(revenue) AS ingresos";
       const analysis = SqlParams.analyze(sql, project);
       assert(analysis.ok, "the parameter is analysed");
       assertEqual(analysis.params.length, 1, "one parameter");
@@ -5777,7 +5802,7 @@
 
     SelfTests.add("When_PivotHasSeveralParameters_Expect_EachSelectionInItsPlace", () => {
       const project = buildPivotTestProject();
-      const twoAxes = "PIVOT (SELECT fiscal_year + {{ 0..0 | R }}) BY (SELECT fiscal_year WHERE fiscal_year = {{ 2023..2024 | C }}) FROM sales VALUES SUM(revenue) AS total";
+      const twoAxes = "PIVOT FROM sales ROWS fiscal_year + {{ 0..0 | R }} COLUMNS fiscal_year KEEP fiscal_year = {{ 2023..2024 | C }} VALUES SUM(revenue) AS total";
       const moved = SqlEngine.runSafe(twoAxes, project, null, [0, 1]);
       assert(moved.ok, "the PIVOT with two parameters runs: " + (moved.error && moved.error.message));
       assertEqual(moved.result.columns, ["fiscal_year + 0", "2024"], "the column axis uses its own selection");
@@ -5788,7 +5813,7 @@
         description: "",
         sql: "SELECT DISTINCT fiscal_year FROM sales ORDER BY fiscal_year",
       });
-      const inSql = "PIVOT (SELECT region WHERE fiscal_year IN {{ years_for_pivot | Year }}) BY (SELECT city) FROM sales VALUES SUM(revenue) AS total";
+      const inSql = "PIVOT FROM sales WHERE fiscal_year IN {{ years_for_pivot | Year }} ROWS region COLUMNS city VALUES SUM(revenue) AS total";
       const analysis = SqlParams.analyze(inSql, project);
       assertEqual(analysis.params[0].listContext, true, "an IN parameter is a list");
       assertEqual(analysis.params[0].options.length, 3, "the list offers All and the two years");
@@ -5801,17 +5826,13 @@
       ], "the chosen value of the list is the one that runs");
     });
 
-
-
     SelfTests.add("When_PivotTotalsAll_Expect_SubtotalsAtEveryLevel", () => {
       const result = pivotRun(`
-        PIVOT
-          (SELECT region, city)
-        BY
-          (SELECT fiscal_year)
-        FROM sales
-        VALUES SUM(revenue) AS ingresos
-        TOTALS ALL;
+        PIVOT FROM sales
+        ROWS    region, city
+        COLUMNS fiscal_year
+        VALUES  SUM(revenue) AS ingresos
+        TOTALS  ALL;
       `);
       assertEqual(result.rows, [
         ["America", "Bogotá", 60, 70, 130],
@@ -5831,46 +5852,118 @@
       const empty = Model.createTable("empty", [{ name: "region" }, { name: "fiscal_year" }, { name: "revenue" }]);
       const project = { name: "empty", tables: [empty], queries: [], scripts: [], settings: Utils.cloneJson(DEFAULT_SETTINGS) };
       const result = pivotRun(
-        "PIVOT (SELECT region) BY (SELECT fiscal_year) FROM empty VALUES SUM(revenue) AS ingresos TOTALS ROWS GRAND COLUMNS GRAND;",
+        "PIVOT FROM empty ROWS region COLUMNS fiscal_year VALUES SUM(revenue) AS ingresos TOTALS ON ROWS GRAND ON COLUMNS GRAND",
         project,
       );
       assertEqual(result.columns, ["region", I18n.t("pivot.total.grand")], "headers are still known");
       assertEqual(result.rows, [[I18n.t("pivot.total.grand"), null]], "only the grand total row remains");
     });
 
-    SelfTests.add("When_PivotFromInsideAxis_Expect_ParseError", () => {
+    SelfTests.add("When_PivotWithoutFrom_Expect_ParseError", () => {
       let error = null;
       try {
-        new PivotParser("PIVOT (SELECT region FROM sales) BY (SELECT fiscal_year) FROM sales VALUES SUM(revenue) AS ingresos").parse();
+        new PivotParser("PIVOT (SELECT region) BY (SELECT fiscal_year) FROM sales VALUES SUM(revenue) AS ingresos").parse();
       } catch (err) {
         error = err;
       }
       assert(error instanceof SqlParseError, "it is a parse error: " + error);
-      assert(error.message.includes("FROM"), "it explains that the axes do not take a FROM: " + error.message);
+      assert(error.message.includes("FROM"), "it explains that PIVOT starts with FROM: " + error.message);
+    });
+
+    SelfTests.add("When_PivotLimitWithoutOrder_Expect_ValidationError", () => {
+      let error = null;
+      try {
+        new PivotParser("PIVOT FROM sales ROWS region LIMIT 2 COLUMNS fiscal_year VALUES SUM(revenue)").parse();
+      } catch (err) {
+        error = err;
+      }
+      assert(!error, "the syntax itself is valid: " + error);
+      const outcome = SqlEngine.runSafe(
+        "PIVOT FROM sales ROWS region LIMIT 2 COLUMNS fiscal_year VALUES SUM(revenue)",
+        buildPivotTestProject(),
+      );
+      assert(!outcome.ok, "but LIMIT needs ORDER BY or RANKED BY");
+      assert(outcome.error.message.includes("RANKED"), "the message explains the criterion: " + outcome.error.message);
+    });
+
+    SelfTests.add("When_PivotShowOnAverage_Expect_ValidationError", () => {
+      const outcome = SqlEngine.runSafe(
+        "PIVOT FROM sales ROWS region COLUMNS fiscal_year VALUES AVG(revenue) SHOW PCT_OF_ROW_TOTAL AS pct",
+        buildPivotTestProject(),
+      );
+      assert(!outcome.ok, "SHOW is not valid for AVG");
+      assert(outcome.error.message.includes("SHOW"), "the message names SHOW: " + outcome.error.message);
+    });
+
+    SelfTests.add("When_PivotMaxMembers_Expect_ValidationError", () => {
+      const project = buildPivotTestProject();
+      project.settings.pivotMaxMembers = 1;
+      const outcome = SqlEngine.runSafe(
+        "PIVOT FROM sales ROWS region COLUMNS fiscal_year VALUES SUM(revenue)",
+        project,
+      );
+      assert(!outcome.ok, "the member limit aborts the query");
+      assert(outcome.error.message.includes("limit"), "the message explains the limit: " + outcome.error.message);
+    });
+
+    SelfTests.add("When_PivotFillPrecedence_Expect_MeasureOverDefault", () => {
+      const table = Model.createTable("pairs", [{ name: "a" }, { name: "b" }, { name: "v" }]);
+      table.rows = [
+        { a: "x", b: "p", v: 1 }, { a: "y", b: "p", v: 3 },
+        { a: "y", b: "q", v: null },
+      ];
+      const project = { name: "pairs", tables: [table], queries: [], scripts: [], settings: Utils.cloneJson(DEFAULT_SETTINGS) };
+      const result = pivotRun(
+        "PIVOT FROM pairs ROWS a COLUMNS b VALUES SUM(v) AS s FILL -1 DEFAULT FILL NO_DATA 0",
+        project,
+      );
+      assertEqual(result.rows, [["x", 1, -1], ["y", 3, -1]], "the measure FILL wins over DEFAULT FILL for both cases");
+    });
+
+    SelfTests.add("When_PivotTableNamedValues_Expect_ItIsASource", () => {
+      const table = Model.createTable("values", [{ name: "a" }, { name: "b" }, { name: "v" }]);
+      table.rows = [{ a: "x", b: 1, v: 2 }];
+      const project = { name: "values", tables: [table], queries: [], scripts: [], settings: Utils.cloneJson(DEFAULT_SETTINGS) };
+      const result = pivotRun("PIVOT FROM values ROWS a COLUMNS b VALUES SUM(v)", project);
+      assertEqual(result.rows, [["x", 2]], "a table called values is read as a normal source");
+    });
+
+    SelfTests.add("When_PivotLimitParameter_Expect_ChosenLimit", () => {
+      const result = pivotRun(
+        "PIVOT FROM sales ROWS city ORDER BY city LIMIT {{ 1..3 }} COLUMNS fiscal_year VALUES SUM(revenue)",
+        buildPivotTestProject(),
+        [0],
+      );
+      assertEqual(result.rows, [["Bogotá", 60, 70]], "the chosen value of the range limits the axis");
+    });
+
+    SelfTests.add("When_PivotReservedAlias_Expect_ParseError", () => {
+      let error = null;
+      try {
+        new PivotParser("PIVOT FROM sales ROWS region AS rows COLUMNS fiscal_year VALUES SUM(revenue)").parse();
+      } catch (err) {
+        error = err;
+      }
+      assert(error instanceof SqlParseError, "it is a parse error: " + error);
+      assert(error.message.includes("brackets"), "it asks for [rows]: " + error.message);
     });
 
     SelfTests.add("When_PivotRenamed_Expect_FromAndExpressionsRewritten", () => {
-      const sql = "PIVOT (SELECT region NULLS AS '(sin región)' WHERE region IS NOT NULL ORDER BY region) BY (SELECT fiscal_year) FROM sales VALUES SUM(revenue) AS ingresos TOTALS ROWS GRAND;";
+      const sql = "PIVOT FROM sales WHERE region IS NOT NULL ROWS region NULLS AS '(sin región)' ORDER BY region COLUMNS fiscal_year VALUES SUM(revenue) AS ingresos TOTALS ON ROWS GRAND";
       const renamedTable = SqlRename.renameTable(sql, "sales", "ventas");
       assert(renamedTable.includes("FROM ventas"), "the FROM is rewritten: " + renamedTable);
       const renamedColumn = SqlRename.renameColumn(sql, "region", "zona");
-      assert(renamedColumn.includes("SELECT zona"), "the dimension is rewritten: " + renamedColumn);
+      assert(renamedColumn.includes("ROWS zona"), "the dimension is rewritten: " + renamedColumn);
       assert(renamedColumn.includes("WHERE zona IS NOT NULL"), "the WHERE is rewritten");
       assert(renamedColumn.includes("'(sin región)'"), "the label string is not touched");
     });
 
-    SelfTests.add("When_PivotTopWithoutOthers_Expect_HiddenIncludedByDefault", () => {
-      const proyecto = buildPivotTestProject();
-      const include = pivotRun(
-        "PIVOT (SELECT city TOP 2 BY SUM(revenue)) BY (SELECT fiscal_year) FROM sales VALUES SUM(revenue) AS ingresos TOTALS ROWS GRAND;",
-        proyecto,
+    SelfTests.add("When_PivotStaticColumns_Expect_RowHeaders", () => {
+      const outcome = PivotEngine.staticColumns(
+        "PIVOT FROM sales ROWS region AS r, MEASURES COLUMNS fiscal_year VALUES SUM(revenue) AS a, COUNT(*) AS b",
       );
-      assertEqual(include.rows[include.rows.length - 1], [I18n.t("pivot.total.grand"), 395, 475], "the hidden cities still add to the total");
-      const exclude = pivotRun(
-        "PIVOT (SELECT city TOP 2 BY SUM(revenue)) BY (SELECT fiscal_year) FROM sales VALUES SUM(revenue) AS ingresos TOTALS ROWS GRAND EXCLUDE HIDDEN;",
-        proyecto,
-      );
-      assertEqual(exclude.rows[exclude.rows.length - 1], [I18n.t("pivot.total.grand"), 220, 305], "EXCLUDE HIDDEN only adds the visible cities");
+      assert(outcome.ok, "staticColumns succeeds: " + (outcome.error && outcome.error.message));
+      assertEqual(outcome.columns, ["r", I18n.t("pivot.measureColumn")], "the row headers and the measure column");
     });
 
     /* --- Cases T7c: queries used as tables (views) ---------------------- */
@@ -6109,13 +6202,13 @@
         {
           name: "pivot",
           description: "",
-          sql: "PIVOT (SELECT id_campus) BY (SELECT id_classroom) FROM classrooms VALUES COUNT(*) AS total",
+          sql: "PIVOT FROM classrooms ROWS id_campus COLUMNS id_classroom VALUES COUNT(*) AS total",
           assert: null,
         },
         {
           name: "pivot_params",
           description: "",
-          sql: "PIVOT (SELECT id_campus WHERE id_campus IN {{ 1..3 }}) BY (SELECT id_classroom) FROM classrooms VALUES COUNT(*) AS total",
+          sql: "PIVOT FROM classrooms WHERE id_campus IN {{ 1..3 }} ROWS id_campus COLUMNS id_classroom VALUES COUNT(*) AS total",
           assert: null,
         },
       ];
@@ -7464,7 +7557,7 @@
         {
           name: "pivot",
           description: "Pivot of the sales",
-          sql: "PIVOT (SELECT region) BY (SELECT fiscal_year) FROM sales VALUES SUM(revenue) AS ingresos TOTALS ROWS GRAND COLUMNS GRAND",
+          sql: "PIVOT FROM sales ROWS region COLUMNS fiscal_year VALUES SUM(revenue) AS ingresos TOTALS ON ROWS GRAND ON COLUMNS GRAND",
         },
         { name: "reader", description: "Reads the pivot", sql: "SELECT region FROM pivot" },
         { name: "far", description: "Reads the reader", sql: "SELECT region FROM reader" },
@@ -7503,7 +7596,7 @@
       project.queries = [{
         name: "pivot",
         description: "",
-        sql: "PIVOT (SELECT region) BY (SELECT fiscal_year) FROM sales VALUES SUM(revenue) AS ingresos TOTALS ROWS GRAND COLUMNS GRAND",
+        sql: "PIVOT FROM sales ROWS region COLUMNS fiscal_year VALUES SUM(revenue) AS ingresos TOTALS ON ROWS GRAND ON COLUMNS GRAND",
       }];
       Store.replaceProject(project);
       UiQueryInsert.unfolded.clear();
@@ -8770,12 +8863,73 @@
       const dialog = document.getElementById("dlg-structure");
       assertEqual(dialog.open, true, "the structure window opens");
       assertEqual(document.getElementById("structure-json-text").value, Ui.structureJson(table), "the box shows the structure");
+      assertEqual(document.getElementById("structure-fields-text").value, Ui.structureFields(table), "the box shows the field list");
+      assertEqual(Ui.structureFields(table), "id_sede,\nnombre,\nid_edificio", "the fields go one per line separated by commas");
+      assertEqual(Ui.structureFields({ fields: [{ name: "order" }, { name: "Fecha nacimiento" }] }), "[order],\n[Fecha nacimiento]", "names that need brackets are quoted for the SQL");
       assertEqual(document.getElementById("dlg-structure-table").textContent, I18n.t("ui.tableTitle", { tableName: "sedes" }), "the title names the table");
       document.getElementById("btn-close-structure").click();
       assertEqual(dialog.open, false, "it closes with the button");
 
       Store.replaceProject(antes.project);
       Ui.state.activeTable = antes.table;
+      Ui.showView(antes.view);
+      Ui.renderAll();
+      Store.dirty = antes.dirty;
+      UiProject.updateDirtyIndicator();
+    });
+
+    SelfTests.add("When_MoveCursorInQueryOrScript_Expect_PositionInStatusBar", () => {
+      const antes = {
+        project: Utils.cloneJson(Store.project),
+        dirty: Store.dirty,
+        view: Ui.state.view,
+        table: Ui.state.activeTable,
+        query: Ui.state.activeQuery,
+        script: Ui.state.activeScript,
+      };
+      Store.replaceProject({
+        name: "cursor",
+        testing: false,
+        tables: [],
+        queries: [{ name: "q", description: "", sql: "SELECT 1\nFROM t", assert: null }],
+        scripts: [{ name: "s", description: "", code: "const a = 1;\nconst b = 2;" }],
+        settings: Utils.cloneJson(DEFAULT_SETTINGS),
+      });
+      Ui.renderAll();
+
+      // A query: line 2, column 6 (just after «FROM »).
+      UiQueries.select("q");
+      const query = document.getElementById("query-sql");
+      const queryOffset = query.value.indexOf("FROM t") + "FROM ".length;
+      query.setSelectionRange(queryOffset, queryOffset);
+      query.dispatchEvent(new Event("select"));
+      assertEqual(
+        document.getElementById("cursor-position").textContent,
+        I18n.t("status.position", { line: 2, column: 6 }),
+        "the position of the query is shown",
+      );
+      assertEqual(document.getElementById("cursor-position").hidden, false, "and it is visible");
+
+      // A script: line 2, column 7 (just after «const »).
+      UiScripts.select("s");
+      const script = document.getElementById("script-code");
+      const scriptOffset = script.value.indexOf("const b") + "const ".length;
+      script.setSelectionRange(scriptOffset, scriptOffset);
+      script.dispatchEvent(new Event("select"));
+      assertEqual(
+        document.getElementById("cursor-position").textContent,
+        I18n.t("status.position", { line: 2, column: 7 }),
+        "the position of the script is shown",
+      );
+
+      // Any other view hides it.
+      Ui.showView("vacio");
+      assertEqual(document.getElementById("cursor-position").hidden, true, "it hides outside a query or a script");
+
+      Store.replaceProject(antes.project);
+      Ui.state.activeTable = antes.table;
+      Ui.state.activeQuery = antes.query;
+      Ui.state.activeScript = antes.script;
       Ui.showView(antes.view);
       Ui.renderAll();
       Store.dirty = antes.dirty;
@@ -13613,27 +13767,27 @@
     /* --- Cases T16: PIVOT, SqlParams and ScriptRunner coverage --------- */
 
     SelfTests.add("When_PivotHelpersAndAggregatesUsed_Expect_AccurateResults", () => {
-      assert(PivotEngine.isPivot("/* c */ PIVOT (SELECT region) BY (SELECT fiscal_year) FROM sales VALUES SUM(revenue)"), "isPivot ignores leading comment");
+      assert(PivotEngine.isPivot("/* c */ PIVOT FROM sales ROWS region COLUMNS fiscal_year VALUES SUM(revenue)"), "isPivot ignores leading comment");
       assert(!PivotEngine.isPivot("SELECT * FROM sales"), "isPivot false for SELECT");
 
-      const staticCols = PivotEngine.staticColumns("PIVOT (SELECT region AS r) BY (SELECT fiscal_year) FROM sales VALUES SUM(revenue) MEASURES ON ROWS");
+      const staticCols = PivotEngine.staticColumns("PIVOT FROM sales ROWS region AS r, MEASURES COLUMNS fiscal_year VALUES SUM(revenue)");
       assert(staticCols.ok, "staticColumns succeeds");
       assertEqual(staticCols.columns[0], "r", "staticColumns keeps row alias");
-      assertEqual(staticCols.columns.length, 2, "staticColumns adds measure column when MEASURES ON ROWS");
+      assertEqual(staticCols.columns.length, 2, "staticColumns adds the measure column when MEASURES is on the row axis");
 
       const invalidStatic = PivotEngine.staticColumns("PIVOT");
       assert(!invalidStatic.ok, "staticColumns returns ok:false on invalid PIVOT");
 
       const analyzed = PivotEngine.analyzeParams(
-        "PIVOT (SELECT region WHERE fiscal_year = {{ 2023..2024 | Year }}) BY (SELECT city) FROM sales VALUES MEDIAN(revenue), STDDEV(orders)",
+        "PIVOT FROM sales WHERE fiscal_year = {{ 2023..2024 | Year }} ROWS region COLUMNS city VALUES MEDIAN(revenue), STDDEV(orders)",
         buildPivotTestProject(),
       );
       assert(analyzed.ok && analyzed.params.length === 1, "analyzeParams detects parameter in PIVOT");
       assertEqual(analyzed.params[0].kind, "range", "PIVOT param kind is range");
       assertEqual(analyzed.params[0].label, "Year", "PIVOT param label parsed");
 
-      const statsPivot = pivotRun("PIVOT (SELECT region NULLS EXCLUDE) BY (SELECT fiscal_year) FROM sales VALUES MEDIAN(revenue) AS med, STDDEV(orders) AS sd");
-      assert(statsPivot.rows.every((row) => row[0] !== null), "NULLS EXCLUDE removes null region");
+      const statsPivot = pivotRun("PIVOT FROM sales WHERE region IS NOT NULL ROWS region COLUMNS fiscal_year VALUES MEDIAN(revenue) AS med, STDDEV(orders) AS sd");
+      assert(statsPivot.rows.every((row) => row[0] !== null), "the global WHERE removes the null region");
       assert(statsPivot.columns.some((col) => col.includes("med")) && statsPivot.columns.some((col) => col.includes("sd")), "MEDIAN and STDDEV columns present");
     });
 
