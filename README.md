@@ -37,6 +37,8 @@ Each build script generates a self-contained monolith in `build/`, a modular ent
 ./build-markilandia.sh
 ```
 
+`build-datilandia.sh` uses `node` (through `embed-samples.js`) to compress and embed the example projects in the three datilandia HTML files, so the **Tests** window can open them even from `file://`.
+
 Outputs:
 
 * `build/datilandia.html` — monolith, no external references.

@@ -1316,8 +1316,10 @@
         return ok;
       },
 
-      /** Loads a project from text; it reports the errors when there are any. */
-      openText(text, fileName) {
+      /** Loads a project from text; it reports the errors when there are any.
+       *  `options.runTests` false loads a test project without running its
+       *  battery on its own: the Tests button stays available to run it. */
+      openText(text, fileName, options) {
         const name = UiProject.baseNameOf(fileName);
         const path = UiProject.pathOf(null, fileName);
         if (!UiProject.fileMeta || UiProject.fileMeta.name !== name || UiProject.fileMeta.path !== path) {
@@ -1330,12 +1332,12 @@
             loadMs: null,
           };
         }
-        return UiProject.openResult(Persistence.parseProject(text), fileName);
+        return UiProject.openResult(Persistence.parseProject(text), fileName, options);
       },
 
       /** Loads a project from an already parsed result; it reports the errors
        *  when there are any. */
-      openResult(result, fileName) {
+      openResult(result, fileName, options) {
         if (!result.ok) {
           UiProject.showLoadErrors(fileName, result.errors);
           return false;
@@ -1354,7 +1356,8 @@
         Ui.showView("vacio");
         App.refresh();
         const summary = I18n.t("project.loaded", { name: result.project.name, file: fileName, tables: result.project.tables.length, queries: result.project.queries.length });
-        if (Model.isTestProject(Store.project)) {
+        const runTests = !options || options.runTests !== false;
+        if (runTests && Model.isTestProject(Store.project)) {
           // Test mode: the whole battery runs and the report opens by itself.
           UiTests.run();
           setStatus(`${summary} ${ProjectTests.summaryLine(UiTests.lastReport)}.`);

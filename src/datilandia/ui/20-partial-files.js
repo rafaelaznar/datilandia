@@ -8,23 +8,38 @@
        ===================================================================== */
 
     const UiPartialFiles = {
-      /** Wires the four buttons and the two hidden file pickers. */
+      /** Wires the load and save buttons and the hidden file pickers. */
       bind() {
         [
-          ["tables", "btn-load-tables", "btn-save-tables", "file-load-tables"],
-          ["objects", "btn-load-objects", "btn-save-objects", "file-load-objects"],
-        ].forEach(([kind, loadId, saveId, inputId]) => {
+          [PartialProject.TABLES, "btn-load-tables", "file-load-tables"],
+          [PartialProject.QUERIES, "btn-load-queries", "file-load-queries"],
+          [PartialProject.SCRIPTS, "btn-load-scripts", "file-load-scripts"],
+          [PartialProject.OBJECTS, "btn-load-objects", "file-load-objects"],
+        ].forEach(([kind, loadId, inputId]) => {
           document.getElementById(loadId).addEventListener("click", () => UiPartialFiles.choose(kind));
-          document.getElementById(saveId).addEventListener("click", () => UiPartialFiles.save(kind));
           document.getElementById(inputId).addEventListener("change", (event) => {
             UiPartialFiles.openFile(event.target.files[0], kind, inputId);
           });
+        });
+        [
+          [PartialProject.TABLES, "btn-save-tables"],
+          [PartialProject.QUERIES, "btn-save-queries"],
+          [PartialProject.SCRIPTS, "btn-save-scripts"],
+          [PartialProject.OBJECTS, "btn-save-objects"],
+        ].forEach(([kind, buttonId]) => {
+          document.getElementById(buttonId).addEventListener("click", () => UiPartialFiles.save(kind));
         });
       },
 
       /** Opens the system picker of the files of that kind. */
       choose(kind) {
-        document.getElementById(kind === PartialProject.TABLES ? "file-load-tables" : "file-load-objects").click();
+        const inputs = {
+          [PartialProject.TABLES]: "file-load-tables",
+          [PartialProject.QUERIES]: "file-load-queries",
+          [PartialProject.SCRIPTS]: "file-load-scripts",
+          [PartialProject.OBJECTS]: "file-load-objects",
+        };
+        document.getElementById(inputs[kind] || inputs[PartialProject.OBJECTS]).click();
       },
 
       /** Reads the chosen file and merges it into the project. */
@@ -56,9 +71,26 @@
       confirmMessage(parsed, kind, fileName) {
         const total = kind === PartialProject.TABLES
           ? parsed.tables.length
-          : parsed.queries.length + parsed.scripts.length;
+          : kind === PartialProject.QUERIES
+            ? parsed.queries.length
+            : kind === PartialProject.SCRIPTS
+              ? parsed.scripts.length
+              : parsed.queries.length + parsed.scripts.length;
+        // The combined loader also reads files with only one of the two lists:
+        // the question names exactly what is going to be loaded.
+        const effective = kind === PartialProject.OBJECTS
+          ? (parsed.scripts.length === 0 && parsed.queries.length > 0
+            ? PartialProject.QUERIES
+            : parsed.queries.length === 0 && parsed.scripts.length > 0
+              ? PartialProject.SCRIPTS
+              : PartialProject.OBJECTS)
+          : kind;
+        const key = effective === PartialProject.TABLES ? "partial.confirmTables"
+          : effective === PartialProject.QUERIES ? "partial.confirmQueries"
+            : effective === PartialProject.SCRIPTS ? "partial.confirmScripts"
+              : "partial.confirmObjects";
         const lines = [
-          I18n.t(kind === PartialProject.TABLES ? "partial.confirmTables" : "partial.confirmObjects", {
+          I18n.t(key, {
             count: total,
             file: fileName,
           }),
@@ -108,6 +140,22 @@
             added: result.added.length,
             replaced: result.replaced.length,
           }));
+        } else if (kind === PartialProject.QUERIES
+            || (kind === PartialProject.OBJECTS && parsed.queries.length > 0 && parsed.scripts.length === 0)) {
+          setStatus(I18n.t("partial.queriesLoaded", {
+            file: fileName,
+            queries: I18n.t("partial.queryCount", { count: parsed.queries.length }),
+            added: result.added.length,
+            replaced: result.replaced.length,
+          }));
+        } else if (kind === PartialProject.SCRIPTS
+            || (kind === PartialProject.OBJECTS && parsed.scripts.length > 0 && parsed.queries.length === 0)) {
+          setStatus(I18n.t("partial.scriptsLoaded", {
+            file: fileName,
+            scripts: I18n.t("partial.scriptCount", { count: parsed.scripts.length }),
+            added: result.added.length,
+            replaced: result.replaced.length,
+          }));
         } else {
           setStatus(I18n.t("partial.objectsLoaded", {
             file: fileName,
@@ -120,14 +168,22 @@
         return result;
       },
 
-      /** Saves the tables or the queries and scripts in their own JSON file. */
+      /** Saves the tables, the queries, the scripts or both objects halves in
+       *  their own JSON file. */
       async save(kind) {
-        const isEmpty = kind === PartialProject.TABLES
-          ? (Store.project.tables || []).length === 0
-          : (Store.project.queries || []).length === 0
-            && (Array.isArray(Store.project.scripts) ? Store.project.scripts.length === 0 : true);
-        if (isEmpty) {
-          setStatus(I18n.t(kind === PartialProject.TABLES ? "partial.nothingToSave" : "partial.nothingObjectsToSave"));
+        const queries = Store.project.queries || [];
+        const scripts = Array.isArray(Store.project.scripts) ? Store.project.scripts : [];
+        const counts = {
+          [PartialProject.TABLES]: (Store.project.tables || []).length,
+          [PartialProject.QUERIES]: queries.length,
+          [PartialProject.SCRIPTS]: scripts.length,
+          [PartialProject.OBJECTS]: queries.length + scripts.length,
+        };
+        if (counts[kind] === 0) {
+          setStatus(I18n.t(kind === PartialProject.TABLES ? "partial.nothingToSave"
+            : kind === PartialProject.QUERIES ? "partial.nothingQueriesToSave"
+            : kind === PartialProject.SCRIPTS ? "partial.nothingScriptsToSave"
+            : "partial.nothingObjectsToSave"));
           return false;
         }
         const fileName = PartialProject.fileName(Store.project, kind);
@@ -136,7 +192,7 @@
             const handle = await window.showSaveFilePicker({
               suggestedName: fileName,
               types: [{
-                description: I18n.t(kind === PartialProject.TABLES ? "partial.fileTypeTables" : "partial.fileTypeObjects"),
+                description: I18n.t(UiPartialFiles.fileTypeKey(kind)),
                 accept: { "application/json": [".json"] },
               }],
             });
@@ -171,18 +227,45 @@
         return true;
       },
 
+      /** Message key of the file type offered by the save window. */
+      fileTypeKey(kind) {
+        if (kind === PartialProject.TABLES) {
+          return "partial.fileTypeTables";
+        }
+        if (kind === PartialProject.QUERIES) {
+          return "partial.fileTypeQueries";
+        }
+        if (kind === PartialProject.SCRIPTS) {
+          return "partial.fileTypeScripts";
+        }
+        return "partial.fileTypeObjects";
+      },
+
       /** Status line after saving a partial file. */
       savedStatus(kind, name) {
-        return kind === PartialProject.TABLES
-          ? I18n.t("partial.tablesSaved", {
+        if (kind === PartialProject.TABLES) {
+          return I18n.t("partial.tablesSaved", {
             name: name,
             tables: I18n.t("partial.tableCount", { count: (Store.project.tables || []).length }),
-          })
-          : I18n.t("partial.objectsSaved", {
+          });
+        }
+        if (kind === PartialProject.QUERIES) {
+          return I18n.t("partial.queriesSaved", {
             name: name,
             queries: I18n.t("partial.queryCount", { count: (Store.project.queries || []).length }),
+          });
+        }
+        if (kind === PartialProject.SCRIPTS) {
+          return I18n.t("partial.scriptsSaved", {
+            name: name,
             scripts: I18n.t("partial.scriptCount", { count: (Store.project.scripts || []).length }),
           });
+        }
+        return I18n.t("partial.objectsSaved", {
+          name: name,
+          queries: I18n.t("partial.queryCount", { count: (Store.project.queries || []).length }),
+          scripts: I18n.t("partial.scriptCount", { count: (Store.project.scripts || []).length }),
+        });
       },
 
       /** Shows the validation errors of a partial file. */

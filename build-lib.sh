@@ -100,6 +100,8 @@ DATILANDIA_UI_FILES=(
   src/datilandia/ui/29-global.js
   src/datilandia/ui/30-self-tests.js
   src/datilandia/ui/31-init.js
+  src/datilandia/ui/32-header-menus.js
+  src/datilandia/ui/33-samples.js
 )
 
 PLANILANDIA_UI_FILES=(

@@ -49,10 +49,9 @@
         // whoever runs the battery would change the result, so the whole run is
         // measured over a stable, wide page and the real width is put back. The
         // width leaves room for the top bar with its icons and the longest
-        // labels (Spanish) in one line, including the four partial-file buttons
-        // and the «Tests» button, which is visible when a project with asserts
-        // is open: the battery gives the same layout even if it is run with one
-        // and browser font metrics differ a little.
+        // labels (Spanish) in one line, including the save buttons and the
+        // files and tests menu buttons: the battery gives the same layout even
+        // if it is run with one and browser font metrics differ a little.
         const ancho = document.body.style.minWidth;
         document.body.style.minWidth = "1920px";
         const language = I18n.current;
@@ -2133,9 +2132,156 @@
       );
     });
 
+    SelfTests.add("When_SaveQueriesFile_Expect_OnlyQueriesJson", () => {
+      const project = partialDemoProject();
+      const json = PartialProject.toJson(project, PartialProject.QUERIES);
+      assertEqual(json.kind, "objects", "it keeps the objects kind, so the existing loader reads it");
+      assertEqual(json.queries.map((query) => query.name), ["q1", "q2"], "it carries the queries");
+      assertEqual(json.scripts, undefined, "and no scripts");
+      assertEqual(json.folders, ["Sales"], "with the folders the queries use");
+      assertEqual(json.objectOrder, ["query:q2", "query:q1"], "and only the query entries of the mixed order");
+      assertEqual(json.tables, undefined, "it carries no tables");
+      assertEqual(json.settings, undefined, "and no settings");
+      assertEqual(
+        PartialProject.fileName(project, PartialProject.QUERIES),
+        `partial_demo_${I18n.t("partial.queriesFileSuffix")}.json`,
+        "the suggested name says it is the queries file",
+      );
+      const parsed = PartialProject.parse(
+        PartialProject.serialize(project, PartialProject.QUERIES),
+        PartialProject.OBJECTS,
+      );
+      assert(parsed.ok, "the objects loader reads it: " + JSON.stringify(parsed.errors));
+      assertEqual(parsed.queries.map((query) => query.name), ["q1", "q2"], "the round trip keeps the queries");
+      assertEqual(parsed.scripts, [], "with no scripts");
+    });
+
+    SelfTests.add("When_SaveScriptsFile_Expect_OnlyScriptsJson", () => {
+      const project = partialDemoProject();
+      const json = PartialProject.toJson(project, PartialProject.SCRIPTS);
+      assertEqual(json.kind, "objects", "it keeps the objects kind, so the existing loader reads it");
+      assertEqual(json.queries, undefined, "it carries no queries");
+      assertEqual(json.scripts.map((script) => script.name), ["s1"], "only the scripts");
+      assertEqual(json.folders, ["Sales"], "with the folders the scripts use");
+      assertEqual(json.objectOrder, ["script:s1"], "and only the script entries of the mixed order");
+      assertEqual(json.tables, undefined, "it carries no tables");
+      assertEqual(
+        PartialProject.fileName(project, PartialProject.SCRIPTS),
+        `partial_demo_${I18n.t("partial.scriptsFileSuffix")}.json`,
+        "the suggested name says it is the scripts file",
+      );
+      const parsed = PartialProject.parse(
+        PartialProject.serialize(project, PartialProject.SCRIPTS),
+        PartialProject.OBJECTS,
+      );
+      assert(parsed.ok, "the objects loader reads it: " + JSON.stringify(parsed.errors));
+      assertEqual(parsed.queries, [], "with no queries");
+      assertEqual(parsed.scripts.map((script) => script.name), ["s1"], "the round trip keeps the scripts");
+    });
+
+    SelfTests.add("When_SaveOneObjectHalf_Expect_OnlyItsFolders", () => {
+      const project = {
+        name: "halves",
+        tables: [],
+        queries: [{ name: "q1", description: "", sql: "SELECT 1", folder: "Consultas" }],
+        scripts: [{ name: "s1", description: "", code: "return [];", folder: "Scripts" }],
+        folders: ["Parent", "Consultas", "Scripts"],
+        folderParents: { Consultas: "Parent" },
+        settings: Utils.cloneJson(DEFAULT_SETTINGS),
+      };
+      const queries = PartialProject.toJson(project, PartialProject.QUERIES);
+      assertEqual(queries.folders, ["Parent", "Consultas"], "the queries file keeps their folder and its parent");
+      assertEqual(queries.folderParents, { Consultas: "Parent" }, "with the parent relationship");
+      assertEqual(queries.objectOrder, ["query:q1"], "and only the query order");
+      const scripts = PartialProject.toJson(project, PartialProject.SCRIPTS);
+      assertEqual(scripts.folders, ["Scripts"], "the scripts file leaves the query-only folders out");
+      assertEqual(scripts.folderParents, undefined, "and declares no parent");
+      assertEqual(scripts.objectOrder, ["script:s1"], "with only the script order");
+    });
+
+    SelfTests.add("When_LoadQueriesFile_Expect_OnlyQueries", () => {
+      const source = partialDemoProject();
+      const text = PartialProject.serialize(source, PartialProject.QUERIES);
+      const asQueries = PartialProject.parse(text, PartialProject.QUERIES);
+      assert(asQueries.ok, "the queries file loads with its button: " + JSON.stringify(asQueries.errors));
+      assertEqual(asQueries.queries.map((query) => query.name), ["q1", "q2"], "it carries the queries");
+      assertEqual(asQueries.scripts, [], "and no scripts");
+      const asObjects = PartialProject.parse(text, PartialProject.OBJECTS);
+      assert(asObjects.ok, "the combined loader also reads it: " + JSON.stringify(asObjects.errors));
+      assertEqual(asObjects.queries.map((query) => query.name), ["q1", "q2"], "with the same queries");
+      assertEqual(asObjects.scripts, [], "and no scripts");
+      const asScripts = PartialProject.parse(text, PartialProject.SCRIPTS);
+      assertEqual(asScripts.ok, false, "the scripts button rejects a queries-only file");
+      assert(
+        asScripts.errors.includes(I18n.t("partial.notScriptsFile")),
+        "and says that it has no scripts: " + JSON.stringify(asScripts.errors),
+      );
+    });
+
+    SelfTests.add("When_LoadScriptsFile_Expect_OnlyScripts", () => {
+      const source = partialDemoProject();
+      const text = PartialProject.serialize(source, PartialProject.SCRIPTS);
+      const asScripts = PartialProject.parse(text, PartialProject.SCRIPTS);
+      assert(asScripts.ok, "the scripts file loads with its button: " + JSON.stringify(asScripts.errors));
+      assertEqual(asScripts.queries, [], "it carries no queries");
+      assertEqual(asScripts.scripts.map((script) => script.name), ["s1"], "only the scripts");
+      const asObjects = PartialProject.parse(text, PartialProject.OBJECTS);
+      assert(asObjects.ok, "the combined loader also reads it: " + JSON.stringify(asObjects.errors));
+      assertEqual(asObjects.queries, [], "with no queries");
+      assertEqual(asObjects.scripts.map((script) => script.name), ["s1"], "and the same scripts");
+      const asQueries = PartialProject.parse(text, PartialProject.QUERIES);
+      assertEqual(asQueries.ok, false, "the queries button rejects a scripts-only file");
+      assert(
+        asQueries.errors.includes(I18n.t("partial.notQueriesFile")),
+        "and says that it has no queries: " + JSON.stringify(asQueries.errors),
+      );
+    });
+
+    SelfTests.add("When_LoadOneObjectHalf_Expect_OnlyThatPartMerged", () => {
+      const source = partialDemoProject();
+      const target = {
+        name: "target",
+        tables: [],
+        queries: [
+          { name: "q1", description: "old", sql: "SELECT 1" },
+          { name: "keep", description: "", sql: "SELECT 2" },
+        ],
+        scripts: [{ name: "s1", description: "old", code: "return 1;", folder: "Other" }],
+        folders: ["Other"],
+        settings: Utils.cloneJson(DEFAULT_SETTINGS),
+      };
+      const queries = PartialProject.parse(
+        PartialProject.serialize(source, PartialProject.QUERIES),
+        PartialProject.QUERIES,
+      );
+      assert(queries.ok, "the queries file is valid: " + JSON.stringify(queries.errors));
+      const queryResult = PartialProject.merge(target, queries, PartialProject.QUERIES);
+      assertEqual(target.queries.map((query) => query.name), ["q1", "keep", "q2"], "the queries are replaced and added");
+      assertEqual(target.queries[0].sql, "SELECT * FROM people", "the repeated query takes the file one");
+      assertEqual(target.scripts.map((script) => script.name), ["s1"], "the scripts are left untouched");
+      assertEqual(queryResult.added.map((item) => item.name), ["q2"], "the merge reports the added query");
+      assertEqual(queryResult.replaced.map((item) => item.name), ["q1"], "and the replaced one");
+
+      const scripts = PartialProject.parse(
+        PartialProject.serialize(source, PartialProject.SCRIPTS),
+        PartialProject.SCRIPTS,
+      );
+      assert(scripts.ok, "the scripts file is valid: " + JSON.stringify(scripts.errors));
+      const scriptResult = PartialProject.merge(target, scripts, PartialProject.SCRIPTS);
+      assertEqual(target.scripts.map((script) => script.name), ["s1"], "the script is replaced");
+      assertEqual(target.scripts[0].code, "return [];", "with the code of the file");
+      assertEqual(
+        target.queries.map((query) => query.name),
+        ["q1", "keep", "q2"],
+        "the queries are left untouched",
+      );
+      assertEqual(scriptResult.added.map((item) => item.name), [], "no script is added");
+      assertEqual(scriptResult.replaced.map((item) => item.name), ["s1"], "one script is replaced");
+    });
+
     SelfTests.add("When_PartialFileInChunks_Expect_SameText", () => {
       const project = partialDemoProject();
-      [PartialProject.TABLES, PartialProject.OBJECTS].forEach((kind) => {
+      [PartialProject.TABLES, PartialProject.OBJECTS, PartialProject.QUERIES, PartialProject.SCRIPTS].forEach((kind) => {
         const text = PartialProject.serialize(project, kind);
         const chunks = [...PartialProject.serializeChunks(project, kind)].join("");
         assertEqual(chunks, text, "the chunks of a " + kind + " file join to its text");
@@ -2493,29 +2639,534 @@
       }
     });
 
-    SelfTests.add("When_PartialButtons_ExpectLoadSavePairsInTheHeader", () => {
-      const ids = ["btn-load-tables", "btn-save-tables", "btn-load-objects", "btn-save-objects"];
-      ids.forEach((id) => {
+    SelfTests.add("When_PartialButtons_ExpectLoadAndSaveControls", () => {
+      const header = document.getElementById("header");
+      const filesWindow = document.getElementById("dlg-files-menu");
+      [
+        "btn-open", "btn-load-tables", "btn-load-queries", "btn-load-scripts", "btn-load-objects",
+        "btn-save", "btn-save-como", "btn-save-tables", "btn-save-queries", "btn-save-scripts", "btn-save-objects",
+      ].forEach((id) => {
         const button = document.getElementById(id);
-        assert(button !== null, "the header has the button «" + id + "»");
+        assert(button !== null, "the interface has the button «" + id + "»");
+        assertEqual(filesWindow.contains(button), true, "it lives in the files window: " + id);
+        assertEqual(header.contains(button), false, "and not in the header: " + id);
         assert(button.querySelector("svg.icon") !== null, "with its icon: " + id);
         assert(button.title.length > 0, "and a tip that explains it: " + id);
         assert(button.textContent.trim().length > 0, "and a visible label: " + id);
       });
-      ["file-load-tables", "file-load-objects"].forEach((id) => {
+      ["file-load-tables", "file-load-queries", "file-load-scripts", "file-load-objects"].forEach((id) => {
         const input = document.getElementById(id);
         assertEqual(input.type, "file", "the picker «" + id + "» is a file input");
         assertEqual(input.hidden, true, "and it stays hidden");
+        assertEqual(filesWindow.contains(input), true, "the picker lives in the files window: " + id);
         assert(input.accept.includes(".json"), "it takes JSON files: " + input.accept);
       });
+      const labels = {
+        es: {
+          "btn-open": "Abrir proyecto",
+          "btn-load-tables": "Cargar tablas",
+          "btn-load-queries": "Cargar consultas",
+          "btn-load-scripts": "Cargar scripts",
+          "btn-load-objects": "Cargar consultas y scripts",
+          "btn-save": "Guardar proyecto",
+          "btn-save-como": "Guardar proyecto como",
+          "btn-save-tables": "Guardar tablas",
+          "btn-save-queries": "Guardar consultas",
+          "btn-save-scripts": "Guardar scripts",
+          "btn-save-objects": "Guardar consultas y scripts",
+        },
+        en: {
+          "btn-open": "Open project",
+          "btn-load-tables": "Load tables",
+          "btn-load-queries": "Load queries",
+          "btn-load-scripts": "Load scripts",
+          "btn-load-objects": "Load queries and scripts",
+          "btn-save": "Save project",
+          "btn-save-como": "Save project as",
+          "btn-save-tables": "Save tables",
+          "btn-save-queries": "Save queries",
+          "btn-save-scripts": "Save scripts",
+          "btn-save-objects": "Save queries and scripts",
+        },
+      };
+      Object.keys(labels).forEach((code) => {
+        SelfTests.inLanguage(code, () => {
+          Object.keys(labels[code]).forEach((id) => {
+            assertEqual(
+              document.getElementById(id).textContent,
+              labels[code][id],
+              "the " + code + " label of «" + id + "»",
+            );
+          });
+        });
+      });
+    });
+
+    SelfTests.add("When_FilesWindowSaveButtons_Expect_EachSavesItsPart", () => {
+      const beforePartial = UiPartialFiles.save;
+      const beforeProject = UiProject.save;
+      const calls = [];
+      UiPartialFiles.save = (kind) => {
+        calls.push(kind);
+        return Promise.resolve(true);
+      };
+      UiProject.save = (as) => {
+        calls.push(as ? "project-as" : "project");
+      };
+      try {
+        [
+          ["btn-save", "project"],
+          ["btn-save-como", "project-as"],
+          ["btn-save-tables", PartialProject.TABLES],
+          ["btn-save-queries", PartialProject.QUERIES],
+          ["btn-save-scripts", PartialProject.SCRIPTS],
+          ["btn-save-objects", PartialProject.OBJECTS],
+        ].forEach(([id, expected]) => {
+          UiHeaderMenus.open("files");
+          document.getElementById(id).click();
+          assertEqual(calls.pop(), expected, "the button «" + id + "» saves what its label says");
+        });
+        assertEqual(calls, [], "every save button calls its action once");
+      } finally {
+        UiPartialFiles.save = beforePartial;
+        UiProject.save = beforeProject;
+        UiHeaderMenus.closeAll();
+      }
+    });
+
+    SelfTests.add("When_FilesWindowLoadButtons_Expect_EachChoosesItsPart", () => {
+      const before = UiPartialFiles.choose;
+      const calls = [];
+      UiPartialFiles.choose = (kind) => {
+        calls.push(kind);
+      };
+      try {
+        [
+          ["btn-load-tables", PartialProject.TABLES],
+          ["btn-load-queries", PartialProject.QUERIES],
+          ["btn-load-scripts", PartialProject.SCRIPTS],
+          ["btn-load-objects", PartialProject.OBJECTS],
+        ].forEach(([id, expected]) => {
+          UiHeaderMenus.open("files");
+          document.getElementById(id).click();
+          assertEqual(calls.pop(), expected, "the button «" + id + "» asks for its part");
+        });
+        assertEqual(calls, [], "every load button calls its picker once");
+      } finally {
+        UiPartialFiles.choose = before;
+        UiHeaderMenus.closeAll();
+      }
+    });
+
+    SelfTests.add("When_LoadQueriesOnlyFile_Expect_QueriesMerged", async () => {
+      const before = {
+        project: Utils.cloneJson(Store.project),
+        dirty: Store.dirty,
+        answer: Dialogs.answer,
+        log: Dialogs.log.slice(),
+        view: Ui.state.view,
+        query: Ui.state.activeQuery,
+        script: Ui.state.activeScript,
+      };
+      try {
+        Store.replaceProject({
+          name: "UI queries only",
+          tables: [],
+          queries: [{ name: "q1", description: "old", sql: "SELECT 1" }],
+          scripts: [{ name: "keep", description: "", code: "return [];" }],
+          folders: [],
+          settings: Utils.cloneJson(DEFAULT_SETTINGS),
+        });
+        Store.dirty = false;
+        Ui.renderAll();
+        const parsed = PartialProject.parse(
+          PartialProject.serialize(partialDemoProject(), PartialProject.QUERIES),
+          PartialProject.QUERIES,
+        );
+        assert(parsed.ok, "the queries-only file is valid: " + JSON.stringify(parsed.errors));
+        Dialogs.log = [];
+        Dialogs.answer = true;
+        const result = await UiPartialFiles.apply(parsed, PartialProject.QUERIES, "queries-only.json");
+        assert(result !== null, "accepting the confirmation loads the file");
+        const message = Dialogs.log[0] || "";
+        assert(message.includes("queries-only.json"), "the confirmation names the file: " + message);
+        assert(message.includes("2 queries"), "and says that it loads only queries: " + message);
+        assertEqual(Store.project.queries.map((query) => query.name), ["q1", "q2"], "the queries are merged");
+        assertEqual(Store.project.scripts.map((script) => script.name), ["keep"], "the scripts are untouched");
+        const status = document.getElementById("status").textContent;
+        assert(status.includes("queries-only.json"), "the status names the file: " + status);
+        assert(status.toLowerCase().includes("queries loaded"), "and says that queries were loaded: " + status);
+      } finally {
+        Dialogs.answer = before.answer;
+        Dialogs.log = before.log;
+        Store.replaceProject(before.project);
+        UiProject.showName();
+        Ui.state.activeQuery = before.query;
+        Ui.state.activeScript = before.script;
+        Ui.showView(before.view);
+        Ui.renderAll();
+        Store.dirty = before.dirty;
+        UiProject.updateDirtyIndicator();
+      }
+    });
+
+    SelfTests.add("When_LoadQueriesOnlyWithCombinedButton_Expect_OnlyQueries", async () => {
+      const before = {
+        project: Utils.cloneJson(Store.project),
+        dirty: Store.dirty,
+        answer: Dialogs.answer,
+        log: Dialogs.log.slice(),
+        view: Ui.state.view,
+        query: Ui.state.activeQuery,
+        script: Ui.state.activeScript,
+      };
+      try {
+        Store.replaceProject({
+          name: "UI combined queries",
+          tables: [],
+          queries: [{ name: "q1", description: "old", sql: "SELECT 1" }],
+          scripts: [{ name: "keep", description: "", code: "return [];" }],
+          folders: [],
+          settings: Utils.cloneJson(DEFAULT_SETTINGS),
+        });
+        Store.dirty = false;
+        Ui.renderAll();
+        const parsed = PartialProject.parse(
+          PartialProject.serialize(partialDemoProject(), PartialProject.QUERIES),
+          PartialProject.OBJECTS,
+        );
+        assert(parsed.ok, "the combined loader accepts the queries-only file: " + JSON.stringify(parsed.errors));
+        Dialogs.log = [];
+        Dialogs.answer = true;
+        const result = await UiPartialFiles.apply(parsed, PartialProject.OBJECTS, "queries-only.json");
+        assert(result !== null, "accepting the confirmation loads the file");
+        const message = Dialogs.log[0] || "";
+        assert(message.includes("2 queries"), "the combined button says it loads only queries: " + message);
+        assertEqual(Store.project.queries.map((query) => query.name), ["q1", "q2"], "the queries are merged");
+        assertEqual(Store.project.scripts.map((script) => script.name), ["keep"], "the scripts are untouched");
+        const status = document.getElementById("status").textContent;
+        assert(status.toLowerCase().includes("queries loaded"), "the status says that queries were loaded: " + status);
+      } finally {
+        Dialogs.answer = before.answer;
+        Dialogs.log = before.log;
+        Store.replaceProject(before.project);
+        UiProject.showName();
+        Ui.state.activeQuery = before.query;
+        Ui.state.activeScript = before.script;
+        Ui.showView(before.view);
+        Ui.renderAll();
+        Store.dirty = before.dirty;
+        UiProject.updateDirtyIndicator();
+      }
+    });
+
+    SelfTests.add("When_SaveWithoutContent_Expect_StatusAndNoFile", async () => {
+      const before = { project: Utils.cloneJson(Store.project), dirty: Store.dirty };
+      try {
+        Store.replaceProject({
+          name: "empty",
+          tables: [],
+          queries: [],
+          scripts: [],
+          settings: Utils.cloneJson(DEFAULT_SETTINGS),
+        });
+        Store.dirty = false;
+        for (const [kind, key] of [
+          [PartialProject.TABLES, "partial.nothingToSave"],
+          [PartialProject.QUERIES, "partial.nothingQueriesToSave"],
+          [PartialProject.SCRIPTS, "partial.nothingScriptsToSave"],
+          [PartialProject.OBJECTS, "partial.nothingObjectsToSave"],
+        ]) {
+          const result = await UiPartialFiles.save(kind);
+          assertEqual(result, false, "there is nothing to save as " + kind);
+          assertEqual(
+            document.getElementById("status").textContent,
+            I18n.t(key),
+            "the status says why the " + kind + " save did nothing",
+          );
+        }
+      } finally {
+        Store.replaceProject(before.project);
+        Store.dirty = before.dirty;
+        UiProject.updateDirtyIndicator();
+      }
+    });
+
+    SelfTests.add("When_SaveOnlyPart_Expect_ExactFile", async () => {
+      const before = {
+        project: Utils.cloneJson(Store.project),
+        dirty: Store.dirty,
+        download: Utils.downloadChunks,
+        picker: Object.getOwnPropertyDescriptor(window, "showSaveFilePicker"),
+      };
+      const saved = [];
+      try {
+        Store.replaceProject(Utils.cloneJson(partialDemoProject()));
+        Store.dirty = false;
+        Utils.downloadChunks = (name, chunks) => {
+          saved.push({ name: name, text: chunks.join("") });
+        };
+        // The classic download path is used, so the test can read the file.
+        window.showSaveFilePicker = () => {
+          throw new Error("the test uses the download path");
+        };
+
+        assertEqual(await UiPartialFiles.save(PartialProject.QUERIES), true, "the queries save works");
+        const queriesFile = saved.pop();
+        assert(
+          queriesFile.name.endsWith(`_${I18n.t("partial.queriesFileSuffix")}.json`),
+          "the file name says it is the queries file: " + queriesFile.name,
+        );
+        const queries = JSON.parse(queriesFile.text);
+        assertEqual(queries.queries.map((query) => query.name), ["q1", "q2"], "the file carries only the queries");
+        assertEqual(queries.scripts, undefined, "and no scripts");
+
+        assertEqual(await UiPartialFiles.save(PartialProject.SCRIPTS), true, "the scripts save works");
+        const scriptsFile = saved.pop();
+        assert(
+          scriptsFile.name.endsWith(`_${I18n.t("partial.scriptsFileSuffix")}.json`),
+          "the file name says it is the scripts file: " + scriptsFile.name,
+        );
+        const scripts = JSON.parse(scriptsFile.text);
+        assertEqual(scripts.scripts.map((script) => script.name), ["s1"], "the file carries only the scripts");
+        assertEqual(scripts.queries, undefined, "and no queries");
+      } finally {
+        Utils.downloadChunks = before.download;
+        if (before.picker) {
+          Object.defineProperty(window, "showSaveFilePicker", before.picker);
+        } else {
+          delete window.showSaveFilePicker;
+        }
+        Store.replaceProject(before.project);
+        Store.dirty = before.dirty;
+        UiProject.showName();
+        UiProject.updateDirtyIndicator();
+      }
+    });
+
+    SelfTests.add("When_HeaderMenus_Expect_TwoWindowsWithTheGroupedActions", () => {
+      const header = document.getElementById("header");
+      const filesButton = document.getElementById("btn-files-menu");
+      const testsButton = document.getElementById("btn-tests-menu");
+      const filesWindow = document.getElementById("dlg-files-menu");
+      const testsWindow = document.getElementById("dlg-tests-menu");
+      assertEqual(header.children[0].id, "btn-new", "the header starts with «New project»");
+      assertEqual(header.children[1].id, "btn-files-menu", "then «Files»");
+      assertEqual(header.children[2].id, "btn-import", "then «Import data»");
+      [filesButton, testsButton].forEach((button) => {
+        assert(button !== null, "the header has the menu button");
+        assertEqual(header.contains(button), true, "it sits in the header: " + button.id);
+        assert(button.querySelector("svg.icon") !== null, "with its icon: " + button.id);
+        assert(button.title.length > 0, "and a tip that explains it: " + button.id);
+        assert(button.textContent.trim().length > 0, "and a visible label: " + button.id);
+        assertEqual(button.getAttribute("aria-haspopup"), "dialog", "it announces a window: " + button.id);
+        assertEqual(button.getAttribute("aria-expanded"), "false", "which starts closed: " + button.id);
+      });
+      assertEqual(filesButton.getAttribute("aria-controls"), "dlg-files-menu", "the files button points at its window");
+      assertEqual(testsButton.getAttribute("aria-controls"), "dlg-tests-menu", "the tests button points at its window");
+      assertEqual(filesWindow.open, false, "the files window starts closed");
+      assertEqual(testsWindow.open, false, "the tests window starts closed");
+      [
+        "btn-open", "btn-load-tables", "btn-load-queries", "btn-load-scripts", "btn-load-objects",
+        "btn-save", "btn-save-como", "btn-save-tables", "btn-save-queries", "btn-save-scripts", "btn-save-objects",
+      ].forEach((id) => {
+        const button = document.getElementById(id);
+        assertEqual(filesWindow.contains(button), true, "the files window groups «" + id + "»");
+        assertEqual(header.contains(button), false, "and the header no longer repeats it: " + id);
+      });
+      ["btn-tests", "btn-auto-test", "btn-sibyl-test"].forEach((id) => {
+        const button = document.getElementById(id);
+        assertEqual(testsWindow.contains(button), true, "the tests window groups «" + id + "»");
+        assertEqual(header.contains(button), false, "and the header no longer repeats it: " + id);
+      });
+      filesButton.click();
+      assertEqual(filesWindow.open, true, "the files button opens its window");
+      assertEqual(filesButton.getAttribute("aria-expanded"), "true", "and announces it");
+      assertEqual(document.activeElement, document.getElementById("btn-open"), "the keyboard starts on the first action");
+      document.getElementById("btn-close-files-menu").click();
+      assertEqual(filesWindow.open, false, "its close button closes it");
+      assertEqual(filesButton.getAttribute("aria-expanded"), "false", "and the button goes back to closed");
+      testsButton.click();
+      assertEqual(testsWindow.open, true, "the tests button opens its window");
+      assertEqual(testsButton.getAttribute("aria-expanded"), "true", "and announces it");
+      assertEqual(document.activeElement.closest("#dlg-tests-menu"), testsWindow, "the keyboard starts inside the window");
+      assert(document.activeElement.id !== "btn-close-tests-menu", "on the first action that applies, not on Close");
+      testsWindow.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      assertEqual(testsWindow.open, false, "Escape closes it");
+      assertEqual(testsButton.getAttribute("aria-expanded"), "false", "and the button goes back to closed");
+      UiHeaderMenus.closeAll();
       SelfTests.inLanguage("es", () => {
-        assertEqual(document.getElementById("btn-load-tables").textContent, "Cargar tablas", "the Spanish label");
-        assertEqual(document.getElementById("btn-save-objects").textContent, "Guardar consultas y scripts", "and the other one");
+        assertEqual(document.getElementById("btn-files-menu").textContent, "Ficheros", "the Spanish label of the files menu");
+        assertEqual(document.getElementById("btn-tests-menu").textContent, "Ejemplos y pruebas", "and the one of the samples and tests menu");
+        assertEqual(document.getElementById("dlg-files-menu-titulo").textContent, "Ficheros", "the Spanish title of the files window");
       });
       SelfTests.inLanguage("en", () => {
-        assertEqual(document.getElementById("btn-load-tables").textContent, "Load tables", "the English label");
-        assertEqual(document.getElementById("btn-save-objects").textContent, "Save queries and scripts", "and the other one");
+        assertEqual(document.getElementById("btn-files-menu").textContent, "Files", "the English label of the files menu");
+        assertEqual(document.getElementById("btn-tests-menu").textContent, "Samples & tests", "and the one of the samples and tests menu");
       });
+    });
+
+    SelfTests.add("When_HeaderMenuAction_Expect_WindowClosesBeforeTheAction", () => {
+      const beforeOpen = UiProject.open;
+      const beforeRun = UiAutoTests.runWithBusy;
+      let opened = 0;
+      let ran = 0;
+      UiProject.open = () => {
+        opened += 1;
+      };
+      UiAutoTests.runWithBusy = () => {
+        ran += 1;
+      };
+      try {
+        const filesWindow = document.getElementById("dlg-files-menu");
+        const testsWindow = document.getElementById("dlg-tests-menu");
+        document.getElementById("btn-files-menu").click();
+        assertEqual(filesWindow.open, true, "the files window is open");
+        document.getElementById("btn-open").click();
+        assertEqual(opened, 1, "the chosen action runs");
+        assertEqual(filesWindow.open, false, "and the window is closed");
+        document.getElementById("btn-tests-menu").click();
+        assertEqual(testsWindow.open, true, "the tests window is open");
+        document.getElementById("btn-auto-test").click();
+        assertEqual(ran, 1, "the chosen action runs");
+        assertEqual(testsWindow.open, false, "and the window is closed");
+      } finally {
+        UiProject.open = beforeOpen;
+        UiAutoTests.runWithBusy = beforeRun;
+        UiHeaderMenus.closeAll();
+      }
+    });
+
+    SelfTests.add("When_SampleButtons_Expect_ThreeExamplesAndData", async () => {
+      const testsWindow = document.getElementById("dlg-tests-menu");
+      const cases = [
+        { id: "btn-sample-education", domain: "education", es: "Educación", en: "Education" },
+        { id: "btn-sample-enterprise", domain: "enterprise", es: "Empresa", en: "Enterprise" },
+        { id: "btn-sample-health", domain: "health", es: "Salud", en: "Health" },
+      ];
+      cases.forEach(({ id, domain }) => {
+        const button = document.getElementById(id);
+        assert(button !== null, "the tests window has the button «" + id + "»");
+        assertEqual(testsWindow.contains(button), true, "it lives in the tests window: " + id);
+        assert(button.querySelector("svg.icon") !== null, "with its icon: " + id);
+        assert(button.title.length > 0, "and a tip that explains it: " + id);
+        const sample = UiSamples.sampleOf(domain);
+        assert(sample !== null, "the page embeds the example «" + domain + "»");
+        assert(sample.file.endsWith(".json"), "with its file name: " + sample.file);
+        assert(sample.data.length > 0, "and its compressed data: " + domain);
+      });
+
+      const sample = UiSamples.sampleOf("education");
+      const text = await UiSamples.textOf(sample);
+      assert(text.startsWith("{"), "the decompressed example is JSON: " + text.slice(0, 40));
+      const parsed = Persistence.parseProject(text);
+      assert(parsed.ok, "the example is a valid project: " + JSON.stringify(parsed.errors));
+      assert(parsed.project.tables.length > 0, "with tables");
+      assert(parsed.project.queries.length > 0, "with queries");
+
+      SelfTests.inLanguage("es", () => {
+        cases.forEach(({ id, es }) => {
+          assertEqual(document.getElementById(id).textContent, es, "the Spanish label of «" + id + "»");
+        });
+      });
+      SelfTests.inLanguage("en", () => {
+        cases.forEach(({ id, en }) => {
+          assertEqual(document.getElementById(id).textContent, en, "the English label of «" + id + "»");
+        });
+      });
+
+      const before = UiSamples.load;
+      const calls = [];
+      UiSamples.load = (domain) => {
+        calls.push(domain);
+        return Promise.resolve(true);
+      };
+      try {
+        cases.forEach(({ id, domain }) => {
+          UiHeaderMenus.open("tests");
+          document.getElementById(id).click();
+          assertEqual(calls.pop(), domain, "the button «" + id + "» loads its example");
+          assertEqual(testsWindow.open, false, "and the tests window closes");
+        });
+        assertEqual(calls, [], "each example button calls its loader once");
+      } finally {
+        UiSamples.load = before;
+        UiHeaderMenus.closeAll();
+      }
+    });
+
+    SelfTests.add("When_LoadSample_Expect_TestsOnlyOnButton", async () => {
+      const before = {
+        project: Utils.cloneJson(Store.project),
+        dirty: Store.dirty,
+        view: Ui.state.view,
+        table: Ui.state.activeTable,
+        query: Ui.state.activeQuery,
+        script: Ui.state.activeScript,
+        answer: Dialogs.answer,
+        textOf: UiSamples.textOf,
+        fileHandle: UiProject.fileHandle,
+        fileMeta: UiProject.fileMeta,
+      };
+      const sampleProject = {
+        name: "Mini sample",
+        tables: [{
+          name: "t",
+          description: "",
+          idField: null,
+          nextId: 1,
+          fields: [{ name: "a", description: null, type: "number" }],
+          rows: [{ a: 1 }],
+        }],
+        queries: [{
+          name: "q",
+          description: "",
+          sql: "SELECT a FROM t",
+          assert: { columns: ["a"], rows: [[1]], rowCount: null, ignoreOrder: false },
+        }],
+        settings: Utils.cloneJson(DEFAULT_SETTINGS),
+      };
+      try {
+        UiTests.close();
+        UiTests.lastReport = null;
+        document.getElementById("tests-table").textContent = "";
+        Store.dirty = false;
+        UiSamples.textOf = async () => Persistence.serializeProject(sampleProject);
+        const loaded = await UiSamples.load("education");
+        assertEqual(loaded, true, "the sample loads");
+        assertEqual(Store.project.name, "Mini sample", "with the project of the sample");
+        assertEqual(Model.isTestProject(Store.project), true, "the project is in test mode");
+        assertEqual(document.getElementById("dlg-tests").open, false, "the report does not open by itself");
+        assertEqual(UiTests.lastReport, null, "the battery does not run by itself");
+        assertEqual(document.getElementById("btn-tests").hidden, false, "the Tests action is available");
+        const status = document.getElementById("status").textContent;
+        assert(status.includes("Mini sample"), "the status names the loaded project: " + status);
+        assert(status.includes("Samples & tests"), "and points at the window: " + status);
+
+        document.getElementById("btn-tests").click();
+        for (let i = 0; i < 100 && !document.getElementById("dlg-tests").open; i += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        assertEqual(document.getElementById("dlg-tests").open, true, "the Tests button runs the battery");
+        assert(UiTests.lastReport !== null, "and leaves a report");
+      } finally {
+        UiTests.close();
+        UiTests.lastReport = null;
+        document.getElementById("tests-table").textContent = "";
+        UiSamples.textOf = before.textOf;
+        Dialogs.answer = before.answer;
+        Store.replaceProject(before.project);
+        Store.dirty = before.dirty;
+        UiProject.fileHandle = before.fileHandle;
+        UiProject.fileMeta = before.fileMeta;
+        UiProject.showName();
+        Ui.state.activeTable = before.table;
+        Ui.state.activeQuery = before.query;
+        Ui.state.activeScript = before.script;
+        Ui.showView(before.view);
+        Ui.renderAll();
+        UiProject.updateDirtyIndicator();
+      }
     });
 
     /* --- Cases T4: import ----------------------------------------------- */
@@ -11334,14 +11985,18 @@
       UiProject.updateDirtyIndicator();
     });
 
-    SelfTests.add("When_HeaderProjectButtons_Expect_ProjectLabels", () => {
+    SelfTests.add("When_ProjectButtons_Expect_ProjectLabels", () => {
       SelfTests.inLanguage("es", () => {
         assertEqual(document.getElementById("btn-new").textContent, "Nuevo proyecto", "new button in Spanish");
         assertEqual(document.getElementById("btn-open").textContent, "Abrir proyecto", "open button in Spanish");
+        assertEqual(document.getElementById("btn-save").textContent, "Guardar proyecto", "save button in Spanish");
+        assertEqual(document.getElementById("btn-save-como").textContent, "Guardar proyecto como", "save-as button in Spanish");
       });
       SelfTests.inLanguage("en", () => {
         assertEqual(document.getElementById("btn-new").textContent, "New project", "new button in English");
         assertEqual(document.getElementById("btn-open").textContent, "Open project", "open button in English");
+        assertEqual(document.getElementById("btn-save").textContent, "Save project", "save button in English");
+        assertEqual(document.getElementById("btn-save-como").textContent, "Save project as", "save-as button in English");
       });
     });
 

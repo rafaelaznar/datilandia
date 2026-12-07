@@ -6,19 +6,33 @@
        Two files besides the project file: one with only the tables (and their
        folders) and one with only the queries and scripts (and their folders).
        Loading them merges them into the open project: an item with the same
-       name replaces the one already there; the rest is kept.
+       name replaces the one already there; the rest is kept. The queries and
+       scripts half can also be saved with only one of its two lists; those
+       files keep the "objects" kind, so the same loader reads them.
        ===================================================================== */
 
     const PartialProject = {
-      /** Kind of content of a partial file. */
+      /** Kind of content of a partial file: only these two are written in the
+       *  "kind" field and read back from disk. */
       TABLES: "tables",
       OBJECTS: "objects",
+
+      /** Parts that can be saved: the two file kinds and each half of the
+       *  objects. The files of the halves keep the "objects" kind. */
+      QUERIES: "queries",
+      SCRIPTS: "scripts",
 
       isKind(kind) {
         return kind === PartialProject.TABLES || kind === PartialProject.OBJECTS;
       },
 
-      /** Plain object written to the file: only the kind asked for. */
+      /** Can this part be saved on its own? */
+      isSavePart(kind) {
+        return kind === PartialProject.TABLES || kind === PartialProject.OBJECTS
+          || kind === PartialProject.QUERIES || kind === PartialProject.SCRIPTS;
+      },
+
+      /** Plain object written to the file: only the part asked for. */
       toJson(project, kind) {
         if (kind === PartialProject.TABLES) {
           const tableFolders = Model.foldersOf(project, "tables").filter((name) => name);
@@ -43,42 +57,81 @@
           content.tables = (project.tables || []).map((table) => Persistence.tableToJson(table));
           return content;
         }
-        if (kind !== PartialProject.OBJECTS) {
-          throw new Error(`Unknown partial project kind: ${kind}`);
+        if (kind === PartialProject.OBJECTS
+            || kind === PartialProject.QUERIES
+            || kind === PartialProject.SCRIPTS) {
+          return PartialProject.toJsonObjects(project, kind);
         }
-        const folders = Model.normalizeFolderOrder(
-          Model.foldersOf(project, "queries").filter((name) => name),
-          Model.folderParentsOf(project, "queries"),
-        );
-        const folderParents = Model.normalizeFolderParents(folders, Model.folderParentsOf(project, "queries"));
+        throw new Error(`Unknown partial project kind: ${kind}`);
+      },
+
+      /** Plain object with the queries and scripts, or with only one of the two
+       *  halves. The halves keep the "objects" kind: the existing loader merges
+       *  them and simply finds the other list empty. */
+      toJsonObjects(project, part) {
+        const includeQueries = part !== PartialProject.SCRIPTS;
+        const includeScripts = part !== PartialProject.QUERIES;
+        const queries = includeQueries ? (project.queries || []) : [];
+        const scripts = includeScripts && Array.isArray(project.scripts) ? project.scripts : [];
+        const allParents = Model.folderParentsOf(project, "queries");
+        let folders;
+        if (part === PartialProject.OBJECTS) {
+          folders = Model.normalizeFolderOrder(
+            Model.foldersOf(project, "queries").filter((name) => name),
+            allParents,
+          );
+        } else {
+          // A file of only one half carries the folders that half uses (and
+          // their parents), not the folders of the other half.
+          const used = new Set();
+          const add = (name) => {
+            if (!name || used.has(name)) {
+              return;
+            }
+            used.add(name);
+            add(allParents[name]);
+          };
+          queries.forEach((query) => add(query.folder));
+          scripts.forEach((script) => add(script.folder));
+          folders = Model.normalizeFolderOrder(
+            Model.foldersOf(project, "queries").filter((name) => name && used.has(name)),
+            allParents,
+          );
+        }
+        const folderParents = Model.normalizeFolderParents(folders, allParents);
         const orderedParents = {};
         folders.forEach((folder) => {
           if (folderParents[folder]) {
             orderedParents[folder] = folderParents[folder];
           }
         });
-        const queries = project.queries || [];
-        const scripts = Array.isArray(project.scripts) ? project.scripts : [];
         const content = {
           format: Persistence.FORMAT,
           version: Persistence.VERSION,
           kind: PartialProject.OBJECTS,
           name: project.name || "",
-          queries: queries.map((query) => Persistence.queryToJson(query)),
         };
+        if (includeQueries) {
+          content.queries = queries.map((query) => Persistence.queryToJson(query));
+        }
         if (folders.length > 0) {
           content.folders = folders;
         }
         if (Object.keys(orderedParents).length > 0) {
           content.folderParents = orderedParents;
         }
-        if (scripts.length > 0) {
+        if (includeScripts && scripts.length > 0) {
           content.scripts = scripts.map((script) => Persistence.scriptToJson(script));
         }
         // The mixed order of queries and scripts is part of what is saved, so
-        // the file keeps the order in which they are shown.
+        // the file keeps the order in which the included items are shown.
+        const included = new Set([
+          ...queries.map((query) => Model.objectKey("query", query.name)),
+          ...scripts.map((script) => Model.objectKey("script", script.name)),
+        ]);
         const order = Model.objectsInOrder(project)
-          .map((entry) => Model.objectKey(entry.kind, entry.item.name));
+          .map((entry) => Model.objectKey(entry.kind, entry.item.name))
+          .filter((key) => included.has(key));
         if (order.length > 0) {
           content.objectOrder = order;
         }
@@ -99,10 +152,14 @@
       /** Suggested name of the partial file (slug + suffix + .json). */
       fileName(project, kind) {
         const base = Utils.slugify(project.name) || I18n.t("project.defaultFileName");
-        const suffix = I18n.t(kind === PartialProject.TABLES
+        const suffixKey = kind === PartialProject.TABLES
           ? "partial.tablesFileSuffix"
-          : "partial.objectsFileSuffix");
-        return `${base}_${suffix}.json`;
+          : kind === PartialProject.QUERIES
+            ? "partial.queriesFileSuffix"
+            : kind === PartialProject.SCRIPTS
+              ? "partial.scriptsFileSuffix"
+              : "partial.objectsFileSuffix";
+        return `${base}_${I18n.t(suffixKey)}.json`;
       },
 
       /** Validates a JSON text of tables or of queries and scripts.
@@ -163,16 +220,23 @@
           errors.push(I18n.t("partial.unknownKind"));
         }
         const declaredKind = PartialProject.isKind(root.kind) ? root.kind : null;
-        const expected = PartialProject.isKind(expectedKind) ? expectedKind : null;
+        const expected = PartialProject.isSavePart(expectedKind) ? expectedKind : null;
+        const wantsObjects = expected === PartialProject.OBJECTS
+          || expected === PartialProject.QUERIES
+          || expected === PartialProject.SCRIPTS;
+        if (expected && declaredKind) {
+          if (expected === PartialProject.TABLES && declaredKind !== PartialProject.TABLES) {
+            errors.push(I18n.t("partial.notTablesFile"));
+            return { ok: false, errors };
+          }
+          if (wantsObjects && declaredKind !== PartialProject.OBJECTS) {
+            errors.push(I18n.t("partial.notObjectsFile"));
+            return { ok: false, errors };
+          }
+        }
         const kind = expected || declaredKind || PartialProject.guessKind(root);
         if (kind === null) {
           errors.push(I18n.t("partial.unknownFile"));
-          return { ok: false, errors };
-        }
-        if (expected && declaredKind && declaredKind !== expected) {
-          errors.push(I18n.t(expected === PartialProject.TABLES
-            ? "partial.notTablesFile"
-            : "partial.notObjectsFile"));
           return { ok: false, errors };
         }
         if (kind === PartialProject.TABLES) {
@@ -182,11 +246,21 @@
           }
           return PartialProject.parseTables(root, errors);
         }
-        if (!Array.isArray(root.queries) && !Array.isArray(root.scripts)) {
+        if (kind === PartialProject.OBJECTS
+            && !Array.isArray(root.queries)
+            && !Array.isArray(root.scripts)) {
           errors.push(I18n.t("partial.notObjectsFile"));
           return { ok: false, errors };
         }
-        return PartialProject.parseObjects(root, errors);
+        if (kind === PartialProject.QUERIES && !Array.isArray(root.queries)) {
+          errors.push(I18n.t("partial.notQueriesFile"));
+          return { ok: false, errors };
+        }
+        if (kind === PartialProject.SCRIPTS && !Array.isArray(root.scripts)) {
+          errors.push(I18n.t("partial.notScriptsFile"));
+          return { ok: false, errors };
+        }
+        return PartialProject.parseObjects(root, errors, kind);
       },
 
       /** Tables half of parseRoot. */
@@ -218,10 +292,13 @@
         return { ok: true, kind: PartialProject.TABLES, name, tables, tableFolders, queries: [], scripts: [], folders: [], objectOrder: [] };
       },
 
-      /** Queries and scripts half of parseRoot. */
-      parseObjects(root, errors) {
-        const queries = Persistence.parseQueries(root.queries, errors);
-        const scripts = Persistence.parseScripts(root.scripts, errors);
+      /** Queries and scripts half of parseRoot. The expected part says whether
+       *  both lists are read or only one of them. */
+      parseObjects(root, errors, expected) {
+        const includeQueries = expected !== PartialProject.SCRIPTS;
+        const includeScripts = expected !== PartialProject.QUERIES;
+        const queries = includeQueries ? Persistence.parseQueries(root.queries, errors) : [];
+        const scripts = includeScripts ? Persistence.parseScripts(root.scripts, errors) : [];
         const seenQueries = new Set();
         queries.forEach((query) => {
           if (seenQueries.has(query.name)) {
@@ -238,7 +315,9 @@
         });
         const folders = Persistence.parseFolders(root.folders, "folders", errors);
         const folderParents = Persistence.parseFolderParents(root.folderParents, folders, "folderParents", errors);
-        const rawScriptFolders = Persistence.parseFolders(root.scriptFolders, "scriptFolders", errors);
+        const rawScriptFolders = includeScripts
+          ? Persistence.parseFolders(root.scriptFolders, "scriptFolders", errors)
+          : [];
         [...queries, ...scripts].forEach((item) => {
           if (item.folder && !folders.includes(item.folder)) {
             folders.push(item.folder);

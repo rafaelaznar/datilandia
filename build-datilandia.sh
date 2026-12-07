@@ -44,6 +44,11 @@ mkdir -p build
 # The root page only redirects to the modular entry.
 write_redirect "$ROOTMOD" "src/datilandia.modular.html" "datilandia"
 
+# Embed the example projects (gzipped and base64) in the three pages, so the
+# Tests window can open them from file:// too. The sources of the samples stay
+# in samples/ and are not copied into the bundles.
+node ./embed-samples.js "$OUT.tmp" "$MOD.tmp" "$SRCMOD.tmp"
+
 mv "$OUT.tmp" "$OUT"
 mv "$MOD.tmp" "$MOD"
 mv "$SRCMOD.tmp" "$SRCMOD"

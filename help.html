@@ -301,7 +301,7 @@ ORDER BY alumnos DESC;</pre>
 <li><b>Convertir en test</b> guarda el resultado del script como <code>assert</code>; <b>Quitar test</b> lo elimina. Los scripts con test aparecen en <b>Pruebas</b> como un caso más del proyecto.</li>
 <li><b>Crear tabla…</b>, <b>Exportar CSV…</b> y <b>Exportar JSON…</b> trabajan sobre el resultado del script, igual que en las consultas.</li>
 <li><b>Insertar tabla, consulta o campo…</b> (o <b>Ctrl+Space</b> en el editor) escribe <code>tables["…"]</code>, <code>queries["…"]()</code>, <code>scripts["…"]()</code> o <code>["campo"]</code> en el cursor.</li>
-<li>Los <a href="#es-test-files">cuatro ficheros de prueba</a> traen una batería de scripts variados convertidos en tests, mezclados con las consultas en las mismas carpetas; las versiones en español e inglés llevan los mismos casos.</li>
+<li>Los <a href="#es-test-files">seis ficheros de prueba</a> traen una batería de scripts variados convertidos en tests, mezclados con las consultas en las mismas carpetas; las versiones en español e inglés llevan los mismos casos.</li>
 <li>Los scripts avanzados de esos ficheros añaden ocho casos: directorios con <code>Intl.Collator</code>, cruces de una consulta con una tabla (<code>queries["…"]()</code> + <code>tables["…"]</code>), fichas con <code>Map</code> y <code>Set</code>, clasificaciones con puestos compartidos, líneas temporales con <code>Date</code>, listas de control que ejecutan varias consultas de integridad, pivots por estado y equilibrios de carga con <code>reduce</code>.</li>
 <li>Siete scripts de la carpeta <b>H · Scripts como tablas</b> usan <b>Sibyl</b>: filtran y agrupan con <code>filter</code> y <code>group</code>, cruzan tablas con <code>joinBy</code>, derivan columnas con <code>derive</code> y convierten estados en columnas con <code>pivot</code>.</li>
 </ul>
@@ -497,7 +497,7 @@ sibyl(tables["productos"])
 <li><code>sample</code> y <code>random</code> son aleatorios; no conviene asertar su valor exacto. <code>??</code> no se puede mezclar con <code>||</code> o <code>&&</code> sin paréntesis, igual que en JavaScript.</li>
 </ul>
 <h4>Tests</h4>
-<p>La suite de Sibyl cubre el núcleo y los ejemplos: <code>node src/sibyl/sibyl.node.js</code> la ejecuta en Node y <code>src/sibyl/sibyl.test.html</code> en el navegador. El runner admite <code>--quiet</code>, <code>--json</code> y <code>--filter=texto</code>. En datilandia, el botón <b>Tests Sibyl</b> de la barra superior ejecuta esta misma suite y muestra el informe con el total, la categoría y los fallos.</p>
+<p>La suite de Sibyl cubre el núcleo y los ejemplos: <code>node src/sibyl/sibyl.node.js</code> la ejecuta en Node y <code>src/sibyl/sibyl.test.html</code> en el navegador. El runner admite <code>--quiet</code>, <code>--json</code> y <code>--filter=texto</code>. En datilandia, el botón <b>Tests Sibyl</b> de la ventana <b>Ejemplos y pruebas</b> de la barra superior ejecuta esta misma suite y muestra el informe con el total, la categoría y los fallos.</p>
 <h4>Gramática EBNF</h4>
 <p>La gramática formal completa, con todas las producciones y restricciones semánticas, está en la <a href="#es-sibyl-ebnf">Gramática EBNF de Sibyl</a>.</p>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Volver arriba</a></div></section>
@@ -918,9 +918,10 @@ digit          = &quot;0&quot; | ... | &quot;9&quot; ;
 <h3>Proyecto y ajustes</h3>
 <ul>
 <li><b>Nuevo</b> descarta el proyecto actual (te pregunta antes) y empieza uno <b>vacío</b> llamado «Sin título», abriendo <b>Ajustes</b> para que le pongas nombre.</li>
-<li><b>Guardar proyecto</b> (Ctrl+S) machaca su fichero; <b>Guardar proyecto como</b> pregunta dónde; al <b>abrir</b> otro, si hay cambios sin guardar te avisa antes de perderlos.</li>
+<li>La barra superior agrupa en <b>Ficheros</b> las acciones de abrir, cargar y guardar el proyecto, las tablas, las consultas y los scripts, y en <b>Ejemplos y pruebas</b> las de ejecutar las pruebas del proyecto, los auto-tests, los tests de Sibyl y cargar los proyectos de ejemplo.</li>
+<li><b>Guardar proyecto</b> (Ctrl+S) machaca su fichero; <b>Guardar proyecto como</b> pregunta dónde; al <b>abrir</b> otro, si hay cambios sin guardar te avisa antes de perderlos. Las tres acciones están en la ventana <b>Ficheros</b>.</li>
 <li>El <b>nombre del proyecto</b> se cambia en <b>Ajustes</b>; la <b>barra del proyecto</b>, bajo la cabecera, lo muestra <b>entero</b>, junto a la <b>ruta completa y nombre del fichero</b> del que se ha cargado (o su nombre completo cuando el navegador no da la carpeta).</li>
-<li>Los botones <b>Cargar tablas</b> / <b>Guardar tablas</b> y <b>Cargar consultas y scripts</b> / <b>Guardar consultas y scripts</b> manejan ficheros JSON con <b>solo esa parte</b> del proyecto. Al cargar, lo que tenga el mismo nombre se sustituye y se avisa antes; lo detalla el apartado <a href="#es-partial-files">Ficheros de tablas y de consultas</a>.</li>
+<li>Los botones <b>Cargar tablas</b>, <b>Cargar consultas</b>, <b>Cargar scripts</b> y <b>Cargar consultas y scripts</b>, junto con <b>Guardar tablas</b>, <b>Guardar consultas</b>, <b>Guardar scripts</b> y <b>Guardar consultas y scripts</b>, están en la ventana <b>Ficheros</b> y manejan ficheros JSON con <b>solo esa parte</b> del proyecto. Al cargar, lo que tenga el mismo nombre se sustituye y se avisa antes; lo detalla el apartado <a href="#es-partial-files">Ficheros de tablas y de consultas</a>.</li>
 <li>En esa misma barra ves si el proyecto está <b>Guardado</b>, <b>Sin guardar</b> o con <b>Cambios pendientes de guardar</b>, y si está en <b>modo test</b> o <b>sin test</b>. Si hay cambios pendientes, también te avisa si intentas cerrar la pestaña.</li>
 <li><b>Ajustes</b>: filas por página de tablas y consultas y separador/cabecera por defecto al importar y al exportar. Todo eso se guarda dentro del propio proyecto.</li>
 <li>El JSON se valida al abrirlo: si algo no cuadra te dice exactamente qué, incluido el resultado asertado (<code>assert</code>) de cada consulta. La antigua propiedad <code>"testing"</code> se acepta pero se <b>ignora</b>: el modo test se deduce de las consultas.</li>
@@ -928,12 +929,14 @@ digit          = &quot;0&quot; | ... | &quot;9&quot; ;
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Volver arriba</a></div></section>
 <section class="help-bloque" id="es-partial-files">
 <h3>Ficheros de tablas y de consultas</h3>
-<p>Además del fichero de proyecto completo, la barra superior tiene cuatro botones para guardar y cargar <b>solo una parte</b> del proyecto:</p>
+<p>Además del fichero de proyecto completo, la ventana <b>Ficheros</b> de la barra superior tiene ocho acciones para guardar y cargar <b>solo una parte</b> del proyecto:</p>
 <ul>
 <li><b>Cargar tablas</b> y <b>Guardar tablas</b>: un JSON con las tablas y sus carpetas, sin consultas, scripts ni ajustes.</li>
+<li><b>Cargar consultas</b> y <b>Guardar consultas</b>: un JSON con solo las consultas y las carpetas que usan.</li>
+<li><b>Cargar scripts</b> y <b>Guardar scripts</b>: un JSON con solo los scripts y las carpetas que usan.</li>
 <li><b>Cargar consultas y scripts</b> y <b>Guardar consultas y scripts</b>: un JSON con las consultas, los scripts y sus carpetas, sin tablas ni ajustes.</li>
 </ul>
-<p>Al guardar se crea un fichero cuyo nombre sale del proyecto y del tipo: <code>mi_proyecto_tablas.json</code> o <code>mi_proyecto_consultas.json</code>.</p>
+<p>Al guardar se crea un fichero cuyo nombre sale del proyecto y del tipo: <code>mi_proyecto_tablas.json</code>, <code>mi_proyecto_consultas.json</code>, <code>mi_proyecto_scripts.json</code> o <code>mi_proyecto_consultas_y_scripts.json</code>. Los ficheros de solo consultas y de solo scripts guardan el mismo formato de objetos: se pueden cargar con su botón propio (<b>Cargar consultas</b> o <b>Cargar scripts</b>) o con <b>Cargar consultas y scripts</b>, que en ese caso carga solo la parte que trae el fichero.</p>
 <p><b>Cargar</b> no sustituye el proyecto entero: <b>mezcla</b> el contenido del fichero con el proyecto abierto. Las tablas (o las consultas y scripts) que ya existan <b>con el mismo nombre se machacan</b>: se sustituyen por las del fichero. Las demás se añaden al final y lo que no esté en el fichero se conserva. Antes de cargar, datilandia avisa y enumera los nombres que va a sustituir; si cancelas, no cambia nada. Los cambios quedan pendientes de guardar en el proyecto.</p>
 <p>Al sustituir una tabla se reemplazan también sus campos y filas: si la definición nueva no tiene algún campo, las claves ajenas o las consultas que lo usaban dejarán de cuadrar (lo verás en <b>Relaciones</b> y <b>Dependencias</b>).</p>
 <p>El fichero de tablas tiene esta forma; el de consultas y scripts es igual, con <code>"kind": "objects"</code>, <code>"folders"</code>, <code>"folderParents"</code> (si hay subcarpetas), <code>"queries"</code>, <code>"scripts"</code> y <code>"objectOrder"</code>:</p>
@@ -1000,8 +1003,9 @@ digit          = &quot;0&quot; | ... | &quot;9&quot; ;
 <li>El botón <b>Convertir en test</b> del editor de consultas ejecuta esa consulta, guarda su resultado como su <code>assert</code> (columnas y filas, valor a valor) y pone el <b>proyecto en modo test</b>. Si la consulta ya comprobaba un resultado, te pregunta antes de sustituirlo; con <b>Quitar test</b> (activo solo si la consulta comprueba algo) vuelve a dejarla sin comprobar, sin sacar al proyecto del modo test.</li>
 <li>El <b>modo test</b> del proyecto se ve en la <b>barra del proyecto</b>, bajo la cabecera (<b>modo test</b> o <b>sin test</b>), y en la barra lateral cada consulta lleva su <b>marca</b>: <b>test</b> si tiene resultado asertado y <b>sin test</b> si no. El resumen de consultas lo detalla en su columna <b>Assert</b>.</li>
 <li>Pulsa una fila del informe para abrir esa consulta en el editor; <b>Re-ejecutar</b> lanza otra vez la batería y <b>Copiar informe</b> lo deja como texto (si el navegador no deja copiar, queda seleccionado para Ctrl+C).</li>
-<li>El botón <b>Pruebas</b> de la barra superior lanza la batería cuando quieras, pero <b>solo aparece si el proyecto tiene algún test</b> (alguna consulta o script con <code>assert</code>). Sin abrir ventanas: <code>window.datilandia.runProjectTests()</code>.</li>
-<li>El botón <b>Auto-tests</b> de la barra superior comprueba <b>el propio programa</b> (motor SQL, utilidades, ficheros e interfaz), no tus datos: ejecuta la batería interna y abre el <b>Informe de auto-tests</b>.</li>
+<li>El botón <b>Pruebas</b> de la ventana <b>Ejemplos y pruebas</b> de la barra superior lanza la batería cuando quieras, pero <b>solo aparece si el proyecto tiene algún test</b> (alguna consulta o script con <code>assert</code>). Sin abrir ventanas: <code>window.datilandia.runProjectTests()</code>.</li>
+<li>El botón <b>Auto-tests</b> de la ventana <b>Ejemplos y pruebas</b> comprueba <b>el propio programa</b> (motor SQL, utilidades, ficheros e interfaz), no tus datos: ejecuta la batería interna y abre el <b>Informe de auto-tests</b>.</li>
+<li>La misma ventana <b>Ejemplos y pruebas</b> ofrece tres botones, <b>Educación</b>, <b>Empresa</b> y <b>Salud</b>, que cargan el proyecto de ejemplo correspondiente en el idioma de la interfaz; su batería se ejecuta al pulsar <b>Pruebas</b>.</li>
 <li>Ese informe lleva el <b>recuento</b>, una fila por caso —número, caso, resultado y detalle— y el bloque <b>Casos que fallan</b> con el motivo de cada uno. <b>Re-ejecutar</b> la lanza otra vez, <b>Copiar informe</b> lo deja como texto y <b>Esc</b> cierra la ventana.</li>
 <li>La batería <b>no toca tu proyecto</b>: cada caso se ejecuta sobre datos de prueba y lo deja todo como estaba. Se ejecuta <b>sin ningún proyecto cargado</b>: con un proyecto abierto avisa y lo cierra (los cambios sin guardar se pierden). Sin ventana: <code>window.datilandia.selfTest()</code> devuelve el informe con el total, los aciertos, los fallos y el detalle de cada caso.</li>
 <li>El formato completo del assert y un ejemplo, en los apartados de <b>Ayuda SQL</b> de esta página.</li>
@@ -1010,20 +1014,22 @@ digit          = &quot;0&quot; | ... | &quot;9&quot; ;
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Volver arriba</a></div></section>
 <section class="help-bloque" id="es-test-files">
 <h3>Ficheros de prueba</h3>
-<p>El repositorio incluye <b>cuatro proyectos de ejemplo listos para abrir</b>, con <b>todos sus resultados asertados</b>. Sirven para aprender, para comparar soluciones y para comprobar que el motor SQL y los scripts funcionan.</p>
+<p>El repositorio incluye <b>seis proyectos de ejemplo listos para abrir</b>, con <b>todos sus resultados asertados</b>. Sirven para aprender, para comparar soluciones y para comprobar que el motor SQL y los scripts funcionan. La ventana <b>Ejemplos y pruebas</b> ofrece tres botones (<b>Educación</b>, <b>Empresa</b> y <b>Salud</b>) que cargan directamente la versión del idioma de la interfaz.</p>
 <table class="help-table">
 <thead>
 <tr><th>Fichero</th><th>Idioma</th><th>Contenido</th></tr>
 </thead>
 <tbody>
-<tr><td><code>pruebas-sql-educacion.json</code></td><td>Español</td><td>8 tablas, 211 consultas y 39 scripts</td></tr>
-<tr><td><code>pruebas-sql-salud.json</code></td><td>Español</td><td>20 tablas, 267 consultas y 42 scripts</td></tr>
-<tr><td><code>tests-sql-education.json</code></td><td>Inglés</td><td>8 tablas, 211 consultas y 39 scripts</td></tr>
-<tr><td><code>tests-sql-health.json</code></td><td>Inglés</td><td>20 tablas, 267 consultas y 42 scripts</td></tr>
+<tr><td><code>pruebas-sql-educacion-es.json</code></td><td>Español</td><td>8 tablas, 211 consultas y 39 scripts</td></tr>
+<tr><td><code>pruebas-sql-empresa-es.json</code></td><td>Español</td><td>23 tablas, 499 consultas y 47 scripts</td></tr>
+<tr><td><code>pruebas-sql-salud-es.json</code></td><td>Español</td><td>20 tablas, 267 consultas y 42 scripts</td></tr>
+<tr><td><code>tests-sql-education-en.json</code></td><td>Inglés</td><td>8 tablas, 211 consultas y 39 scripts</td></tr>
+<tr><td><code>tests-sql-enterprise-en.json</code></td><td>Inglés</td><td>23 tablas, 499 consultas y 47 scripts</td></tr>
+<tr><td><code>tests-sql-health-en.json</code></td><td>Inglés</td><td>20 tablas, 267 consultas y 42 scripts</td></tr>
 </tbody>
 </table>
 <p>Las versiones en español y en inglés son equivalentes: los mismos casos con los nombres traducidos. <b>Educación</b> usa las carpetas de tablas <b>Estructura</b>, <b>Personas</b>, <b>Académico</b> y <b>Matrículas</b>; <b>salud</b>, <b>Centro</b>, <b>Catálogos</b>, <b>Personas</b>, <b>Asistencial</b> y <b>Facturación</b>. Consultas y scripts se agrupan en dos niveles: las carpetas raíz <b>A · Básicas y agregados</b>, <b>B · Uniones (join)</b>, <b>H · Scripts como tablas</b>, <b>I · Parámetros</b> y <b>M · Alias</b>; la raíz <b>Consultas y análisis</b>, con las subcarpetas <b>C · Consultas relacionadas</b>, <b>F · Subconsultas</b>, <b>G · Uniones</b>, <b>J · PIVOT</b>, <b>K · CASE e IF</b> y <b>L · Funciones en SELECT y PIVOT</b>; y la raíz <b>Integridad y vistas</b>, con <b>D · Integridad</b> y <b>E · Vistas</b>. <b>I · Parámetros</b> reúne los ejemplos de parametrización con <code>{{ … }}</code>, incluidas varias consultas y scripts con dos parámetros cada uno. <b>M · Alias</b> trae cuatro consultas que usan un alias de salida en <code>WHERE</code>, <code>GROUP BY</code> y <code>HAVING</code>.</p>
-<p>Al abrirlos se ejecuta la batería automáticamente: el informe debe salir todo correcto. Si quieres modificar uno, usa <b>Guardar proyecto como</b> para no sobrescribir el original. El botón <b>Pruebas</b> vuelve a lanzar la batería cuando quieras.</p>
+<p>Si abres uno de estos ficheros con <b>Abrir proyecto</b>, la batería se ejecuta automáticamente. En cambio, los tres botones de la ventana <b>Ejemplos y pruebas</b> cargan el proyecto sin lanzarla: se ejecuta al pulsar <b>Pruebas</b>. Si quieres modificar uno, usa <b>Guardar proyecto como</b> para no sobrescribir el original.</p>
 <div class="help-callout"><b>Para practicar:</b> abre un fichero, elige una consulta de la carpeta A, cámbiala y usa <b>Convertir en test</b> para guardar tu propio resultado esperado.</div>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Volver arriba</a></div>
 </section>
@@ -1683,7 +1689,7 @@ TOTALS ROWS GRAND COLUMNS GRAND EXCLUDE HIDDEN;</pre>
 <li><code>TOP</code>/<code>BOTTOM</code> solo se aplica a la <b>última</b> dimensión de su eje; <code>WITHIN PARENT</code> no vale en la primera.</li>
 <li><code>SUBTOTAL BY</code> no puede usar la última dimensión de su eje.</li>
 <li>Los dos <code>WHERE</code> son predicados sobre el origen; para filtrar por una medida agregada se usa <code>HAVING</code>. En <code>HAVING</code> se escriben las expresiones (<code>SUM(importe) &gt; 100</code>), no los alias de las medidas.</li>
-<li>Los cuatro <a href="#es-test-files">ficheros de prueba</a> traen la carpeta <b>J · PIVOT</b> con cinco consultas variadas en modo test.</li>
+<li>Los seis <a href="#es-test-files">ficheros de prueba</a> traen la carpeta <b>J · PIVOT</b> con cinco consultas variadas en modo test.</li>
 </ul>
 </section>
 </div>
@@ -1741,10 +1747,10 @@ TOTALS ROWS GRAND
 <h4>Consultas de prueba (modo test)</h4>
 <p>Un proyecto es de <b>test</b> cuando alguna de sus consultas comprueba un resultado: al abrirlo se ejecutan todas las consultas y se comparan con su <code>"assert"</code>, y el informe se abre solo. La propiedad <code>"testing"</code> de los ficheros antiguos ya no hace falta (se ignora): el modo test se deduce de las consultas. Cada <code>assert</code> admite <code>columns</code> (nombres y orden de las columnas), <code>rows</code> (las filas esperadas, valor a valor), <code>rowCount</code> (solo cuántas filas) e <code>ignoreOrder</code> (comparar sin importar el orden).</p>
 <p>La comparación de los tests es estricta: <code>null</code> solo cuadra con <code>null</code>, un número no es un texto y <code>1</code> no es <code>true</code> (es independiente de la conversión de tipos del SQL). Las consultas sin <code>assert</code> se ejecutan y se marcan como <b>sin comprobar</b>; las que no compilan, como <b>fallidas</b> con su error.</p>
-<p>El botón <b>Pruebas</b> de la barra superior lanza la batería cuando quieras, pero <b>solo se muestra si el proyecto tiene algún test</b>. Para lanzarla sin abrir ventanas, con cualquier proyecto: <code>window.datilandia.runProjectTests()</code> devuelve el informe completo.</p>
+<p>El botón <b>Pruebas</b> de la ventana <b>Ejemplos y pruebas</b> de la barra superior lanza la batería cuando quieras, pero <b>solo se muestra si el proyecto tiene algún test</b>. Para lanzarla sin abrir ventanas, con cualquier proyecto: <code>window.datilandia.runProjectTests()</code> devuelve el informe completo.</p>
 <p>El botón <b>Convertir en test</b> del editor guarda el resultado actual de esa consulta como su <code>assert</code> (las columnas y todas las filas, valor a valor; <code>rowCount: 0</code> si no devuelve ninguna) y pone el proyecto en modo test. En el fichero se escribe en forma compacta: <code>columns</code>, <code>rows</code> y, solo cuando aportan algo, <code>rowCount</code> e <code>ignoreOrder</code>. El modo test del proyecto y la marca de cada consulta se ven en la barra del proyecto y en la barra lateral.</p>
 <p>El botón <b>Quitar test</b> del editor hace lo contrario con esa consulta: le quita el <code>assert</code> (te pregunta antes) y deja de comprobarse, aunque el <b>proyecto siga en modo test</b>. La consulta se sigue ejecutando a mano con <b>▶ Ejecutar</b>.</p>
-<p>El botón <b>Auto-tests</b> lanza la batería interna del programa y abre su informe; sin ventana, <code>window.datilandia.selfTest()</code> devuelve el recuento y el detalle de cada caso.</p>
+<p>El botón <b>Auto-tests</b> de la ventana <b>Ejemplos y pruebas</b> lanza la batería interna del programa y abre su informe; sin ventana, <code>window.datilandia.selfTest()</code> devuelve el recuento y el detalle de cada caso.</p>
 </section>
 </div>
 <div class="help-sql-code">
@@ -2298,7 +2304,7 @@ ORDER BY students DESC;</pre>
 <li><b>Turn into test</b> stores the script result as its <code>assert</code>; <b>Remove test</b> removes it. Scripts with a test appear in <b>Tests</b> as one more case of the project.</li>
 <li><b>Create table…</b>, <b>Export CSV…</b> and <b>Export JSON…</b> work on the script result, just like in the queries.</li>
 <li><b>Insert table, query or field…</b> (or <b>Ctrl+Space</b> in the editor) writes <code>tables["…"]</code>, <code>queries["…"]()</code>, <code>scripts["…"]()</code> or <code>["field"]</code> at the cursor.</li>
-<li>The <a href="#en-test-files">four test files</a> bring a battery of varied scripts turned into tests, mixed with the queries in the same folders; the Spanish and English versions carry the same cases.</li>
+<li>The <a href="#en-test-files">six test files</a> bring a battery of varied scripts turned into tests, mixed with the queries in the same folders; the Spanish and English versions carry the same cases.</li>
 <li>The advanced scripts of those files add eight cases: directories with <code>Intl.Collator</code>, a query crossed with a table (<code>queries["…"]()</code> + <code>tables["…"]</code>), scorecards with <code>Map</code> and <code>Set</code>, leaderboards with shared places, timelines with <code>Date</code>, checklists that run several integrity queries, pivots by status and workload balances with <code>reduce</code>.</li>
 <li>Seven scripts in the <b>H · Scripts as tables</b> folder use <b>Sibyl</b>: they filter and group with <code>filter</code> and <code>group</code>, join tables with <code>joinBy</code>, derive columns with <code>derive</code> and turn statuses into columns with <code>pivot</code>.</li>
 </ul>
@@ -2915,9 +2921,10 @@ digit          = &quot;0&quot; | ... | &quot;9&quot; ;
 <h3>Project and settings</h3>
 <ul>
 <li><b>New</b> discards the current project (it asks you first) and starts an <b>empty</b> one called «Untitled», opening <b>Settings</b> so that you can name it.</li>
+<li>The top bar groups in <b>Files</b> the actions to open, load and save the project, tables, queries and scripts, and in <b>Samples &amp; tests</b> those to run the project tests, self-tests, Sibyl tests and load the example projects.</li>
 <li><b>Save project</b> (Ctrl+S) overwrites its file; <b>Save project as</b> asks where; when <b>opening</b> another one, if there are unsaved changes it warns you before losing them.</li>
 <li>The <b>project name</b> is changed in <b>Settings</b>; the <b>project bar</b>, under the header, shows it <b>in full</b>, next to the <b>whole path and name of the file</b> it was loaded from (or its whole name when the browser does not provide the folder).</li>
-<li>The <b>Load tables</b> / <b>Save tables</b> and <b>Load queries and scripts</b> / <b>Save queries and scripts</b> buttons handle JSON files with <b>only that part</b> of the project. When loading, anything with the same name is replaced and it warns you first; the <a href="#en-partial-files">Table and query files</a> section goes into detail.</li>
+<li>The <b>Load tables</b>, <b>Load queries</b>, <b>Load scripts</b> and <b>Load queries and scripts</b> buttons, together with <b>Save tables</b>, <b>Save queries</b>, <b>Save scripts</b> and <b>Save queries and scripts</b>, are in the <b>Files</b> window and handle JSON files with <b>only that part</b> of the project. When loading, anything with the same name is replaced and it warns you first; the <a href="#en-partial-files">Table and query files</a> section goes into detail.</li>
 <li>In that same bar you see whether the project is <b>Saved</b>, <b>Not saved</b> or has <b>Unsaved changes</b>, and whether it is in <b>test mode</b> or has <b>no tests</b>. If there are pending changes, it also warns you if you try to close the tab.</li>
 <li><b>Settings</b>: rows per page of tables and queries and the default delimiter/header when importing and exporting. All of that is saved inside the project itself.</li>
 <li>The JSON is validated when it is opened: if something does not add up it tells you exactly what, including the asserted result (<code>assert</code>) of every query. The old <code>"testing"</code> property is accepted but <b>ignored</b>: test mode is worked out from the queries.</li>
@@ -2925,12 +2932,14 @@ digit          = &quot;0&quot; | ... | &quot;9&quot; ;
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Back to top</a></div></section>
 <section class="help-bloque" id="en-partial-files">
 <h3>Table and query files</h3>
-<p>Besides the whole project file, the top bar has four buttons to save and load <b>only one part</b> of the project:</p>
+<p>Besides the whole project file, the <b>Files</b> window has eight actions to save and load <b>only one part</b> of the project:</p>
 <ul>
 <li><b>Load tables</b> and <b>Save tables</b>: a JSON file with the tables and their folders, without queries, scripts or settings.</li>
+<li><b>Load queries</b> and <b>Save queries</b>: a JSON file with only the queries and the folders they use.</li>
+<li><b>Load scripts</b> and <b>Save scripts</b>: a JSON file with only the scripts and the folders they use.</li>
 <li><b>Load queries and scripts</b> and <b>Save queries and scripts</b>: a JSON file with the queries, the scripts and their folders, without tables or settings.</li>
 </ul>
-<p>When saving, a file is created whose name comes from the project and the kind: <code>my_project_tables.json</code> or <code>my_project_queries.json</code>.</p>
+<p>When saving, a file is created whose name comes from the project and the kind: <code>my_project_tables.json</code>, <code>my_project_queries.json</code>, <code>my_project_scripts.json</code> or <code>my_project_queries_and_scripts.json</code>. The queries-only and scripts-only files keep the objects format: they can be loaded with their own button (<b>Load queries</b> or <b>Load scripts</b>) or with <b>Load queries and scripts</b>, which in that case loads only the part the file carries.</p>
 <p><b>Load</b> does not replace the whole project: it <b>merges</b> the content of the file into the open project. Tables (or queries and scripts) that already exist <b>with the same name are overwritten</b> by the ones in the file. The rest are appended and whatever is not in the file is kept. Before loading, datilandia warns you and lists the names it is going to replace; if you cancel, nothing changes. The changes are then pending save in the project.</p>
 <p>Replacing a table also replaces its fields and rows: if the new definition lacks a field, the foreign keys or queries that used it will no longer add up (you will see it in <b>Relations</b> and <b>Dependencies</b>).</p>
 <p>The tables file looks like this; the queries and scripts one is the same, with <code>"kind": "objects"</code>, <code>"folders"</code>, <code>"folderParents"</code> (when there are subfolders), <code>"queries"</code>, <code>"scripts"</code> and <code>"objectOrder"</code>:</p>
@@ -2997,8 +3006,9 @@ digit          = &quot;0&quot; | ... | &quot;9&quot; ;
 <li>The editor's <b>Turn into a test</b> button runs that query, saves its result as its <code>assert</code> (columns and rows, value by value) and puts the <b>project in test mode</b>. If the query already checked a result, it asks you before replacing it; with <b>Remove test</b> (only active if the query checks something) it goes back to checking nothing, without taking the project out of test mode.</li>
 <li>The project's <b>test mode</b> is shown in the <b>project bar</b>, under the header (<b>test mode</b> or <b>no tests</b>), and in the sidebar every query carries its <b>mark</b>: <b>test</b> if it has an asserted result and <b>no tests</b> if not. The query summary goes into detail in its <b>Assert</b> column.</li>
 <li>Press a row of the report to open that query in the editor; <b>Run again</b> launches the battery once more and <b>Copy report</b> leaves it as text (if the browser does not allow copying, it stays selected for Ctrl+C).</li>
-<li>The <b>Tests</b> button of the top bar launches the battery whenever you want, but it <b>only appears if the project has some test</b> (some query or script with an <code>assert</code>). Without opening windows: <code>window.datilandia.runProjectTests()</code>.</li>
-<li>The <b>Self-tests</b> button of the top bar checks <b>the program itself</b> (SQL engine, utilities, files and interface), not your data: it runs the internal battery and opens the <b>Self-test report</b>.</li>
+<li>The <b>Tests</b> button of the <b>Samples &amp; tests</b> window launches the battery whenever you want, but it <b>only appears if the project has some test</b> (some query or script with an <code>assert</code>). Without opening windows: <code>window.datilandia.runProjectTests()</code>.</li>
+<li>The same <b>Samples &amp; tests</b> window offers three buttons, <b>Education</b>, <b>Enterprise</b> and <b>Health</b>, which load the matching example project in the interface language; its battery runs when you press <b>Tests</b>.</li>
+<li>The <b>Self-tests</b> button of the <b>Samples &amp; tests</b> window checks <b>the program itself</b> (SQL engine, utilities, files and interface), not your data: it runs the internal battery and opens the <b>Self-test report</b>.</li>
 <li>That report carries the <b>count</b>, one row per case —number, case, result and detail— and the <b>Failing cases</b> block with the reason of each one. <b>Run again</b> launches it once more, <b>Copy report</b> leaves it as text and <b>Esc</b> closes the window.</li>
 <li>The battery <b>does not touch your project</b>: every case runs over test data and leaves everything as it was. It runs with <b>no project loaded</b>: with a project open it warns and closes it (unsaved changes are lost). Without a window: <code>window.datilandia.selfTest()</code> returns the report with the total, the passes, the failures and the detail of every case.</li>
 <li>The complete format of the assert and an example are in the <b>SQL help</b> sections of this page.</li>
@@ -3007,20 +3017,22 @@ digit          = &quot;0&quot; | ... | &quot;9&quot; ;
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Back to top</a></div></section>
 <section class="help-bloque" id="en-test-files">
 <h3>Test files</h3>
-<p>The repository includes <b>four example projects ready to open</b>, with <b>every result asserted</b>. They are useful for learning, for comparing solutions and for checking that the SQL engine and the scripts work.</p>
+<p>The repository includes <b>six example projects ready to open</b>, with <b>every result asserted</b>. They are useful for learning, for comparing solutions and for checking that the SQL engine and the scripts work. The <b>Samples &amp; tests</b> window offers three buttons (<b>Education</b>, <b>Enterprise</b> and <b>Health</b>) that load the version of the interface language directly.</p>
 <table class="help-table">
 <thead>
 <tr><th>File</th><th>Language</th><th>Content</th></tr>
 </thead>
 <tbody>
-<tr><td><code>pruebas-sql-educacion.json</code></td><td>Spanish</td><td>8 tables, 211 queries and 39 scripts</td></tr>
-<tr><td><code>pruebas-sql-salud.json</code></td><td>Spanish</td><td>20 tables, 267 queries and 42 scripts</td></tr>
-<tr><td><code>tests-sql-education.json</code></td><td>English</td><td>8 tables, 211 queries and 39 scripts</td></tr>
-<tr><td><code>tests-sql-health.json</code></td><td>English</td><td>20 tables, 267 queries and 42 scripts</td></tr>
+<tr><td><code>pruebas-sql-educacion-es.json</code></td><td>Spanish</td><td>8 tables, 211 queries and 39 scripts</td></tr>
+<tr><td><code>pruebas-sql-empresa-es.json</code></td><td>Spanish</td><td>23 tables, 499 queries and 47 scripts</td></tr>
+<tr><td><code>pruebas-sql-salud-es.json</code></td><td>Spanish</td><td>20 tables, 267 queries and 42 scripts</td></tr>
+<tr><td><code>tests-sql-education-en.json</code></td><td>English</td><td>8 tables, 211 queries and 39 scripts</td></tr>
+<tr><td><code>tests-sql-enterprise-en.json</code></td><td>English</td><td>23 tables, 499 queries and 47 scripts</td></tr>
+<tr><td><code>tests-sql-health-en.json</code></td><td>English</td><td>20 tables, 267 queries and 42 scripts</td></tr>
 </tbody>
 </table>
 <p>The Spanish and English versions are equivalent: the same cases with translated names. <b>Education</b> uses the table folders <b>Structure</b>, <b>People</b>, <b>Academic</b> and <b>Enrollments</b>; <b>health</b> uses <b>Hospital</b>, <b>Catalogues</b>, <b>People</b>, <b>Care</b> and <b>Billing</b>. Queries and scripts are grouped in two levels: the root folders <b>A · Basics and aggregation</b>, <b>B · Joins</b>, <b>H · Scripts as tables</b>, <b>I · Parameters</b> and <b>M · Aliases</b>; the root <b>Queries and analysis</b>, with the subfolders <b>C · Related queries</b>, <b>F · Subqueries</b>, <b>G · Unions</b>, <b>J · PIVOT</b>, <b>K · CASE and IF</b> and <b>L · Functions in SELECT and PIVOT</b>; and the root <b>Integrity and views</b>, with <b>D · Integrity</b> and <b>E · Views</b>. <b>I · Parameters</b> gathers the parameterised examples with <code>{{ … }}</code>, including several queries and scripts with two parameters each. <b>M · Aliases</b> brings four queries that use an output alias in <code>WHERE</code>, <code>GROUP BY</code> and <code>HAVING</code>.</p>
-<p>Opening them runs the battery automatically: the report should be all correct. If you want to change one, use <b>Save project as</b> so you do not overwrite the original. The <b>Tests</b> button runs the battery again whenever you want.</p>
+<p>If you open one of these files with <b>Open project</b>, the battery runs automatically. The three buttons of the <b>Samples &amp; tests</b> window, on the other hand, load the example of the interface language without running it: the battery starts when you press <b>Tests</b>. If you want to change one, use <b>Save project as</b> so you do not overwrite the original.</p>
 <div class="help-callout"><b>To practise:</b> open a file, choose a query from folder A, change it and use <b>Turn into test</b> to store your own expected result.</div>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Back to top</a></div>
 </section>
@@ -3680,7 +3692,7 @@ TOTALS ROWS GRAND COLUMNS GRAND EXCLUDE HIDDEN;</pre>
 <li><code>TOP</code>/<code>BOTTOM</code> only applies to the <b>last</b> dimension of its axis; <code>WITHIN PARENT</code> is not valid on the first one.</li>
 <li><code>SUBTOTAL BY</code> cannot use the last dimension of its axis.</li>
 <li>Both <code>WHERE</code> clauses are predicates over the source; to filter by an aggregate use <code>HAVING</code>. In <code>HAVING</code> write the expressions (<code>SUM(amount) &gt; 100</code>), not the measure aliases.</li>
-<li>The four <a href="#en-test-files">test files</a> include the <b>J · PIVOT</b> folder with five varied queries in test mode.</li>
+<li>The six <a href="#en-test-files">test files</a> include the <b>J · PIVOT</b> folder with five varied queries in test mode.</li>
 </ul>
 </section>
 </div>
@@ -3738,7 +3750,7 @@ TOTALS ROWS GRAND
 <h4>Test queries (test mode)</h4>
 <p>A project is a <b>test</b> one when some of its queries checks a result: when it is opened all the queries run and are compared with their <code>"assert"</code>, and the report opens on its own. The <code>"testing"</code> property of old files is no longer needed (it is ignored): test mode is worked out from the queries. Every <code>assert</code> takes <code>columns</code> (names and order of the columns), <code>rows</code> (the expected rows, value by value), <code>rowCount</code> (only how many rows) and <code>ignoreOrder</code> (compare whatever the order).</p>
 <p>The test comparison is strict: <code>null</code> only matches <code>null</code>, a number is not a text and <code>1</code> is not <code>true</code> (it is independent of the SQL type conversion). Queries without an <code>assert</code> run and are marked as <b>unchecked</b>; those that do not compile, as <b>failed</b> with their error.</p>
-<p>The <b>Tests</b> button of the top bar launches the battery whenever you want, but it <b>is only shown if the project has some test</b>. To launch it without opening windows, with any project: <code>window.datilandia.runProjectTests()</code> returns the complete report.</p>
+<p>The <b>Tests</b> button of the <b>Samples &amp; tests</b> window launches the battery whenever you want, but it <b>is only shown if the project has some test</b>. To launch it without opening windows, with any project: <code>window.datilandia.runProjectTests()</code> returns the complete report.</p>
 <p>The editor's <b>Turn into a test</b> button saves the current result of that query as its <code>assert</code> (the columns and every row, value by value; <code>rowCount: 0</code> if it returns none) and puts the project in test mode. In the file it is written in a compact form: <code>columns</code>, <code>rows</code> and, only when they add something, <code>rowCount</code> and <code>ignoreOrder</code>. The test mode of the project and the mark of every query are shown in the project bar and in the sidebar.</p>
 <p>The editor's <b>Remove test</b> button does the opposite with that query: it removes its <code>assert</code> (it asks you first) and it stops being checked, although the <b>project stays in test mode</b>. The query is still run by hand with <b>▶ Run</b>.</p>
 <p>The <b>Self-tests</b> button launches the program's internal battery and opens its report; without a window, <code>window.datilandia.selfTest()</code> returns the count and the detail of every case.</p>

@@ -37,6 +37,8 @@
         UiTests.bind();
         UiAutoTests.bind();
         UiSibylTests.bind();
+        UiHeaderMenus.bind();
+        UiSamples.bind();
         UiLanguage.bind();
         Settings.apply();
         // The name of a project that has none is a label, so it is written in
