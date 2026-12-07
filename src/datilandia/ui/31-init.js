@@ -36,6 +36,7 @@
         Theme.bind();
         UiTests.bind();
         UiAutoTests.bind();
+        UiSibylTests.bind();
         UiLanguage.bind();
         Settings.apply();
         // The name of a project that has none is a label, so it is written in
@@ -76,6 +77,11 @@
       ProjectGraph,
       ProjectTests,
       ScriptRunner,
+      Sibyl: globalThis.Sibyl,
+      sibyl: globalThis.sibyl,
+      SibylTests: globalThis.SibylTests,
+      runSibylTests: globalThis.runSibylTests,
+      UiSibylTests,
       UiScripts,
       UiDataLinks,
       UiDependencies,

@@ -1474,6 +1474,62 @@
       assertEqual(derived.result.rows, [[2], [3]], "with the rows of the other script");
     });
 
+    SelfTests.add("When_ScriptRunnerExposesSibyl_Expect_FluentAggregationAndAliases", () => {
+      const project = {
+        name: "sibyl-script",
+        tables: [{
+          name: "employees",
+          description: "",
+          idField: null,
+          nextId: 1,
+          fields: [
+            { name: "name", description: null, type: "string" },
+            { name: "department", description: null, type: "string" },
+            { name: "age", description: null, type: "number" },
+            { name: "active", description: null, type: "boolean" },
+          ],
+          rows: [
+            { name: "Ana", department: "Sales", age: 31, active: true },
+            { name: "Luis", department: "IT", age: 45, active: false },
+            { name: "Marta", department: "Sales", age: 28, active: true },
+            { name: "Pep", department: null, age: 50, active: true },
+          ],
+        }],
+        queries: [],
+        scripts: [],
+      };
+      const script = {
+        name: "sibyl-script",
+        code: [
+          "return sibyl(tables[\"employees\"])",
+          "  .filter((row) => row.active)",
+          "  .group(",
+          "    (row) => ({ department: row.department }),",
+          "    {",
+          "      people: (rows) => sibyl.count(rows),",
+          "      totalAge: (rows) => Sibyl.sum(rows, (row) => row.age),",
+          "    },",
+          "  )",
+          "  .orderBy([(row) => row.people, \"desc\"], [(row) => row.department, \"asc\"])",
+          "  .toArray();",
+        ].join("\n"),
+      };
+      project.scripts = [script];
+      const outcome = ScriptRunner.executeSync(script, project);
+      assert(outcome.ok, "the script runs with sibyl: " + (outcome.error && outcome.error.message));
+      assertEqual(outcome.result.columns, ["department", "people", "totalAge"], "the group columns are kept");
+      assertEqual(outcome.result.rows, [["Sales", 2, 59], [null, 1, 50]], "sibyl groups and aggregates");
+
+      const aliasScript = {
+        name: "from-alias",
+        code: "return from(tables[\"employees\"]).take(1).toArray();",
+      };
+      const alias = ScriptRunner.executeSync(aliasScript, project);
+      assert(alias.ok, "the from alias runs: " + (alias.error && alias.error.message));
+      assertEqual(alias.result.columns, ["name", "department", "age", "active"], "the row keeps its columns");
+      assertEqual(alias.result.rows, [["Ana", "Sales", 31, true]], "from is the callable Sibyl entry point");
+    });
+
     SelfTests.add("When_ScriptsReadEachOtherInACircle_Expect_ErrorWithChain", () => {
       const project = {
         name: "script-cycle",

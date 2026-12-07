@@ -308,3 +308,211 @@
       },
     };
 
+
+    /* =====================================================================
+       7e · SIBYL TESTS (sibyl.test.js)
+       The suite is embedded only in datilandia. The button in the header runs
+       it, paints the report and lets it be repeated or copied like the
+       self-tests. The suite never touches the open project.
+       ===================================================================== */
+    const UiSibylTests = {
+      /** Last report run (to repeat or copy). */
+      lastReport: null,
+
+      /** Wires the header button and the controls of the report. */
+      bind() {
+        document.getElementById("btn-sibyl-test").addEventListener("click", () => UiSibylTests.runWithBusy());
+        document.getElementById("btn-close-sibyl-test").addEventListener("click", () => UiSibylTests.close());
+        document.getElementById("btn-repetir-sibyl-test").addEventListener("click", () => UiSibylTests.runWithBusy());
+        document.getElementById("btn-copiar-sibyl-test").addEventListener("click", () => UiSibylTests.copy());
+        document.getElementById("dlg-sibyl-test").addEventListener("keydown", (event) => {
+          if (event.key === "Escape") {
+            UiSibylTests.close();
+          }
+        });
+      },
+
+      /** Is sibyl.test.js loaded in this build? */
+      available() {
+        return Boolean(globalThis.SibylTests)
+          && typeof globalThis.SibylTests.run === "function"
+          && Array.isArray(globalThis.SibylTests.tests);
+      },
+
+      /** Turns the array returned by SibylTests.run() into the report shape of
+       *  the dialog: { total, passed, failed, results }. */
+      reportFrom(results) {
+        const items = (results || []).map((item) => ({
+          name: item.name,
+          category: item.category || "Core",
+          ok: Boolean(item.ok),
+          detail: item.ok
+            ? ""
+            : String((item.error && (item.error.stack || item.error.message)) || item.error || ""),
+        }));
+        const failed = items.filter((item) => !item.ok).length;
+        return {
+          total: items.length,
+          passed: items.length - failed,
+          failed: failed,
+          results: items,
+        };
+      },
+
+      /** Runs the suite, paints the report and opens it. Returns the report. */
+      async run() {
+        if (!UiSibylTests.available()) {
+          setStatus(I18n.t("sibylTests.unavailable"));
+          return null;
+        }
+        const results = await globalThis.SibylTests.run();
+        const report = UiSibylTests.reportFrom(results);
+        UiSibylTests.lastReport = report;
+        setStatus(`${UiSibylTests.summaryText(report)}.`);
+        return UiSibylTests.show(report);
+      },
+
+      /** Runs the suite with the waiting window on screen and opens it. */
+      async runWithBusy() {
+        if (!UiSibylTests.available()) {
+          setStatus(I18n.t("sibylTests.unavailable"));
+          return null;
+        }
+        return Busy.run(
+          I18n.t("busy.runningSibylTests"),
+          () => UiSibylTests.run(),
+          { modal: false },
+        );
+      },
+
+      /** Paints an already computed report and opens the window. */
+      show(report) {
+        UiSibylTests.lastReport = report;
+        UiSibylTests.render(report);
+        const dialog = document.getElementById("dlg-sibyl-test");
+        if (!dialog.open) {
+          dialog.showModal();
+        }
+        return report;
+      },
+
+      /** Closes the report when it is open. */
+      close() {
+        const dialog = document.getElementById("dlg-sibyl-test");
+        if (dialog.open) {
+          dialog.close();
+        }
+      },
+
+      /** “485 tests · 485 passed · 0 failed”. */
+      summaryText(report) {
+        return I18n.t("sibylTests.summary", {
+          total: report.total,
+          passed: report.passed,
+          failed: report.failed,
+        });
+      },
+
+      /** Paints the summary, the table of cases and the failure detail. */
+      render(report) {
+        document.getElementById("sibyl-test-summary").textContent = UiSibylTests.summaryText(report);
+        const grid = document.getElementById("sibyl-test-table");
+        grid.textContent = "";
+        const head = document.createElement("thead");
+        const headRow = document.createElement("tr");
+        [
+          "#",
+          I18n.t("selfTestsReport.columnCase"),
+          I18n.t("sibylTests.category"),
+          I18n.t("misc.result"),
+          I18n.t("misc.detail"),
+        ].forEach((label) => {
+          const th = document.createElement("th");
+          th.textContent = label;
+          headRow.appendChild(th);
+        });
+        head.appendChild(headRow);
+        grid.appendChild(head);
+        const body = document.createElement("tbody");
+        report.results.forEach((item, index) => {
+          const tr = document.createElement("tr");
+          const values = [
+            { text: String(index + 1) },
+            { text: item.name, className: "mono" },
+            { text: item.category },
+            {
+              text: I18n.t(item.ok ? "sibylTests.passed" : "sibylTests.failed"),
+              className: item.ok ? "test-ok" : "test-fail",
+            },
+            { text: item.ok ? "" : item.detail },
+          ];
+          values.forEach((cell) => {
+            const td = document.createElement("td");
+            td.textContent = cell.text;
+            if (cell.className) {
+              td.className = cell.className;
+            }
+            tr.appendChild(td);
+          });
+          body.appendChild(tr);
+        });
+        grid.appendChild(body);
+        document.getElementById("sibyl-test-detail").textContent = UiSibylTests.failureText(report);
+      },
+
+      /** Detail of the failing cases. */
+      failureText(report) {
+        const lines = [];
+        report.results.forEach((item, index) => {
+          if (item.ok) {
+            return;
+          }
+          lines.push(`${index + 1}. ${item.name}`);
+          lines.push(`   · ${item.detail}`);
+          lines.push("");
+        });
+        if (lines.length === 0) {
+          return I18n.t("sibylTests.noFailures", { total: report.total });
+        }
+        return lines.join("\n").trimEnd();
+      },
+
+      /** Full report as text (to copy). */
+      detailText(report) {
+        const lines = [UiSibylTests.summaryText(report), ""];
+        report.results.forEach((item, index) => {
+          lines.push(
+            `${index + 1}. [${I18n.t(item.ok ? "sibylTests.passed" : "sibylTests.failed")}] ` +
+            `${item.name} (${item.category})`,
+          );
+          if (!item.ok) {
+            lines.push(`   · ${item.detail}`);
+          }
+        });
+        return lines.join("\n");
+      },
+
+      /** Copies the full report to the clipboard (or leaves it selected). */
+      async copy() {
+        if (!UiSibylTests.lastReport) {
+          setStatus(I18n.t("sibylTests.noReport"));
+          return;
+        }
+        const text = UiSibylTests.detailText(UiSibylTests.lastReport);
+        try {
+          await navigator.clipboard.writeText(text);
+          setStatus(I18n.t("sibylTests.copied"));
+          return;
+        } catch (err) {
+          // Without clipboard permission: the report is left selected.
+        }
+        const detail = document.getElementById("sibyl-test-detail");
+        detail.textContent = text;
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(detail);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        setStatus(I18n.t("testsReport.copyManual"));
+      },
+    };

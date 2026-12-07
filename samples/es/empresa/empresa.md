@@ -146,7 +146,7 @@ La sección PIVOT del proyecto cubre todas las cláusulas de la gramática: ejes
 
 ## 6. Verificación
 
-Los resultados esperados se guardan como pruebas en el proyecto. También se comprobaron con SQLite: 408 de las 418 consultas compatibles con SQLite coinciden exactamente, 40 de 40 scripts coinciden, y las 10 diferencias restantes son detalles documentados del dialecto (texto numérico, booleano frente a número, precedencia de INTERSECT y nombres de columna duplicados). Las otras 81 consultas usan PIVOT o sintaxis que SQLite no implementa. Véase `verification-sqlite.md`.
+Los resultados esperados se guardan como pruebas en el proyecto. También se comprobaron con SQLite: 408 de las 418 consultas compatibles con SQLite coinciden exactamente, los 40 scripts originales coinciden y los 7 ejemplos nuevos de Sibyl se comprueban contra su resultado asertado; las 10 diferencias restantes son detalles documentados del dialecto (texto numérico, booleano frente a número, precedencia de INTERSECT y nombres de columna duplicados). Las otras 81 consultas usan PIVOT o sintaxis que SQLite no implementa. Véase `verification-sqlite.md`.
 
-El proyecto tiene 539 pruebas con resultado esperado (499 consultas y 40 scripts). Ábrelo en datilandia o markilandia y usa el botón **Pruebas** para ejecutar toda la batería.
+El proyecto tiene 546 pruebas con resultado esperado (499 consultas y 47 scripts). Ábrelo en datilandia o markilandia y usa el botón **Pruebas** para ejecutar toda la batería.
 

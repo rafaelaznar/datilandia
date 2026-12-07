@@ -1,8 +1,8 @@
-# SQL tests · Health and hospitals (20 tables, 267 queries, 35 scripts)
+# SQL tests · Health and hospitals (20 tables, 267 queries, 42 scripts)
 
 Document generated from `tests-sql-health.json`.
 
-**Contents:** 20 tables · 267 queries · 35 scripts.
+**Contents:** 20 tables · 267 queries · 42 scripts.
 
 > Load `tests-sql-health.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -4297,6 +4297,414 @@ return rows
 ```
 
 {{script:JavaScript · Doctor leaderboard}}
+
+
+### H · Scripts as tables
+
+#### Sibyl · Chronic patients by city (script)
+
+Filters chronic patients, groups them by city and keeps the cities with two or more.
+
+Keywords: `health`, `scripts`, `sibyl`, `filter`, `group`, `having`
+
+```js
+return sibyl(tables["patients"])
+  .filter((patient) => patient.is_chronic)
+  .group(
+    (patient) => ({ city: patient.city || "—" }),
+    { patients: (rows) => sibyl.count(rows) },
+  )
+  .filter((row) => row.patients >= 2)
+  .orderBy([(row) => row.patients, "desc"], [(row) => row.city, "asc"])
+  .toArray();
+```
+
+{{script:Sibyl · Chronic patients by city (script)}}
+
+#### Sibyl · Average appointment duration by doctor (script)
+
+Joins appointments and doctors, groups by doctor and computes the average duration of attended appointments.
+
+Keywords: `health`, `scripts`, `sibyl`, `join`, `group`, `avg`
+
+```js
+return sibyl(tables["appointments"])
+  .filter((appointment) => appointment.status === "attended")
+  .joinBy(tables["doctors"], (appointment) => appointment.id_doctor, (doctor) => doctor.id_doctor)
+  .group(
+    (row) => ({ doctor: `${row.last_name}, ${row.name}` }),
+    {
+      appointments: (rows) => sibyl.count(rows),
+      average_duration: (rows) => Math.round(sibyl.avg(rows, (row) => row.duration_min) * 10) / 10,
+    },
+  )
+  .orderBy([(row) => row.average_duration, "desc"], [(row) => row.doctor, "asc"])
+  .take(10)
+  .toArray();
+```
+
+{{script:Sibyl · Average appointment duration by doctor (script)}}
+
+#### Sibyl · Billing by payment method (script)
+
+Groups invoices by payment method and combines count, sum and a filtered count.
+
+Keywords: `health`, `scripts`, `sibyl`, `group`, `sum`, `billing`
+
+```js
+return sibyl(tables["invoices"])
+  .group(
+    (invoice) => ({ payment_method: invoice.payment_method || "—" }),
+    {
+      invoices: (rows) => sibyl.count(rows),
+      amount: (rows) => Math.round(sibyl.sum(rows, (row) => row.amount) * 100) / 100,
+      paid: (rows) => sibyl.count(rows.filter((row) => row.paid)),
+    },
+  )
+  .orderBy([(row) => row.amount, "desc"])
+  .toArray();
+```
+
+{{script:Sibyl · Billing by payment method (script)}}
+
+
+#### Sibyl · Rows and sequences tour
+
+Tours filter, map, pluck, flatMap, takeWhile, distinct, chunk, flatten, tap, debug and the rest of the row and sequence steps.
+
+Keywords: `sibyl`, `tour`, `rows`, `sequences`, `filter`, `map`, `flatMap`, `tap`, `debug`
+
+```js
+const datos = tables["doctors"];
+const nombre = (row) => row["name"];
+const numero = (row) => row["years_experience"];
+const bandera = (row) => row["is_researcher"];
+const categoria = (row) => row["id_specialty"];
+const out = [];
+const add = (operacion, resultado) => out.push({ operacion: operacion, resultado: resultado });
+const texto = (value) => Array.isArray(value) ? value.join(" · ") : String(value);
+
+add("filter", sibyl(datos).filter((row) => bandera(row)).count());
+add("map", texto(sibyl(datos).map((row) => nombre(row) + ":" + numero(row)).take(3).toArray()));
+add("pluck", texto(sibyl(datos).pluck((row) => row["name"]).take(3).toArray()));
+add("flatMap", texto(sibyl(datos).flatMap((row) => [nombre(row), categoria(row)]).take(4).toArray()));
+add("unnest", texto(sibyl(datos).unnest((row) => [nombre(row)]).take(2).toArray()));
+add("explode", texto(sibyl(datos).explode((row) => [nombre(row)]).take(2).toArray()));
+
+const ordenados = sibyl(datos).sortBy(numero).toArray();
+const mitad = ordenados[Math.floor(ordenados.length / 2)]["years_experience"];
+add("takeWhile", sibyl(ordenados).takeWhile((row) => numero(row) <= mitad).count());
+add("skipWhile", sibyl(ordenados).skipWhile((row) => numero(row) <= mitad).count());
+
+add("distinct", sibyl(datos).distinct(categoria).count());
+add("uniq", sibyl(datos).uniq(categoria).count());
+add("unique", sibyl(datos).unique(categoria).count());
+add("uniqWith", sibyl(datos).uniqWith((a, b) => categoria(a) === categoria(b)).count());
+add("compact", texto(sibyl([0, 1, false, "", null, "x", 2]).compact().toArray()));
+add("reject", sibyl(datos).reject((row) => bandera(row)).count());
+
+add("tail", sibyl(datos).tail().count());
+add("reverse", texto(sibyl(datos).reverse().take(2).pluck((row) => row["name"]).toArray()));
+add("slice", texto(sibyl(datos).slice(1, 4).pluck((row) => row["name"]).toArray()));
+add("chunk", texto(sibyl(datos).take(5).chunk(2).toArray().map((group) => group.length)));
+add("batch", texto(sibyl(datos).take(5).batch(3).toArray().map((group) => group.length)));
+add("flatten", texto(sibyl([[1, 2], [3], [4]]).flatten().toArray()));
+add("flattenDeep", texto(sibyl([[1, [2]], [[3]]]).flattenDeep().toArray()));
+add("fill", texto(sibyl(["a", "b", "c"]).fill("x", 1, 2).toArray()));
+
+const vistos = [];
+sibyl(datos).tap((row) => vistos.push(nombre(row))).take(2).toArray();
+add("tap", vistos.length);
+const dobles = [];
+sibyl(datos).peek((row) => dobles.push(numero(row) * 2)).take(2).toArray();
+add("peek", texto(dobles));
+const logs = [];
+sibyl(datos).debug("fila", (...args) => logs.push(args)).take(2).toArray();
+add("debug", logs.length);
+return out;
+```
+
+{{script:Sibyl · Rows and sequences tour}}
+
+#### Sibyl · Sets, windows, columns and nulls tour
+
+Tours union, intersect, without, take/skip, rename, pick, omit, derive, dropNulls, fillNull and the rest of the set and column steps.
+
+Keywords: `sibyl`, `tour`, `sets`, `columns`, `nulls`, `union`, `rename`, `fillNull`
+
+```js
+const datos = tables["doctors"];
+const id = (row) => row["id_doctor"];
+const nombre = (row) => row["name"];
+const numero = (row) => row["years_experience"];
+const nulo = (row) => row["email"];
+const out = [];
+const add = (operacion, resultado) => out.push({ operacion: operacion, resultado: resultado });
+const texto = (value) => Array.isArray(value) ? value.join(" · ") : String(value);
+
+const primeros = sibyl(datos).take(4).toArray();
+const segundos = sibyl(datos).skip(2).take(4).toArray();
+const subset = sibyl(datos).take(3).toArray();
+add("union", sibyl(primeros).union(segundos).count());
+add("concat", sibyl(primeros).concat(segundos).count());
+add("unionBy", sibyl(primeros).unionBy(id, segundos).count());
+add("intersect", sibyl(datos).intersect(subset, id).count());
+add("except", sibyl(datos).except(subset, id).count());
+add("difference", sibyl(datos).difference(subset, id).count());
+const ids = sibyl(datos).take(3).pluck(id).toArray();
+add("without", sibyl(ids).without(ids[0], ids[1]).count());
+add("pull", sibyl(ids).pull(ids[0]).count());
+
+add("dropRight", sibyl(datos).dropRight(2).count());
+add("initial", sibyl(datos).initial(2).count());
+add("takeRight", sibyl(datos).takeRight(2).count());
+add("take", sibyl(datos).take(3).count());
+add("skip", sibyl(datos).skip(3).count());
+add("drop", sibyl(datos).drop(3).count());
+
+add("rename", texto(Object.keys(sibyl(datos).rename({ "name": "nombre_visible", "years_experience": "valor" }).first())));
+add("rename(fn)", texto(Object.keys(sibyl(datos).rename((key) => "x_" + key).first()).slice(0, 2)));
+add("pick", texto(Object.keys(sibyl(datos).pick("id_doctor", "name").first())));
+add("pick(object)", texto(Object.keys(Sibyl.pick(sibyl(datos).first(), "id_doctor", "name"))));
+add("omit", texto(Object.keys(sibyl(datos).omit("email").first())));
+add("omit(object)", texto(Object.keys(Sibyl.omit(sibyl(datos).first(), "email"))));
+add("pickBy", texto(Object.keys(sibyl(datos).pickBy((value) => value != null).first())));
+add("pickBy(object)", texto(Object.keys(Sibyl.pickBy(sibyl(datos).first(), (value) => value != null))));
+add("derive", texto(Object.keys(sibyl(datos).derive({ doble: (row) => numero(row) * 2 }).first())));
+add("project", texto(Object.keys(sibyl(datos).project({ id: id, nombre: nombre }).first())));
+add("select", texto(Object.keys(sibyl(datos).select({ id: id }).first())));
+
+add("dropNulls", sibyl(datos).dropNulls(nulo).count());
+add("fillNull(map)", sibyl(datos).fillNull({ "email": "sin dato" }).filter((row) => nulo(row) === "sin dato").count());
+add("fillNull(value)", texto(sibyl([null, "x", null]).fillNull("v").toArray()));
+return out;
+```
+
+{{script:Sibyl · Sets, windows, columns and nulls tour}}
+
+#### Sibyl · Grouping, aggregates, ordering and PIVOT tour
+
+Tours group, groupBy, every aggregate, sort, orderBy and pivot with an aggregate name or a function.
+
+Keywords: `sibyl`, `tour`, `aggregates`, `group`, `orderBy`, `pivot`
+
+```js
+const datos = tables["doctors"];
+const lineas = tables["specialties"];
+const nombre = (row) => row["name"];
+const numero = (row) => row["years_experience"];
+const bandera = (row) => row["is_researcher"];
+const categoria = (row) => row["id_specialty"];
+const out = [];
+const add = (operacion, resultado) => out.push({ operacion: operacion, resultado: resultado });
+const texto = (value) => Array.isArray(value) ? value.join(" · ") : String(value);
+
+const agrupado = sibyl(datos).group(
+  (row) => ({ categoria: categoria(row) }),
+  {
+    filas: (rows) => Sibyl.count(rows),
+    suma: (rows) => Sibyl.sum(rows, numero),
+    media: (rows) => Math.round(Sibyl.avg(rows, numero) * 100) / 100,
+    minimo: (rows) => Sibyl.min(rows, numero),
+    maximo: (rows) => Sibyl.max(rows, numero),
+    distintos: (rows) => Sibyl.countDistinct(rows, nombre),
+    mediana: (rows) => Sibyl.median(rows, numero),
+    p90: (rows) => Math.round(Sibyl.percentile(rows, 90, numero) * 100) / 100,
+    desviacion: (rows) => Math.round(Sibyl.stddev(rows, numero) * 100) / 100,
+    primero: (rows) => Sibyl.first(rows, numero),
+    ultimo: (rows) => Sibyl.last(rows, numero),
+    coleccion: (rows) => Sibyl.collect(rows, numero).length,
+    cadena: (rows) => Sibyl.stringAgg(rows, nombre, " · "),
+  },
+).toArray();
+add("group", agrupado.length);
+add("group.keys", texto(Object.keys(agrupado[0])));
+add("group.suma", agrupado[0].suma);
+add("group.media", agrupado[0].media);
+add("group.minimo", agrupado[0].minimo);
+add("group.maximo", agrupado[0].maximo);
+add("group.distintos", agrupado[0].distintos);
+add("group.mediana", agrupado[0].mediana);
+add("group.p90", agrupado[0].p90);
+add("group.desviacion", agrupado[0].desviacion);
+add("group.primero", agrupado[0].primero);
+add("group.ultimo", agrupado[0].ultimo);
+add("group.coleccion", agrupado[0].coleccion);
+add("group.cadena", agrupado[0].cadena.slice(0, 40));
+
+add("groupBy", texto(sibyl(datos).groupBy(categoria).toArray().map((group) => group.values.length)));
+add("aggregate", sibyl(datos).aggregate((row) => ({ categoria: categoria(row) }), { filas: Sibyl.count }).count());
+
+const porNumero = sibyl(datos).sort((a, b) => numero(a) - numero(b) || (nombre(a) < nombre(b) ? -1 : 1)).take(3).pluck(nombre).toArray();
+add("sort", texto(porNumero));
+add("sortBy", texto(sibyl(datos).sortBy(numero, "desc").take(3).pluck(nombre).toArray()));
+add("orderBy", texto(sibyl(datos).orderBy([categoria, "asc"], [numero, "desc"]).take(3).pluck(nombre).toArray()));
+
+const pivot = sibyl(datos).joinBy(lineas, categoria, (row) => row["id_specialty"]).pivot(
+  (row) => ({ linea: row["name"] }),
+  (row) => String(bandera(row)),
+  numero,
+  "avg",
+).toArray();
+add("pivot(avg)", pivot.length + " filas; " + Object.keys(pivot[0]).join(" · "));
+
+const nombres = ["sum", "count", "avg", "min", "max", "countDistinct", "median", "stddev", "first", "last", "collect", "stringAgg"];
+nombres.forEach((agg) => {
+  const rows = sibyl(datos).joinBy(lineas, categoria, (row) => row["id_specialty"]).pivot(
+    (row) => ({ linea: row["name"] }),
+    (row) => String(bandera(row)),
+    numero,
+    agg,
+  ).toArray();
+  add("pivot(" + agg + ")", rows.length + " filas");
+});
+
+const pivotFn = sibyl(datos).joinBy(lineas, categoria, (row) => row["id_specialty"]).pivot(
+  (row) => ({ linea: row["name"] }),
+  (row) => String(bandera(row)),
+  numero,
+  (rows) => Math.round(Sibyl.sum(rows, numero) * 100) / 100,
+).toArray();
+add("pivot(fn)", pivotFn.length + " filas");
+return out;
+```
+
+{{script:Sibyl · Grouping, aggregates, ordering and PIVOT tour}}
+
+#### Sibyl · Joins, terminals and utilities tour
+
+Tours join with every kind, joinBy, crossJoin, tee, the terminals, pipe/apply/use, debug, the value utilities and the documented errors.
+
+Keywords: `sibyl`, `tour`, `join`, `tee`, `terminals`, `utilities`, `debug`
+
+```js
+const datos = tables["doctors"];
+const lineas = tables["specialties"];
+const id = (row) => row["id_doctor"];
+const nombre = (row) => row["name"];
+const numero = (row) => row["years_experience"];
+const bandera = (row) => row["is_researcher"];
+const categoria = (row) => row["id_specialty"];
+const out = [];
+const add = (operacion, resultado) => out.push({ operacion: operacion, resultado: resultado });
+const texto = (value) => Array.isArray(value) ? value.join(" · ") : String(value);
+const errorTipo = (fn) => { try { fn(); return false; } catch (error) { return error instanceof TypeError; } };
+
+const izquierda = sibyl(datos).take(10).toArray();
+const derecha = sibyl(lineas).take(3).toArray();
+const tipos = ["inner", "left", "right", "full", "semi", "anti"];
+tipos.forEach((kind) => {
+  add("join(" + kind + ")", sibyl(izquierda).join(derecha, (a, b) => categoria(a) === b["id_specialty"], kind).count());
+});
+add("join(cross)", sibyl(izquierda).join(derecha, null, "cross").count());
+add("join(object)", sibyl(izquierda).join(derecha, { left: categoria, right: (row) => row["id_specialty"] }, "inner").count());
+add("joinBy", sibyl(izquierda).joinBy(derecha, categoria, (row) => row["id_specialty"], "inner").count());
+add("crossJoin", sibyl(izquierda).crossJoin(derecha).count());
+
+const [sumas, cuentas] = sibyl(datos).tee(2);
+add("tee", Math.round(sumas.reduce((acc, row) => acc + numero(row), 0) * 100) / 100 + " · " + cuentas.count());
+
+add("toArray", sibyl(datos).take(2).toArray().length);
+add("first", sibyl(datos).first()["id_doctor"]);
+add("head", sibyl(datos).head()["id_doctor"]);
+add("last", sibyl(datos).last()["id_doctor"]);
+add("count", sibyl(datos).count());
+add("find", sibyl(datos).find((row) => bandera(row))["id_doctor"]);
+add("findIndex", sibyl(datos).findIndex((row) => bandera(row)));
+add("indexOf", sibyl(datos).indexOf(datos[0]["id_doctor"], id));
+add("lastIndexOf", sibyl(datos).lastIndexOf(datos[datos.length - 1]["id_doctor"], id));
+add("includes", sibyl(datos).includes(datos[0]["id_doctor"], id));
+add("every", sibyl(datos).every((row) => row["id_doctor"] > 0));
+add("some", sibyl(datos).some((row) => bandera(row)));
+add("size", sibyl(datos).size());
+add("sample", datos.includes(sibyl(datos).sample()));
+add("minBy", sibyl(datos).minBy(numero)["id_doctor"]);
+add("maxBy", sibyl(datos).maxBy(numero)["id_doctor"]);
+add("keyBy", Object.keys(sibyl(datos).take(3).keyBy(id)).length);
+add("toObject", Object.keys(sibyl(datos).take(3).toObject(id, nombre)).length);
+add("reduce", sibyl(datos).take(5).reduce((acc, row) => acc + numero(row), 0));
+add("reduceRight", sibyl(datos).take(5).reduceRight((acc, row) => acc + numero(row), 0));
+let visitados = 0;
+sibyl(datos).take(3).forEach(() => { visitados += 1; });
+add("forEach", visitados);
+let cada = 0;
+sibyl(datos).take(3).each(() => { cada += 1; });
+add("each", cada);
+add("first(aggregate)", Sibyl.first(datos, numero));
+add("last(aggregate)", Sibyl.last(datos, numero));
+add("count(aggregate)", Sibyl.count(datos));
+
+add("sibyl()", sibyl(datos).count());
+add("from()", from(datos).count());
+add("Sibyl.from", Sibyl.from(datos).count());
+add("sibyl.from", sibyl.from(datos).count());
+add("Flow.from", Sibyl.Flow.from(datos).count());
+add("new Flow", new Sibyl.Flow(datos).count());
+
+const soloActivos = Sibyl.filter((row) => bandera(row));
+const tres = Sibyl.take(3);
+add("pipe", Sibyl.pipe(soloActivos, tres)(datos).count());
+add("apply", Sibyl.apply(soloActivos, tres)(datos).count());
+add("use", sibyl(datos).use(soloActivos).take(3).count());
+
+let taps = 0;
+sibyl(datos).tap(() => { taps += 1; }).take(3).toArray();
+add("tap", taps);
+let peeks = 0;
+sibyl(datos).peek(() => { peeks += 1; }).take(3).toArray();
+add("peek", peeks);
+const logs = [];
+sibyl(datos).debug("fila", (...args) => logs.push(args)).take(2).toArray();
+add("debug", logs.length);
+
+let visitas = 0;
+const perezoso = sibyl(datos).tap(() => { visitas += 1; });
+add("lazy antes", visitas);
+perezoso.take(1).toArray();
+add("lazy despues", visitas);
+const fuente = [{ n: 1 }];
+const antes = JSON.stringify(fuente);
+sibyl(fuente).map((row) => ({ n: row.n + 1 })).toArray();
+add("inmutable", JSON.stringify(fuente) === antes);
+const infinito = function* () { let i = 0; while (true) { yield { n: i }; i += 1; } };
+add("infinito", texto(sibyl(infinito()).take(3).toArray().map((row) => row.n)));
+add("Set", sibyl(new Set([1, 2, 3])).count());
+add("Map", sibyl(new Map([["a", 1], ["b", 2]])).count());
+const reutilizable = sibyl(datos).take(2);
+add("reiterable", reutilizable.count() + " · " + reutilizable.count());
+
+add("tipos", [Sibyl.isArray([]), Sibyl.isArrayBuffer(new ArrayBuffer(2)), Sibyl.isDate(new Date()), Sibyl.isFunction(() => {}), Sibyl.isString("x"), Sibyl.isPlainObject({}), Sibyl.isFinite(1), Sibyl.isInteger(1), Sibyl.isNaN(NaN), Sibyl.isNil(null), Sibyl.isNull(null), Sibyl.isUndefined(undefined)].map(String).join(" · "));
+add("castArray", Sibyl.castArray(1).length + " · " + Sibyl.castArray([1, 2]).length);
+const original = { a: { b: 1 } };
+const clon = Sibyl.cloneDeep(original);
+clon.a.b = 2;
+add("cloneDeep", original.a.b === 1 && clon.a.b === 2);
+add("isEmpty", [Sibyl.isEmpty([]), Sibyl.isEmpty({}), Sibyl.isEmpty("")].map(String).join(" · "));
+add("gt/gte", Sibyl.gt(2, 1) + " · " + Sibyl.gte(2, 2));
+add("coalesce", Sibyl.coalesce(null, undefined, 0));
+add("objects", texto([Sibyl.keys({ a: 1 }), Sibyl.values({ a: 1 }), Sibyl.toPairs({ a: 1 }), Sibyl.fromPairs([["a", 1]]), Sibyl.invert({ a: "b" }), Sibyl.mapKeys({ a: 1 }, (value, key) => key.toUpperCase()), Sibyl.assign({ a: 1 }, { b: 2 }), Sibyl.extend({ a: 1 }, { b: 2 }), Sibyl.defaults({ a: undefined }, { a: 1, b: 2 }), Sibyl.has({ a: 1 }, "a")].map((value) => JSON.stringify(value))));
+add("strings", texto([Sibyl.capitalize("hola mundo"), Sibyl.lowerFirst("Hola"), Sibyl.upperFirst("hola"), Sibyl.toLower("HOLA"), Sibyl.toUpper("hola"), Sibyl.trim("  x  "), Sibyl.padStart("7", 3, "0"), Sibyl.padEnd("7", 3, "0"), Sibyl.repeat("ab", 2), Sibyl.replace("a-b", "-", "+"), Sibyl.split("a,b", ","), Sibyl.startsWith("hello", "he"), Sibyl.endsWith("hello", "lo")]));
+add("numbers", texto([Sibyl.clamp(15, 0, 10), Sibyl.inRange(5, 0, 10), Sibyl.random(1, 1), Sibyl.range(0, 5), Sibyl.times(3, (index) => index * 2)]));
+const sumar = (a, b, c) => a + b + c;
+const dos = Sibyl.after(2, () => "ok");
+dos(); dos();
+const debounced = Sibyl.debounce(() => 1, 10);
+const throttled = Sibyl.throttle(() => 1, 10);
+debounced.cancel();
+throttled.cancel();
+add("functions", texto([Sibyl.partial(sumar, 1)(2, 3), Sibyl.bind(sumar, null, 1)(2, 3), typeof debounced, typeof throttled]));
+
+add("error filter", errorTipo(() => Sibyl.filter("nombre")));
+add("error chunk", errorTipo(() => Sibyl.chunk(0)));
+add("error orderBy", errorTipo(() => Sibyl.orderBy([[numero, "up"]])));
+add("error join", errorTipo(() => Sibyl.join([], null, "bad")));
+add("error pivot", errorTipo(() => Sibyl.pivot((row) => row, (row) => row, (row) => row, "nope")));
+add("error fillNull", errorTipo(() => Sibyl.fillNull(() => 0)));
+add("error toArray", errorTipo(() => Sibyl.toArray(42)));
+return out;
+```
+
+{{script:Sibyl · Joins, terminals and utilities tour}}
 
 ### I · Parameters
 

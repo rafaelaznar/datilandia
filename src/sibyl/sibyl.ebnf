@@ -1,0 +1,360 @@
+(* ======================================================================
+   SIBYL - Gramática descriptiva de la API (EBNF, ISO/IEC 14977 adaptada)
+   Convenciones:  ,  concatenación     |  alternativa
+                  [ ]  opcional        { }  repetición (0..n)
+                  ( )  agrupación      (* *)  comentario
+   ====================================================================== *)
+
+(* Esta gramática describe cómo se escribe y se aplica la API de sibyl.js.
+   NO describe un lenguaje de consulta que haya que parsear: no existe
+   parser, compilador ni intérprete. Cada producción es una llamada a una
+   función JavaScript normal.
+
+   La librería solo genera funciones y las aplica mediante:
+     1. la interfaz fluida de Flow:  from(datos).filter(fn).take(5)
+     2. la aplicación explícita:    apply(filter(fn), take(5))(datos)
+     3. la composición:             pipe(filter(fn), take(5))(datos)
+
+   No hay producciones para import, export, require, eval, new Function,
+   parse, compile ni interpret. En HTML la librería se carga con
+   <script src="sibyl.js"></script>; en la consola ya están disponibles
+   los globales Sibyl, sibyl y from. *)
+
+(* ---------- 1. Programa ---------- *)
+program        = { statement } ;
+statement      = declaration | expressionStmt ;
+
+declaration    = ( "const" | "let" ) , teeTarget , ";"
+               | ( "const" | "let" ) , identifier , "=" ,
+                 ( pipeline | generatedFunction | terminalFunction | expression ) , ";" ;
+
+expressionStmt = expression , ";" ;
+
+(* tee() devuelve un array de flujos, no un flujo: se desestructura. *)
+teeTarget      = "[" , identifier , { "," , identifier } , "]" , "=" ,
+                 source , { "." , fluentStep } , "." , "tee" ,
+                 "(" , [ integer ] , ")" ;
+
+(* ---------- 2. Entrada y tubería fluida ---------- *)
+source         = ( "Sibyl" | "sibyl" ) , "." , "from" , "(" , expression , ")"
+               | ( "from" | "sibyl" ) , "(" , expression , ")"
+               | "Flow" , "." , "from" , "(" , expression , ")"
+               | identifier ;                  (* flujo intermedio guardado *)
+
+pipeline       = source , { "." , fluentStep } , [ "." , fluentTerminal ] ;
+
+fluentStep     = stepName , "(" , [ arguments ] , ")"
+               | "apply" , "(" , generatedFunction ,
+                   { "," , generatedFunction } , ")"
+               | ( "pipe" | "use" ) , "(" , functionRef ,
+                   { "," , functionRef } , ")" ;
+
+fluentTerminal = terminalName , "(" , [ arguments ] , ")" ;
+
+stepName       = "filter" | "map" | "pluck" | "flatMap" | "unnest" | "explode"
+               | "takeWhile" | "skipWhile" | "distinct" | "uniq" | "unique"
+               | "uniqWith" | "compact" | "reject"
+               | "union" | "concat" | "unionBy" | "intersect" | "except"
+               | "difference" | "without" | "pull"
+               | "tap" | "peek" | "debug" | "chunk" | "batch"
+               | "dropRight" | "initial" | "takeRight" | "tail"
+               | "reverse" | "slice" | "fill" | "flatten" | "flattenDeep"
+               | "rename" | "pick" | "pickBy" | "omit"
+               | "dropNulls" | "fillNull"
+               | "derive" | "project" | "select" | "group" | "aggregate"
+               | "groupBy" | "join" | "joinBy" | "crossJoin"
+               | "sort" | "sortBy" | "orderBy" | "take" | "skip" | "drop"
+               | "pivot" ;
+
+terminalName   = "toArray" | "first" | "head" | "last" | "count"
+               | "find" | "findIndex" | "indexOf" | "lastIndexOf" | "includes"
+               | "every" | "some" | "size" | "sample"
+               | "minBy" | "maxBy" | "keyBy" | "toObject"
+               | "reduce" | "reduceRight" | "forEach" | "each" ;
+
+(* ---------- 3. Funciones generadas (fábricas) ----------
+   Toda fábrica de pasos devuelve una función pura:
+
+       generatedFunction : (Flow | iterable) -> Flow
+
+   (tee es la excepción: devuelve un array de Flow, no un Flow.)
+   La fábrica no traduce ni interpreta especificadores: solo cierra sobre
+   las funciones JavaScript que recibe. La función generada se puede guardar,
+   reutilizar, componer con pipe() o aplicar con apply() o con el método
+   fluido equivalente. *)
+
+generatedFunction = namespace , "." , factoryName , "(" , [ arguments ] , ")" ;
+namespace       = "Sibyl" | "sibyl" | "from" ;
+factoryName     = stepName | "tee" | "pipe" | "apply" ;
+
+functionRef     = identifier | generatedFunction | arrowFn ;
+
+(* ---------- 4. Fábricas de pasos (firmas) ---------- *)
+filterFactory   = "filter" , "(" , arrowFn , ")" ;                       (* WHERE / HAVING *)
+
+mapFactory      = "map" , "(" , arrowFn , ")" ;                          (* fila -> fila *)
+
+flatMapFactory  = ( "flatMap" | "unnest" | "explode" ) , "(" , arrowFn , ")" ; (* UNNEST *)
+
+takeWhileFactory= "takeWhile" , "(" , arrowFn , ")" ;                    (* prefijo que cumple *)
+skipWhileFactory= "skipWhile" , "(" , arrowFn , ")" ;                    (* salta el prefijo *)
+
+distinctFactory = "distinct" , "(" , [ arrowFn ] , ")" ;                  (* una fila por clave *)
+
+unionFactory    = ( "union" | "concat" ) , "(" , expression ,
+                  { "," , expression } , ")" ;                           (* concatena fuentes *)
+
+setFactory      = ( "intersect" | "except" ) , "(" , joinSource ,
+                  [ "," , arrowFn ] , ")" ;                              (* claves compartidas / solo izquierda *)
+
+tapFactory      = ( "tap" | "peek" ) , "(" , arrowFn , ")" ;             (* efecto lateral, fila intacta *)
+debugFactory    = "debug" , "(" , [ expression ] , [ "," , functionRef ] , ")" ; (* registra cada fila en consola *)
+
+chunkFactory    = ( "chunk" | "batch" ) , "(" , integer , ")" ;          (* arrays de tamaño fijo *)
+
+renameFactory   = "rename" , "(" , ( arrowFn | renameMap ) , ")" ;       (* cambia nombres de columnas *)
+
+omitFactory     = "omit" , "(" , [ omitField , { "," , omitField } ] , ")" ; (* quita columnas *)
+
+compactFactory  = ( "compact" | "tail" | "reverse" | "flattenDeep" ) , "(" , ")" ;
+
+rejectFactory   = "reject" , "(" , arrowFn , ")" ;                       (* complemento de filter *)
+
+uniqFactory     = ( "uniq" | "unique" ) , "(" , [ arrowFn ] , ")" ;      (* alias de distinct *)
+
+uniqWithFactory = "uniqWith" , "(" , arrowFn , ")" ;                     (* igualdad (a, b) -> boolean *)
+
+setAliasFactory = "difference" , "(" , joinSource , [ "," , arrowFn ] , ")" ; (* alias de except *)
+
+withoutFactory  = ( "without" | "pull" ) , "(" , [ expression ,
+                  { "," , expression } ] , ")" ;                         (* quita valores *)
+
+unionByFactory  = "unionBy" , "(" , arrowFn , "," , expression ,
+                  { "," , expression } , ")" ;                           (* union por clave *)
+
+windowFactory   = ( "dropRight" | "initial" | "takeRight" ) , "(" ,
+                  [ integer ] , ")" ;                                    (* ventana por el final *)
+
+sliceFactory    = "slice" , "(" , [ integer ] , [ "," , integer ] , ")" ;
+
+fillFactory     = "fill" , "(" , expression , [ "," , integer ] ,
+                  [ "," , integer ] , ")" ;
+
+flattenFactory  = "flatten" , "(" , [ integer ] , ")" ;
+
+pickFactory     = "pick" , "(" , ( columnList | objectLiteral , "," ,
+                  columnList ) , ")" ;                                   (* columnas o valor *)
+
+pickByFactory   = "pickBy" , "(" , arrowFn , ")"                       (* paso: (valor, clave, fila) *)
+                | "pickBy" , "(" , objectLiteral , [ "," , arrowFn ] , ")" ; (* valor *)
+
+groupByFactory  = "groupBy" , "(" , [ arrowFn ] , ")" ;                  (* { key, values } *)
+
+orderByFactory  = "orderBy" , "(" , [ orderCriterion ,
+                  { "," , orderCriterion } ] , ")" ;                     (* ORDER BY múltiple *)
+
+orderCriterion  = arrowFn | "[" , arrowFn , [ "," , direction ] , "]" ;
+
+columnList      = fieldName , { "," , fieldName } ;
+fieldName       = stringLiteral ;                 (* siempre strings: no hay rutas *)
+
+dropNullsFactory = "dropNulls" , "(" , [ arrowFn , { "," , arrowFn } ] , ")" ; (* quita filas con nullish *)
+
+fillNullFactory  = "fillNull" , "(" , fillNullSpec , ")" ;                (* rellena filas o columnas *)
+
+deriveFactory   = "derive" , "(" , ( arrowFn | aliasObject ) , ")" ;     (* SELECT *, expr *)
+
+projectFactory  = ( "project" | "select" ) , "(" , projection ,
+                  { "," , projection } , ")" ;                           (* SELECT *)
+
+groupFactory    = ( "group" | "aggregate" ) , "(" , arrowFn , "," ,
+                  aggregation , ")" ;                                    (* GROUP BY + Agg *)
+
+joinFactory     = "join" , "(" , joinSource , "," , joinOn ,
+                  [ "," , joinKind ] , ")" ;                             (* JOIN *)
+
+joinByFactory   = "joinBy" , "(" , joinSource , "," , arrowFn , "," ,
+                  arrowFn , [ "," , joinKind ] , ")" ;                   (* hash join por claves *)
+
+crossJoinFactory= "crossJoin" , "(" , joinSource , ")" ;                 (* producto cartesiano *)
+
+sortFactory     = "sort" , "(" , arrowFn , ")"                           (* comparador (a,b) *)
+                | "sortBy" , "(" , arrowFn , [ "," , direction ] , ")" ; (* selector *)
+
+takeFactory     = "take" , "(" , integer , ")" ;                         (* LIMIT *)
+skipFactory     = ( "skip" | "drop" ) , "(" , integer , ")" ;            (* OFFSET *)
+
+pivotFactory    = "pivot" , "(" , arrowFn , "," , arrowFn , "," ,
+                  arrowFn , [ "," , ( aggName | arrowFn ) ] , ")" ;      (* PIVOT *)
+
+teeFactory      = "tee" , "(" , [ integer ] , ")" ;                      (* Flow[] *)
+
+joinSource      = pipeline | expression ;        (* Flow, array o iterable *)
+joinOn          = arrowFn | joinKeys | "null" ;  (* predicado, claves o cross *)
+joinKeys        = "{" , "left" , ":" , arrowFn , "," , "right" , ":" ,
+                  arrowFn , "}" ;                (* claves compuestas: arrays u objetos *)
+joinKind        = '"inner"' | '"left"' | '"right"' | '"full"'
+                | '"cross"' | '"semi"' | '"anti"' ;
+direction       = '"asc"' | '"desc"' ;
+aggregation     = arrowFn | aliasObject ;        (* filas => { metrica: valor } *)
+aggName         = '"sum"' | '"count"' | '"avg"' | '"min"' | '"max"'
+                | '"countDistinct"' | '"median"' | '"stddev"'
+                | '"first"' | '"last"' | '"collect"' | '"stringAgg"' ;
+projection      = aliasObject | arrowFn ;
+aliasObject     = "{" , [ aliasProperty , { "," , aliasProperty } ] , "}" ;
+aliasProperty   = ( identifier | stringLiteral ) , ":" , arrowFn ;
+renameMap       = "{" , [ renameProperty , { "," , renameProperty } ] , "}" ;
+renameProperty  = ( identifier | stringLiteral ) , ":" , stringLiteral ;
+omitField       = stringLiteral | arrayLiteral | arrowFn ;
+fillNullSpec    = fillNullMap | expression ;    (* valor escalar o mapa de columnas *)
+fillNullMap     = "{" , [ fillNullProperty , { "," , fillNullProperty } ] , "}" ;
+fillNullProperty = ( identifier | stringLiteral ) , ":" , expression ; (* valor o (row) => valor *)
+
+(* ---------- 5. Composición, terminales y agregados ---------- *)
+pipeFactory     = "pipe" , "(" , functionRef , { "," , functionRef } , ")" ;
+applyFactory    = "apply" , "(" , generatedFunction ,
+                  { "," , generatedFunction } , ")" ;
+
+terminalFunction = namespace , "." , terminalName , [ "(" , [ arguments ] , ")" ] ;
+
+(* toArray(flujo)
+   first(flujo [, predicado])      / first(filas [, acceso])   (* dual *)
+   head(flujo [, predicado])       / head(filas [, acceso])    (* alias de first *)
+   last(flujo [, predicado])       / last(filas [, acceso])    (* dual *)
+   find(flujo [, predicado])       (* primera fila o undefined *)
+   findIndex(flujo [, predicado])  (* índice o -1 *)
+   indexOf(flujo, valor [, acceso]) / lastIndexOf(...)           (* índice o -1 *)
+   includes(flujo, valor [, acceso])                             (* booleano *)
+   every(flujo [, predicado]) / some(flujo [, predicado])        (* cuantificadores *)
+   size(flujo | array | string | objeto)                         (* longitud *)
+   sample(flujo)                   (* fila aleatoria o undefined *)
+   minBy(flujo [, acceso]) / maxBy(flujo [, acceso])             (* fila extrema *)
+   keyBy(flujo [, acceso])         (* objeto por clave *)
+   toObject(flujo, clave [, valor])                              (* objeto clave/valor *)
+   count(flujo)                    (* también es agregado: count(filas) *)
+   reduce(reducer, inicial)(flujo)
+   reduceRight(reducer, inicial)(flujo)
+   forEach(visitante)(flujo) / each(visitante)(flujo) *)
+
+(* Utilidades de valor: funciones normales, no pasos ni terminales de un Flow.
+     valueUtilityCall = namespace "." utilidad "(" [argumentos] ")"
+   Tipos: isArray, isArrayBuffer, isDate, isFunction, isString, isPlainObject,
+   isFinite, isInteger, isNaN, isNil, isNull, isUndefined.
+   Valores: castArray, cloneDeep, isEmpty, gt, gte.
+   Objetos: keys, values, toPairs, fromPairs, invert, mapKeys, assign/extend,
+   defaults, has.
+   Cadenas: capitalize, lowerFirst, upperFirst, toLower, toUpper, trim,
+   padStart, padEnd, repeat, replace, split, startsWith, endsWith.
+   Números: clamp, inRange, random, range, times.
+   Funciones: after, partial, bind, debounce, throttle.
+   pick/omit/pickBy también aceptan un objeto como primer argumento y
+   devuelven un objeto nuevo (no un paso). *)
+
+(* Agregados, todos reciben filas y un acceso opcional:
+     countDistinct(filas [, acceso])
+     sum(filas [, acceso])
+     avg(filas [, acceso])
+     min(filas [, acceso])
+     max(filas [, acceso])
+     median(filas [, acceso])
+     stddev(filas [, acceso])                 (* desviación poblacional *)
+     percentile(filas, p [, acceso])          (* p en [0,100], interpolación *)
+     first(filas [, acceso])
+     last(filas [, acceso])
+     collect(filas [, acceso])                (* array, conserva nullish *)
+     stringAgg(filas [, acceso] [, separador]) (* omite nullish; "," por defecto *)
+   count distingue mayúsculas/objetos por valor estructural (JSON). *)
+
+(* ---------- 6. Expresiones (subconjunto de JavaScript) ---------- *)
+arrowFn        = ( identifier | "(" , [ identifier , { "," , identifier } ] , ")" ) ,
+                 "=>" , ( expression | "(" , objectLiteral , ")" ) ;
+
+expression     = conditional ;
+conditional    = nullish , [ "?" , expression , ":" , expression ] ;
+nullish        = logicalOr , { "??" , logicalOr } ;     (* coalescencia explícita *)
+logicalOr      = logicalAnd , { "||" , logicalAnd } ;
+logicalAnd     = equality , { "&&" , equality } ;
+equality       = relational , { ( "===" | "!==" | "==" | "!=" ) , relational } ;
+relational     = additive , { ( "<" | "<=" | ">" | ">=" ) , additive } ;
+additive       = multiplicative , { ( "+" | "-" ) , multiplicative } ;
+multiplicative = unary , { ( "*" | "/" | "%" ) , unary } ;
+unary          = [ "!" | "-" | "+" ] , postfix ;
+
+postfix        = primary , { "." , identifier              (* acceso a propiedad *)
+                           | "?." , identifier             (* propagación segura *)
+                           | "?." , "[" , expression , "]"
+                           | "[" , expression , "]"
+                           | "(" , [ arguments ] , ")" } ; (* llamada: count(rows) *)
+
+arguments      = expression , { "," , expression } ;
+
+primary        = literal | identifier | templateLiteral
+               | arrayLiteral | objectLiteral | arrowFn
+               | "(" , expression , ")" ;
+
+arrayLiteral   = "[" , [ expression , { "," , expression } ] , "]" ;
+objectLiteral  = "{" , [ property , { "," , property } ] , "}" ;
+property       = ( identifier | stringLiteral ) , [ ":" , expression ]
+               | "..." , expression ;                   (* spread *)
+
+(* ---------- 7. Léxico ---------- *)
+literal        = number | stringLiteral | "true" | "false" | "null" | "undefined" ;
+templateLiteral= "`" , { templateChar | "${" , expression , "}" } , "`" ;
+stringLiteral  = '"' , { character - '"' } , '"' | "'" , { character - "'" } , "'" ;
+number         = digit , { digit } , [ "." , digit , { digit } ] ;
+integer        = digit , { digit } ;
+identifier     = ( letter | "_" | "$" ) , { letter | digit | "_" | "$" } ;
+letter         = "a" | ... | "z" | "A" | ... | "Z" ;
+digit          = "0" | ... | "9" ;
+
+(* ---------- 8. Restricciones semánticas ----------
+   - Los especificadores de acceso son funciones JavaScript. Los strings no
+     se traducen: filter("id"), project("a.b"), sort("age"), join(other, "id"),
+     group("type", ...), sum(rows, "amount")... lanzan TypeError.
+   - Las fábricas solo cierran sobre funciones; no evalúan, compilan ni
+     interpretan código. apply/pipe aplican funciones de izquierda a derecha.
+   - Flow es un iterable re-iterable; los pasos son perezosos y devuelven un
+     Flow nuevo. Los terminales devuelven valores JavaScript normales.
+   - distinct, intersect, except y el join por claves comparan objetos/arrays
+     por valor estructural (JSON); las claves compuestas se expresan como
+     arrays u objetos devueltos por la función de clave.
+   - intersect/except conservan las filas y duplicados del lado izquierdo;
+     union/concat concatenan sin deduplicar (usa distinct si lo necesitas).
+   - tap/peek no alteran la fila; debug(label?, logger?) registra cada fila
+     con el logger indicado (console.log por defecto) y la deja intacta.
+     debug() es un paso perezoso: no escribe nada hasta que un terminal lo
+     recorre, y funciona con flujos infinitos porque registra fila a fila.
+   - rename/omit crean filas nuevas sin mutar.
+   - dropNulls() elimina filas nullish; dropNulls(fn, ...) elimina la fila si
+     cualquier selector devuelve null/undefined. fillNull(valor) reemplaza filas
+     nullish; fillNull({ col: valor | fn }) rellena columnas nullish de primer
+     nivel. Un especificador función como único argumento lanza TypeError.
+   - chunk/batch exigen un entero positivo; el último grupo puede ser parcial.
+   - dropRight/initial/takeRight exigen un entero no negativo; reverse y slice
+     bufferizan la fuente, fill reemplaza filas sin mutar el flujo original.
+   - flatten(depth) solo aplana iterables (nunca strings) y admite Infinity;
+     flattenDeep() equivale a flatten(Infinity).
+   - without/pull, difference, unionBy y uniqWith siguen la comparación
+     estructural de los operadores de conjuntos; no mutan la fuente.
+   - pick/omit/pickBy son duales: con un objeto como primer argumento
+     devuelven un objeto nuevo; con nombres de columna o un predicado
+     devuelven un paso. pickBy recibe (valor, clave, fila).
+   - groupBy(selector?) devuelve una fila { key, values } por grupo, en el
+     orden de primera aparición; keyBy/toObject construyen objetos y la última
+     fila gana si la clave se repite.
+   - orderBy(...criterios) acepta selectores y pares [selector, "asc"|"desc"];
+     los aplica de izquierda a derecha con orden estable.
+   - minBy/maxBy ignoran los valores nullish y devuelven undefined si no queda
+     ninguna fila; size cuenta filas, caracteres o claves propias; sample elige
+     una fila al azar.
+   - find/findIndex/indexOf/lastIndexOf/includes usan la misma comparación
+     estructural que distinct para los valores seleccionados.
+   - Las utilidades de valor no traducen rutas: has(object, clave) solo mira
+     propiedades propias de primer nivel y get no existe (usa ?. y ??).
+   - join admite inner, left, right, full, cross, semi y anti. La forma con
+     predicado recorre pares (O(n·m)); la forma { left, right } y joinBy usan
+     una tabla hash (O(n+m) promedio). cross/crossJoin ignoran el predicado.
+   - first y last son duales: con un Flow son terminales (predicado); con
+     filas son agregados (acceso). Los demás agregados aceptan filas.
+   - tee(n) devuelve un array de n flujos que comparten una sola lectura.
+   - ?? no puede mezclarse con || o && sin paréntesis (igual que en JS). *)

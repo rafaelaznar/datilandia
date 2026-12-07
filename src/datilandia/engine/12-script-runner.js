@@ -233,12 +233,19 @@
       },
 
       /** Data and helpers the user code receives: tables, queries and scripts,
-       *  each one by its name. */
+       *  each one by its name, and Sibyl. Sibyl is a classic script loaded
+       *  before the engine, so it lives in the global scope; it is passed
+       *  explicitly as well, so the user code does not depend on the global
+       *  names and the same script works in every application. */
       context(project, state) {
+        const sibyl = globalThis.sibyl || globalThis.Sibyl;
         return {
           tables: ScriptRunner.tablesForScript(project),
           queries: ScriptRunner.queriesForScript(project, state),
           scripts: ScriptRunner.scriptsForScript(project, state),
+          sibyl: sibyl,
+          Sibyl: globalThis.Sibyl || sibyl,
+          from: globalThis.from || sibyl,
         };
       },
 
@@ -284,8 +291,14 @@
         try {
           const context = ScriptRunner.context(project, ejecucion);
           const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-          const fn = new AsyncFunction("tables", "queries", "scripts", ScriptRunner.body(code));
-          value = await fn(context.tables, context.queries, context.scripts);
+          const fn = new AsyncFunction(
+            "tables", "queries", "scripts", "sibyl", "Sibyl", "from",
+            ScriptRunner.body(code),
+          );
+          value = await fn(
+            context.tables, context.queries, context.scripts,
+            context.sibyl, context.Sibyl, context.from,
+          );
         } catch (err) {
           return { ok: false, error: ScriptRunner.describeError(err, script.code) };
         } finally {
@@ -327,8 +340,14 @@
         let value;
         try {
           const context = ScriptRunner.context(project, ejecucion);
-          const fn = new Function("tables", "queries", "scripts", ScriptRunner.body(code));
-          value = fn(context.tables, context.queries, context.scripts);
+          const fn = new Function(
+            "tables", "queries", "scripts", "sibyl", "Sibyl", "from",
+            ScriptRunner.body(code),
+          );
+          value = fn(
+            context.tables, context.queries, context.scripts,
+            context.sibyl, context.Sibyl, context.from,
+          );
         } catch (err) {
           return { ok: false, error: ScriptRunner.describeError(err, script.code) };
         } finally {

@@ -5933,6 +5933,60 @@
       UiAutoTests.clear();
     });
 
+    /* --- Cases T6d: Sibyl test suite («Sibyl tests» button) ------------ */
+
+    SelfTests.add("When_SibylTestReport_Expect_SummaryAndFailures", () => {
+      const report = UiSibylTests.reportFrom([
+        { name: "When_A_Expect_B", category: "Core", ok: true },
+        { name: "When_C_Expect_D", category: "Core", ok: false, error: new Error("boom") },
+      ]);
+      assertEqual(report.total, 2, "the total counts both cases");
+      assertEqual(report.passed, 1, "one passes");
+      assertEqual(report.failed, 1, "one fails");
+      assert(UiSibylTests.summaryText(report).includes("1 failed"), "the summary counts the failure: " + UiSibylTests.summaryText(report));
+      assert(UiSibylTests.failureText(report).includes("When_C_Expect_D"), "the detail lists the failing case");
+      assert(UiSibylTests.failureText(report).includes("boom"), "the detail carries the error");
+      assert(!UiSibylTests.failureText(report).includes("When_A_Expect_B"), "and it does not list the passing one");
+      const clean = UiSibylTests.reportFrom([{ name: "When_A_Expect_B", category: "Core", ok: true }]);
+      assert(UiSibylTests.failureText(clean).includes("No failures"), "with no failures it says so: " + UiSibylTests.failureText(clean));
+      const full = UiSibylTests.detailText(report);
+      assert(full.includes("When_A_Expect_B") && full.includes("[failed]"), "the full report lists every case: " + full);
+    });
+
+    SelfTests.add("When_SibylTestDialog_Expect_RenderAndClose", () => {
+      const before = UiSibylTests.lastReport;
+      const button = document.getElementById("btn-sibyl-test");
+      assert(button !== null, "the header has the “Sibyl tests” button");
+      assertEqual(button.previousElementSibling.id, "btn-auto-test", "it sits next to the “Self-tests” button");
+      const dialog = document.getElementById("dlg-sibyl-test");
+      const report = UiSibylTests.reportFrom([
+        { name: "When_A_Expect_B", category: "Core", ok: true },
+        { name: "When_C_Expect_D", category: "Pipeline", ok: false, error: new Error("boom") },
+      ]);
+      UiSibylTests.show(report);
+      assertEqual(dialog.open, true, "the report opens");
+      assert(document.getElementById("sibyl-test-summary").textContent.includes("1 failed"), "the header summarises the report");
+      const rows = document.querySelectorAll("#sibyl-test-table tbody tr");
+      assertEqual(rows.length, 2, "one row per case");
+      assertEqual(rows[0].querySelectorAll("td")[3].className, "test-ok", "passing cases are marked in green");
+      assertEqual(rows[1].querySelectorAll("td")[3].className, "test-fail", "the failure is marked in red");
+      assertEqual(rows[1].querySelectorAll("td")[2].textContent, "Pipeline", "the row carries the category");
+      assert(document.getElementById("sibyl-test-detail").textContent.includes("When_C_Expect_D"), "the detail lists the failure");
+      assert(document.getElementById("sibyl-test-detail").textContent.includes("boom"), "the detail carries the error");
+      assertEqual(UiSibylTests.lastReport, report, "the report is kept for copying");
+      document.getElementById("btn-close-sibyl-test").click();
+      assertEqual(dialog.open, false, "it closes with “Close”");
+      UiSibylTests.lastReport = before;
+    });
+
+    SelfTests.add("When_SibylTestSuiteRuns_Expect_AllPass", async () => {
+      assert(UiSibylTests.available(), "sibyl.test.js is embedded in datilandia");
+      const results = await globalThis.SibylTests.run();
+      const failed = results.filter((item) => !item.ok);
+      assertEqual(failed.length, 0, "every Sibyl test passes: " + failed.map((item) => item.name).join(", "));
+      assert(results.length > 0, "the suite has cases");
+    });
+
     SelfTests.add("When_AutoTestsWithProject_Expect_WarnAndDiscard", async () => {
       const antes = {
         project: Utils.cloneJson(Store.project),
@@ -12962,6 +13016,40 @@
       const badScript = { name: "boom", code: "throw new Error('fail');" };
       const execBad = ScriptRunner.executeSync(badScript, project, state);
       assert(!execBad.ok && execBad.error.message.includes("fail"), "executeSync captures thrown error");
+    });
+
+    SelfTests.add("When_ScriptRunnerExposesSibyl_Expect_FluentAggregationAndAliases", () => {
+      const project = buildSqlTestProject();
+      const script = {
+        name: "sibyl-script",
+        code: [
+          "return sibyl(tables[\"employees\"])",
+          "  .filter((row) => row.active)",
+          "  .group(",
+          "    (row) => ({ department: row.department }),",
+          "    {",
+          "      people: (rows) => sibyl.count(rows),",
+          "      totalAge: (rows) => Sibyl.sum(rows, (row) => row.age),",
+          "    },",
+          "  )",
+          "  .orderBy([(row) => row.people, \"desc\"], [(row) => row.department, \"asc\"])",
+          "  .toArray();",
+        ].join("\n"),
+      };
+      project.scripts = [script];
+      const outcome = ScriptRunner.executeSync(script, project);
+      assert(outcome.ok, "the script runs with sibyl: " + (outcome.error && outcome.error.message));
+      assertEqual(outcome.result.columns, ["department", "people", "totalAge"], "the group columns are kept");
+      assertEqual(outcome.result.rows, [["Sales", 2, 59], [null, 1, 50]], "sibyl groups and aggregates");
+
+      const aliasScript = {
+        name: "from-alias",
+        code: "return from(tables[\"employees\"]).take(1).toArray();",
+      };
+      const alias = ScriptRunner.executeSync(aliasScript, project);
+      assert(alias.ok, "the from alias runs: " + (alias.error && alias.error.message));
+      assertEqual(alias.result.columns, ["name", "department", "age", "active"], "the row keeps its columns");
+      assertEqual(alias.result.rows, [["Ana", "Sales", 31, true]], "from is the callable Sibyl entry point");
     });
 
     /* --- Cases T17: Import helpers and JSON/CSV export UI --------------- */

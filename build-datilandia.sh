@@ -21,7 +21,7 @@ mkdir -p build
   cat src/datilandia/i18n/messages.js
   printf '\n'
   cat src/html/datilandia/i18n-close-main-open.html
-  cat_files "${ENGINE_FILES[@]}" "${DATILANDIA_UI_FILES[@]}"
+  cat_files "${ENGINE_FILES[@]}" "${DATILANDIA_TEST_FILES[@]}" "${DATILANDIA_UI_FILES[@]}"
   cat src/html/datilandia/tail.html
 } > "$OUT.tmp"
 
@@ -29,7 +29,7 @@ mkdir -p build
 {
   cat src/html/datilandia/head.html
   printf '<script defer src="../src/datilandia/i18n/messages.js"></script>\n'
-  cat_script_tags "../" "${ENGINE_FILES[@]}" "${DATILANDIA_UI_FILES[@]}"
+  cat_script_tags "../" "${ENGINE_FILES[@]}" "${DATILANDIA_TEST_FILES[@]}" "${DATILANDIA_UI_FILES[@]}"
   cat src/html/datilandia/modular-tail.html
 } > "$MOD.tmp"
 
@@ -37,7 +37,7 @@ mkdir -p build
 {
   cat src/html/datilandia/head.html
   printf '<script defer src="datilandia/i18n/messages.js"></script>\n'
-  cat_script_tags_rel "" "src/" "${ENGINE_FILES[@]}" "${DATILANDIA_UI_FILES[@]}"
+  cat_script_tags_rel "" "src/" "${ENGINE_FILES[@]}" "${DATILANDIA_TEST_FILES[@]}" "${DATILANDIA_UI_FILES[@]}"
   cat src/html/datilandia/modular-tail.html
 } > "$SRCMOD.tmp"
 

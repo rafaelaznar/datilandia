@@ -468,6 +468,8 @@
       ProjectGraph,
       ProjectTests,
       ScriptRunner,
+      Sibyl: globalThis.Sibyl,
+      sibyl: globalThis.sibyl,
       UiDescriptionPreview,
       UiScripts,
       UiDataLinks,

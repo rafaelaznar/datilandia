@@ -1,8 +1,8 @@
-# Pruebas SQL · Gestión empresarial (23 tablas, 499 consultas, 40 scripts)
+# Pruebas SQL · Gestión empresarial (23 tablas, 499 consultas, 47 scripts)
 
 Documento generado a partir de `pruebas-sql-empresa-es.json`.
 
-**Contenido:** 23 tablas · 499 consultas · 40 scripts.
+**Contenido:** 23 tablas · 499 consultas · 47 scripts.
 
 > Carga `pruebas-sql-empresa-es.json` con el botón **Datos** de markilandia para que las incrustaciones de este documento ejecuten cada consulta y script y muestren su resultado.
 
@@ -6856,6 +6856,425 @@ return Array.from(groups.values()).map((grupo) => ({
 
 {{script:Agrupar por dos claves (script)}}
 
+
+#### Sibyl · Ingresos por línea (script)
+
+Encadena join, group, project y orderBy de Sibyl para resumir las líneas de venta.
+
+Palabras clave: `enterprise`, `scripts`, `sibyl`, `join`, `group`, `revenue`
+
+```js
+return sibyl(tables["lineas_venta"])
+  .joinBy(tables["productos"], (linea) => linea.id_producto, (producto) => producto.id_producto)
+  .group(
+    (row) => ({ id_linea: row.id_linea }),
+    {
+      lineas: (rows) => sibyl.count(rows),
+      unidades: (rows) => sibyl.sum(rows, (row) => row.cantidad),
+      ingresos: (rows) => Math.round(sibyl.sum(rows, (row) => row.cantidad * row.precio_unitario * (1 - row.descuento_pct / 100)) * 100) / 100,
+    },
+  )
+  .joinBy(tables["lineas_producto"], (row) => row.id_linea, (linea) => linea.id_linea)
+  .project({
+    linea: (row) => row.nombre,
+    lineas: (row) => row.lineas,
+    unidades: (row) => row.unidades,
+    ingresos: (row) => row.ingresos,
+  })
+  .orderBy([(row) => row.ingresos, "desc"])
+  .toArray();
+```
+
+{{script:Sibyl · Ingresos por línea (script)}}
+
+#### Sibyl · Clientes por segmento (script)
+
+Agrupa clientes con group y combina count, count con filter y sum de Sibyl.
+
+Palabras clave: `enterprise`, `scripts`, `sibyl`, `group`, `aggregates`, `customers`
+
+```js
+const segmento = (cliente) => cliente.segmento || "Sin segmento";
+return sibyl(tables["clientes"])
+  .group(
+    (cliente) => ({ segmento: segmento(cliente) }),
+    {
+      clientes: (rows) => sibyl.count(rows),
+      activos: (rows) => sibyl.count(rows.filter((row) => row.es_activo)),
+      credito: (rows) => Math.round(sibyl.sum(rows, (row) => row.limite_credito || 0) * 100) / 100,
+    },
+  )
+  .orderBy([(row) => row.clientes, "desc"], [(row) => row.segmento, "asc"])
+  .toArray();
+```
+
+{{script:Sibyl · Clientes por segmento (script)}}
+
+#### Sibyl · Stock bajo por producto (script)
+
+Filtra existencias, cruza dos tablas con joinBy, deriva una columna y ordena.
+
+Palabras clave: `enterprise`, `scripts`, `sibyl`, `filter`, `join`, `derive`, `inventory`
+
+```js
+return sibyl(tables["existencias"])
+  .filter((row) => row.cantidad < row.nivel_reposicion)
+  .joinBy(tables["productos"], (row) => row.id_producto, (producto) => producto.id_producto)
+  .derive({ producto: (row) => row.nombre })
+  .joinBy(tables["almacenes"], (row) => row.id_almacen, (almacen) => almacen.id_almacen)
+  .project({
+    almacen: (row) => row.nombre,
+    producto: (row) => row.producto,
+    cantidad: (row) => row.cantidad,
+    nivel_reposicion: (row) => row.nivel_reposicion,
+    faltan: (row) => row.nivel_reposicion - row.cantidad,
+  })
+  .orderBy([(row) => row.faltan, "desc"], [(row) => row.producto, "asc"])
+  .take(10)
+  .toArray();
+```
+
+{{script:Sibyl · Stock bajo por producto (script)}}
+
+
+#### Sibyl · Recorrido de filas y secuencias
+
+Recorre filter, map, pluck, flatMap, takeWhile, distinct, chunk, flatten, tap, debug y el resto de pasos de fila y secuencia.
+
+Palabras clave: `sibyl`, `tour`, `filas`, `secuencias`, `filter`, `map`, `flatMap`, `tap`, `debug`
+
+```js
+const datos = tables["productos"];
+const nombre = (row) => row["nombre"];
+const numero = (row) => row["precio_unitario"];
+const bandera = (row) => row["es_activo"];
+const categoria = (row) => row["id_linea"];
+const out = [];
+const add = (operacion, resultado) => out.push({ operacion: operacion, resultado: resultado });
+const texto = (value) => Array.isArray(value) ? value.join(" · ") : String(value);
+
+add("filter", sibyl(datos).filter((row) => bandera(row)).count());
+add("map", texto(sibyl(datos).map((row) => nombre(row) + ":" + numero(row)).take(3).toArray()));
+add("pluck", texto(sibyl(datos).pluck((row) => row["nombre"]).take(3).toArray()));
+add("flatMap", texto(sibyl(datos).flatMap((row) => [nombre(row), categoria(row)]).take(4).toArray()));
+add("unnest", texto(sibyl(datos).unnest((row) => [nombre(row)]).take(2).toArray()));
+add("explode", texto(sibyl(datos).explode((row) => [nombre(row)]).take(2).toArray()));
+
+const ordenados = sibyl(datos).sortBy(numero).toArray();
+const mitad = ordenados[Math.floor(ordenados.length / 2)]["precio_unitario"];
+add("takeWhile", sibyl(ordenados).takeWhile((row) => numero(row) <= mitad).count());
+add("skipWhile", sibyl(ordenados).skipWhile((row) => numero(row) <= mitad).count());
+
+add("distinct", sibyl(datos).distinct(categoria).count());
+add("uniq", sibyl(datos).uniq(categoria).count());
+add("unique", sibyl(datos).unique(categoria).count());
+add("uniqWith", sibyl(datos).uniqWith((a, b) => categoria(a) === categoria(b)).count());
+add("compact", texto(sibyl([0, 1, false, "", null, "x", 2]).compact().toArray()));
+add("reject", sibyl(datos).reject((row) => bandera(row)).count());
+
+add("tail", sibyl(datos).tail().count());
+add("reverse", texto(sibyl(datos).reverse().take(2).pluck((row) => row["nombre"]).toArray()));
+add("slice", texto(sibyl(datos).slice(1, 4).pluck((row) => row["nombre"]).toArray()));
+add("chunk", texto(sibyl(datos).take(5).chunk(2).toArray().map((group) => group.length)));
+add("batch", texto(sibyl(datos).take(5).batch(3).toArray().map((group) => group.length)));
+add("flatten", texto(sibyl([[1, 2], [3], [4]]).flatten().toArray()));
+add("flattenDeep", texto(sibyl([[1, [2]], [[3]]]).flattenDeep().toArray()));
+add("fill", texto(sibyl(["a", "b", "c"]).fill("x", 1, 2).toArray()));
+
+const vistos = [];
+sibyl(datos).tap((row) => vistos.push(nombre(row))).take(2).toArray();
+add("tap", vistos.length);
+const dobles = [];
+sibyl(datos).peek((row) => dobles.push(numero(row) * 2)).take(2).toArray();
+add("peek", texto(dobles));
+const logs = [];
+sibyl(datos).debug("fila", (...args) => logs.push(args)).take(2).toArray();
+add("debug", logs.length);
+return out;
+```
+
+{{script:Sibyl · Recorrido de filas y secuencias}}
+
+#### Sibyl · Recorrido de conjuntos, ventanas, columnas y nulos
+
+Recorre union, intersect, without, take/skip, rename, pick, omit, derive, dropNulls, fillNull y el resto de pasos de conjuntos y columnas.
+
+Palabras clave: `sibyl`, `tour`, `conjuntos`, `columnas`, `nulos`, `union`, `rename`, `fillNull`
+
+```js
+const datos = tables["productos"];
+const id = (row) => row["id_producto"];
+const nombre = (row) => row["nombre"];
+const numero = (row) => row["precio_unitario"];
+const nulo = (row) => row["descripcion"];
+const out = [];
+const add = (operacion, resultado) => out.push({ operacion: operacion, resultado: resultado });
+const texto = (value) => Array.isArray(value) ? value.join(" · ") : String(value);
+
+const primeros = sibyl(datos).take(4).toArray();
+const segundos = sibyl(datos).skip(2).take(4).toArray();
+const subset = sibyl(datos).take(3).toArray();
+add("union", sibyl(primeros).union(segundos).count());
+add("concat", sibyl(primeros).concat(segundos).count());
+add("unionBy", sibyl(primeros).unionBy(id, segundos).count());
+add("intersect", sibyl(datos).intersect(subset, id).count());
+add("except", sibyl(datos).except(subset, id).count());
+add("difference", sibyl(datos).difference(subset, id).count());
+const ids = sibyl(datos).take(3).pluck(id).toArray();
+add("without", sibyl(ids).without(ids[0], ids[1]).count());
+add("pull", sibyl(ids).pull(ids[0]).count());
+
+add("dropRight", sibyl(datos).dropRight(2).count());
+add("initial", sibyl(datos).initial(2).count());
+add("takeRight", sibyl(datos).takeRight(2).count());
+add("take", sibyl(datos).take(3).count());
+add("skip", sibyl(datos).skip(3).count());
+add("drop", sibyl(datos).drop(3).count());
+
+add("rename", texto(Object.keys(sibyl(datos).rename({ "nombre": "nombre_visible", "precio_unitario": "valor" }).first())));
+add("rename(fn)", texto(Object.keys(sibyl(datos).rename((key) => "x_" + key).first()).slice(0, 2)));
+add("pick", texto(Object.keys(sibyl(datos).pick("id_producto", "nombre").first())));
+add("pick(object)", texto(Object.keys(Sibyl.pick(sibyl(datos).first(), "id_producto", "nombre"))));
+add("omit", texto(Object.keys(sibyl(datos).omit("descripcion").first())));
+add("omit(object)", texto(Object.keys(Sibyl.omit(sibyl(datos).first(), "descripcion"))));
+add("pickBy", texto(Object.keys(sibyl(datos).pickBy((value) => value != null).first())));
+add("pickBy(object)", texto(Object.keys(Sibyl.pickBy(sibyl(datos).first(), (value) => value != null))));
+add("derive", texto(Object.keys(sibyl(datos).derive({ doble: (row) => numero(row) * 2 }).first())));
+add("project", texto(Object.keys(sibyl(datos).project({ id: id, nombre: nombre }).first())));
+add("select", texto(Object.keys(sibyl(datos).select({ id: id }).first())));
+
+add("dropNulls", sibyl(datos).dropNulls(nulo).count());
+add("fillNull(map)", sibyl(datos).fillNull({ "descripcion": "sin dato" }).filter((row) => nulo(row) === "sin dato").count());
+add("fillNull(value)", texto(sibyl([null, "x", null]).fillNull("v").toArray()));
+return out;
+```
+
+{{script:Sibyl · Recorrido de conjuntos, ventanas, columnas y nulos}}
+
+#### Sibyl · Recorrido de agrupación, agregados, orden y PIVOT
+
+Recorre group, groupBy, todos los agregados, sort, orderBy y pivot con nombre de agregado o con función.
+
+Palabras clave: `sibyl`, `tour`, `agregados`, `group`, `orderBy`, `pivot`
+
+```js
+const datos = tables["productos"];
+const lineas = tables["lineas_producto"];
+const nombre = (row) => row["nombre"];
+const numero = (row) => row["precio_unitario"];
+const bandera = (row) => row["es_activo"];
+const categoria = (row) => row["id_linea"];
+const out = [];
+const add = (operacion, resultado) => out.push({ operacion: operacion, resultado: resultado });
+const texto = (value) => Array.isArray(value) ? value.join(" · ") : String(value);
+
+const agrupado = sibyl(datos).group(
+  (row) => ({ categoria: categoria(row) }),
+  {
+    filas: (rows) => Sibyl.count(rows),
+    suma: (rows) => Sibyl.sum(rows, numero),
+    media: (rows) => Math.round(Sibyl.avg(rows, numero) * 100) / 100,
+    minimo: (rows) => Sibyl.min(rows, numero),
+    maximo: (rows) => Sibyl.max(rows, numero),
+    distintos: (rows) => Sibyl.countDistinct(rows, nombre),
+    mediana: (rows) => Sibyl.median(rows, numero),
+    p90: (rows) => Math.round(Sibyl.percentile(rows, 90, numero) * 100) / 100,
+    desviacion: (rows) => Math.round(Sibyl.stddev(rows, numero) * 100) / 100,
+    primero: (rows) => Sibyl.first(rows, numero),
+    ultimo: (rows) => Sibyl.last(rows, numero),
+    coleccion: (rows) => Sibyl.collect(rows, numero).length,
+    cadena: (rows) => Sibyl.stringAgg(rows, nombre, " · "),
+  },
+).toArray();
+add("group", agrupado.length);
+add("group.keys", texto(Object.keys(agrupado[0])));
+add("group.suma", agrupado[0].suma);
+add("group.media", agrupado[0].media);
+add("group.minimo", agrupado[0].minimo);
+add("group.maximo", agrupado[0].maximo);
+add("group.distintos", agrupado[0].distintos);
+add("group.mediana", agrupado[0].mediana);
+add("group.p90", agrupado[0].p90);
+add("group.desviacion", agrupado[0].desviacion);
+add("group.primero", agrupado[0].primero);
+add("group.ultimo", agrupado[0].ultimo);
+add("group.coleccion", agrupado[0].coleccion);
+add("group.cadena", agrupado[0].cadena.slice(0, 40));
+
+add("groupBy", texto(sibyl(datos).groupBy(categoria).toArray().map((group) => group.values.length)));
+add("aggregate", sibyl(datos).aggregate((row) => ({ categoria: categoria(row) }), { filas: Sibyl.count }).count());
+
+const porNumero = sibyl(datos).sort((a, b) => numero(a) - numero(b) || (nombre(a) < nombre(b) ? -1 : 1)).take(3).pluck(nombre).toArray();
+add("sort", texto(porNumero));
+add("sortBy", texto(sibyl(datos).sortBy(numero, "desc").take(3).pluck(nombre).toArray()));
+add("orderBy", texto(sibyl(datos).orderBy([categoria, "asc"], [numero, "desc"]).take(3).pluck(nombre).toArray()));
+
+const pivot = sibyl(datos).joinBy(lineas, categoria, (row) => row["id_linea"]).pivot(
+  (row) => ({ linea: row["nombre"] }),
+  (row) => String(bandera(row)),
+  numero,
+  "avg",
+).toArray();
+add("pivot(avg)", pivot.length + " filas; " + Object.keys(pivot[0]).join(" · "));
+
+const nombres = ["sum", "count", "avg", "min", "max", "countDistinct", "median", "stddev", "first", "last", "collect", "stringAgg"];
+nombres.forEach((agg) => {
+  const rows = sibyl(datos).joinBy(lineas, categoria, (row) => row["id_linea"]).pivot(
+    (row) => ({ linea: row["nombre"] }),
+    (row) => String(bandera(row)),
+    numero,
+    agg,
+  ).toArray();
+  add("pivot(" + agg + ")", rows.length + " filas");
+});
+
+const pivotFn = sibyl(datos).joinBy(lineas, categoria, (row) => row["id_linea"]).pivot(
+  (row) => ({ linea: row["nombre"] }),
+  (row) => String(bandera(row)),
+  numero,
+  (rows) => Math.round(Sibyl.sum(rows, numero) * 100) / 100,
+).toArray();
+add("pivot(fn)", pivotFn.length + " filas");
+return out;
+```
+
+{{script:Sibyl · Recorrido de agrupación, agregados, orden y PIVOT}}
+
+#### Sibyl · Recorrido de reuniones, terminales y utilidades
+
+Recorre join con todos sus tipos, joinBy, crossJoin, tee, los terminales, pipe/apply/use, debug, las utilidades de valor y los errores documentados.
+
+Palabras clave: `sibyl`, `tour`, `join`, `tee`, `terminales`, `utilidades`, `debug`
+
+```js
+const datos = tables["productos"];
+const lineas = tables["lineas_producto"];
+const id = (row) => row["id_producto"];
+const nombre = (row) => row["nombre"];
+const numero = (row) => row["precio_unitario"];
+const bandera = (row) => row["es_activo"];
+const categoria = (row) => row["id_linea"];
+const out = [];
+const add = (operacion, resultado) => out.push({ operacion: operacion, resultado: resultado });
+const texto = (value) => Array.isArray(value) ? value.join(" · ") : String(value);
+const errorTipo = (fn) => { try { fn(); return false; } catch (error) { return error instanceof TypeError; } };
+
+const izquierda = sibyl(datos).take(10).toArray();
+const derecha = sibyl(lineas).take(3).toArray();
+const tipos = ["inner", "left", "right", "full", "semi", "anti"];
+tipos.forEach((kind) => {
+  add("join(" + kind + ")", sibyl(izquierda).join(derecha, (a, b) => categoria(a) === b["id_linea"], kind).count());
+});
+add("join(cross)", sibyl(izquierda).join(derecha, null, "cross").count());
+add("join(object)", sibyl(izquierda).join(derecha, { left: categoria, right: (row) => row["id_linea"] }, "inner").count());
+add("joinBy", sibyl(izquierda).joinBy(derecha, categoria, (row) => row["id_linea"], "inner").count());
+add("crossJoin", sibyl(izquierda).crossJoin(derecha).count());
+
+const [sumas, cuentas] = sibyl(datos).tee(2);
+add("tee", Math.round(sumas.reduce((acc, row) => acc + numero(row), 0) * 100) / 100 + " · " + cuentas.count());
+
+add("toArray", sibyl(datos).take(2).toArray().length);
+add("first", sibyl(datos).first()["id_producto"]);
+add("head", sibyl(datos).head()["id_producto"]);
+add("last", sibyl(datos).last()["id_producto"]);
+add("count", sibyl(datos).count());
+add("find", sibyl(datos).find((row) => bandera(row))["id_producto"]);
+add("findIndex", sibyl(datos).findIndex((row) => bandera(row)));
+add("indexOf", sibyl(datos).indexOf(datos[0]["id_producto"], id));
+add("lastIndexOf", sibyl(datos).lastIndexOf(datos[datos.length - 1]["id_producto"], id));
+add("includes", sibyl(datos).includes(datos[0]["id_producto"], id));
+add("every", sibyl(datos).every((row) => row["id_producto"] > 0));
+add("some", sibyl(datos).some((row) => bandera(row)));
+add("size", sibyl(datos).size());
+add("sample", datos.includes(sibyl(datos).sample()));
+add("minBy", sibyl(datos).minBy(numero)["id_producto"]);
+add("maxBy", sibyl(datos).maxBy(numero)["id_producto"]);
+add("keyBy", Object.keys(sibyl(datos).take(3).keyBy(id)).length);
+add("toObject", Object.keys(sibyl(datos).take(3).toObject(id, nombre)).length);
+add("reduce", sibyl(datos).take(5).reduce((acc, row) => acc + numero(row), 0));
+add("reduceRight", sibyl(datos).take(5).reduceRight((acc, row) => acc + numero(row), 0));
+let visitados = 0;
+sibyl(datos).take(3).forEach(() => { visitados += 1; });
+add("forEach", visitados);
+let cada = 0;
+sibyl(datos).take(3).each(() => { cada += 1; });
+add("each", cada);
+add("first(aggregate)", Sibyl.first(datos, numero));
+add("last(aggregate)", Sibyl.last(datos, numero));
+add("count(aggregate)", Sibyl.count(datos));
+
+add("sibyl()", sibyl(datos).count());
+add("from()", from(datos).count());
+add("Sibyl.from", Sibyl.from(datos).count());
+add("sibyl.from", sibyl.from(datos).count());
+add("Flow.from", Sibyl.Flow.from(datos).count());
+add("new Flow", new Sibyl.Flow(datos).count());
+
+const soloActivos = Sibyl.filter((row) => bandera(row));
+const tres = Sibyl.take(3);
+add("pipe", Sibyl.pipe(soloActivos, tres)(datos).count());
+add("apply", Sibyl.apply(soloActivos, tres)(datos).count());
+add("use", sibyl(datos).use(soloActivos).take(3).count());
+
+let taps = 0;
+sibyl(datos).tap(() => { taps += 1; }).take(3).toArray();
+add("tap", taps);
+let peeks = 0;
+sibyl(datos).peek(() => { peeks += 1; }).take(3).toArray();
+add("peek", peeks);
+const logs = [];
+sibyl(datos).debug("fila", (...args) => logs.push(args)).take(2).toArray();
+add("debug", logs.length);
+
+let visitas = 0;
+const perezoso = sibyl(datos).tap(() => { visitas += 1; });
+add("lazy antes", visitas);
+perezoso.take(1).toArray();
+add("lazy despues", visitas);
+const fuente = [{ n: 1 }];
+const antes = JSON.stringify(fuente);
+sibyl(fuente).map((row) => ({ n: row.n + 1 })).toArray();
+add("inmutable", JSON.stringify(fuente) === antes);
+const infinito = function* () { let i = 0; while (true) { yield { n: i }; i += 1; } };
+add("infinito", texto(sibyl(infinito()).take(3).toArray().map((row) => row.n)));
+add("Set", sibyl(new Set([1, 2, 3])).count());
+add("Map", sibyl(new Map([["a", 1], ["b", 2]])).count());
+const reutilizable = sibyl(datos).take(2);
+add("reiterable", reutilizable.count() + " · " + reutilizable.count());
+
+add("tipos", [Sibyl.isArray([]), Sibyl.isArrayBuffer(new ArrayBuffer(2)), Sibyl.isDate(new Date()), Sibyl.isFunction(() => {}), Sibyl.isString("x"), Sibyl.isPlainObject({}), Sibyl.isFinite(1), Sibyl.isInteger(1), Sibyl.isNaN(NaN), Sibyl.isNil(null), Sibyl.isNull(null), Sibyl.isUndefined(undefined)].map(String).join(" · "));
+add("castArray", Sibyl.castArray(1).length + " · " + Sibyl.castArray([1, 2]).length);
+const original = { a: { b: 1 } };
+const clon = Sibyl.cloneDeep(original);
+clon.a.b = 2;
+add("cloneDeep", original.a.b === 1 && clon.a.b === 2);
+add("isEmpty", [Sibyl.isEmpty([]), Sibyl.isEmpty({}), Sibyl.isEmpty("")].map(String).join(" · "));
+add("gt/gte", Sibyl.gt(2, 1) + " · " + Sibyl.gte(2, 2));
+add("coalesce", Sibyl.coalesce(null, undefined, 0));
+add("objects", texto([Sibyl.keys({ a: 1 }), Sibyl.values({ a: 1 }), Sibyl.toPairs({ a: 1 }), Sibyl.fromPairs([["a", 1]]), Sibyl.invert({ a: "b" }), Sibyl.mapKeys({ a: 1 }, (value, key) => key.toUpperCase()), Sibyl.assign({ a: 1 }, { b: 2 }), Sibyl.extend({ a: 1 }, { b: 2 }), Sibyl.defaults({ a: undefined }, { a: 1, b: 2 }), Sibyl.has({ a: 1 }, "a")].map((value) => JSON.stringify(value))));
+add("strings", texto([Sibyl.capitalize("hola mundo"), Sibyl.lowerFirst("Hola"), Sibyl.upperFirst("hola"), Sibyl.toLower("HOLA"), Sibyl.toUpper("hola"), Sibyl.trim("  x  "), Sibyl.padStart("7", 3, "0"), Sibyl.padEnd("7", 3, "0"), Sibyl.repeat("ab", 2), Sibyl.replace("a-b", "-", "+"), Sibyl.split("a,b", ","), Sibyl.startsWith("hello", "he"), Sibyl.endsWith("hello", "lo")]));
+add("numbers", texto([Sibyl.clamp(15, 0, 10), Sibyl.inRange(5, 0, 10), Sibyl.random(1, 1), Sibyl.range(0, 5), Sibyl.times(3, (index) => index * 2)]));
+const sumar = (a, b, c) => a + b + c;
+const dos = Sibyl.after(2, () => "ok");
+dos(); dos();
+const debounced = Sibyl.debounce(() => 1, 10);
+const throttled = Sibyl.throttle(() => 1, 10);
+debounced.cancel();
+throttled.cancel();
+add("functions", texto([Sibyl.partial(sumar, 1)(2, 3), Sibyl.bind(sumar, null, 1)(2, 3), typeof debounced, typeof throttled]));
+
+add("error filter", errorTipo(() => Sibyl.filter("nombre")));
+add("error chunk", errorTipo(() => Sibyl.chunk(0)));
+add("error orderBy", errorTipo(() => Sibyl.orderBy([[numero, "up"]])));
+add("error join", errorTipo(() => Sibyl.join([], null, "bad")));
+add("error pivot", errorTipo(() => Sibyl.pivot((row) => row, (row) => row, (row) => row, "nope")));
+add("error fillNull", errorTipo(() => Sibyl.fillNull(() => 0)));
+add("error toArray", errorTipo(() => Sibyl.toArray(42)));
+return out;
+```
+
+{{script:Sibyl · Recorrido de reuniones, terminales y utilidades}}
+
 ## Cobertura más allá de los ejemplos de salud y educación
 
 Este proyecto añade deliberadamente casos que los ejemplos `salud` y `educación` no prueban, o prueban menos:
@@ -6865,5 +7284,6 @@ Este proyecto añade deliberadamente casos que los ejemplos `salud` y `educació
 - **Rincones de la EBNF:** `VALUES` como consulta, como tabla derivada y como operando de conjuntos; `IN`/`EXISTS`/`ANY`/`ALL` sobre `VALUES`; `INTERSECT ALL` y `EXCEPT ALL`; comparaciones encadenadas; precedencia de concatenación; comparación de texto numérico; booleano frente a número; identificadores entre corchetes, alias de palabras reservadas, alias Unicode, comentarios, punto y coma y palabras clave en minúsculas.
 - **Vistas y scripts como tablas:** vista de una vista, vista con `LIMIT`, doble agregación, nombres de columna duplicados en una vista, vistas vacías, vistas parametrizadas, scripts que leen consultas, scripts que leen scripts y una consulta que reúne un script.
 - **JavaScript:** `flatMap`, `find`, `some`, `every`, `Map`, `Set`, `Object.fromEntries`, desestructuración, propagación, encadenamiento opcional, fusión de nulos, `try/catch`, recursión, `for...of`, `while`, `switch`, `JSON.parse/stringify`, aritmética de fechas y parámetros en el código.
+- **Sibyl:** `filter`, `group`, `joinBy`, `derive`, `project`, `orderBy`, `take` y `pivot` encadenados con la biblioteca funcional, con agregados `count`, `sum` y `avg`.
 - **Integridad y análisis de negocio:** comprobaciones de huérfanos para cada clave externa, claves naturales duplicadas, coherencia de fechas, cantidad entregada frente a vendida, pago frente a total de factura, uso del crédito, entregas tardías, cobertura de stock, parejas de cesta y crecimiento mensual.
 

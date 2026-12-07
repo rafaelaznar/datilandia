@@ -8,8 +8,11 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 export LC_ALL=C
 
-# Canonical engine: always datilandia's code.
+# Canonical engine: always datilandia's code. Sibyl (the functional library of
+# the JavaScript scripts) loads first, so the script runner finds it in the
+# global scope and passes it to the user code.
 ENGINE_FILES=(
+  src/sibyl/sibyl.js
   src/datilandia/engine/01-core.js
   src/datilandia/engine/02-i18n-service.js
   src/datilandia/engine/03-dialogs.js
@@ -28,6 +31,7 @@ ENGINE_FILES=(
 # Engine subset for planilandia: everything except the partial-file support,
 # which its UI does not use.
 PLANILANDIA_ENGINE_FILES=(
+  src/sibyl/sibyl.js
   src/datilandia/engine/01-core.js
   src/datilandia/engine/02-i18n-service.js
   src/datilandia/engine/03-dialogs.js
@@ -46,6 +50,7 @@ PLANILANDIA_ENGINE_FILES=(
 # Engine subset for markilandia: the original embedded engine did not carry
 # dialogs, themes, partial files, import UI helpers or project tests.
 MARKILANDIA_ENGINE_FILES=(
+  src/sibyl/sibyl.js
   src/datilandia/engine/01-core.js
   src/datilandia/engine/02-i18n-service.js
   src/datilandia/engine/05-model.js
@@ -55,6 +60,12 @@ MARKILANDIA_ENGINE_FILES=(
   src/datilandia/engine/10-sql.js
   src/datilandia/engine/11-pivot.js
   src/datilandia/engine/12-script-runner.js
+)
+
+# Sibyl's own test suite: only datilandia embeds it, because it is the only
+# application with the "Sibyl tests" button.
+DATILANDIA_TEST_FILES=(
+  src/sibyl/sibyl.test.js
 )
 
 DATILANDIA_UI_FILES=(
@@ -131,12 +142,14 @@ require_file() {
 }
 
 # Concatenates files with a newline between them. A missing file aborts the
-# build instead of producing a silently broken bundle.
+# build instead of producing a silently broken bundle. Inline scripts cannot
+# contain a literal </script: the HTML parser would close the block, so every
+# closing tag is escaped as <\/script (the same text in JavaScript).
 cat_files() {
   local f
   for f in "$@"; do
     require_file "$f"
-    cat "$f"
+    sed 's|</script|<\\/script|g' "$f"
     printf '\n'
   done
 }

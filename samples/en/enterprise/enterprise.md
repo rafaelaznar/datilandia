@@ -146,7 +146,7 @@ The PIVOT section of the project covers every clause of the grammar: axes, measu
 
 ## 6. Verification
 
-The expected results are stored as tests in the project. They were also checked with SQLite: 408 of the 418 SQLite-compatible queries match exactly, 40 of 40 scripts match, and the remaining 10 differences are documented dialect details (numeric text, boolean vs number, INTERSECT precedence and duplicate column names). The other 81 queries use PIVOT or syntax that SQLite does not implement. See `verification-sqlite.md`.
+The expected results are stored as tests in the project. They were also checked with SQLite: 408 of the 418 SQLite-compatible queries match exactly, the 40 original scripts match and the 7 new Sibyl examples are checked against their asserted result; the remaining 10 differences are documented dialect details (numeric text, boolean vs number, INTERSECT precedence and duplicate column names). The other 81 queries use PIVOT or syntax that SQLite does not implement. See `verification-sqlite.md`.
 
-The project has 539 asserted tests (499 queries and 40 scripts). Open it in datilandia or markilandia and use the **Tests** button to run the whole battery.
+The project has 546 asserted tests (499 queries and 47 scripts). Open it in datilandia or markilandia and use the **Tests** button to run the whole battery.
 

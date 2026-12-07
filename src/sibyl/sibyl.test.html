@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sibyl browser test runner</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: ui-monospace, "Cascadia Code", "Source Code Pro", monospace;
+        background: #0b0d0f;
+        color: #e7ebdf;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        background:
+          linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, .035) 1px, transparent 1px),
+          #0b0d0f;
+        background-size: 32px 32px;
+      }
+
+      main {
+        width: min(960px, calc(100% - 32px));
+        margin: 0 auto;
+        padding-block: 64px;
+      }
+
+      .eyebrow {
+        margin: 0 0 12px;
+        color: #a9f04d;
+        font-size: .75rem;
+        font-weight: 700;
+        letter-spacing: .18em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        max-width: 720px;
+        margin: 0;
+        font-size: clamp(2.25rem, 7vw, 5rem);
+        line-height: .9;
+        letter-spacing: -.07em;
+        text-wrap: balance;
+      }
+
+      .lede {
+        max-width: 70ch;
+        margin: 20px 0 0;
+        color: #aab0a4;
+        line-height: 1.55;
+      }
+
+      .lede code {
+        color: #d0ff8a;
+      }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-block: 36px 20px;
+      }
+
+      button {
+        border: 1px solid #a9f04d;
+        padding: 11px 16px;
+        background: #a9f04d;
+        color: #10130a;
+        font: inherit;
+        font-weight: 800;
+        cursor: pointer;
+      }
+
+      button:hover,
+      button:focus-visible {
+        background: #d0ff8a;
+      }
+
+      button:disabled {
+        cursor: wait;
+        opacity: .6;
+      }
+
+      #summary {
+        margin: 0;
+        color: #aab0a4;
+      }
+
+      .category {
+        margin-top: 36px;
+      }
+
+      .category-title {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        margin: 0;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #343a31;
+        font-size: 1rem;
+        letter-spacing: -.01em;
+      }
+
+      .category-summary {
+        flex: none;
+        color: #6f776b;
+        font-size: .75rem;
+        font-weight: 400;
+      }
+
+      .results {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .result {
+        display: grid;
+        grid-template-columns: 72px 1fr;
+        gap: 18px;
+        padding: 14px 0;
+        border-bottom: 1px solid #2a2f28;
+      }
+
+      .result-status {
+        color: #a9f04d;
+        font-weight: 800;
+      }
+
+      .result-name {
+        overflow-wrap: anywhere;
+      }
+
+      .result-detail {
+        grid-column: 2;
+        margin: 0;
+        color: #ff8e7a;
+        white-space: pre-wrap;
+      }
+
+      .result-failed .result-status,
+      .result-failed .result-name {
+        color: #ff8e7a;
+      }
+
+      @media (max-width: 560px) {
+        main {
+          padding-block: 40px;
+        }
+
+        .toolbar {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+
+        .category-title {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 4px;
+        }
+
+        .result {
+          grid-template-columns: 1fr;
+          gap: 6px;
+        }
+
+        .result-detail {
+          grid-column: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">SIBYL / TEST CONSOLE</p>
+      <h1>Sibyl browser test runner</h1>
+      <p class="lede">
+        Loads <code>sibyl.js</code> and <code>sibyl.test.js</code> as classic
+        scripts and runs every test grouped by category: the core suite and the
+        code-sample suite, which covers the full examples from
+        <code>ejemplos.md</code> plus README snippets, aliases, join and pivot
+        variants, and documented error cases.
+      </p>
+
+      <div class="toolbar">
+        <button id="run-tests" type="button">Run tests</button>
+        <p id="summary" aria-live="polite">Ready.</p>
+      </div>
+
+      <div id="results" aria-label="Test results"></div>
+    </main>
+
+    <script src="./sibyl.js"></script>
+    <script src="./sibyl.test.js"></script>
+    <script>
+      "use strict";
+
+      const runButton = document.querySelector("#run-tests");
+      const summary = document.querySelector("#summary");
+      const results = document.querySelector("#results");
+
+      const renderResult = (outcome) => {
+        const item = document.createElement("li");
+        const status = document.createElement("span");
+        const label = document.createElement("span");
+
+        item.className = "result";
+        status.className = "result-status";
+        label.className = "result-name";
+        label.textContent = outcome.name;
+
+        if (outcome.ok) {
+          status.textContent = "PASS";
+          item.append(status, label);
+        } else {
+          item.classList.add("result-failed");
+          status.textContent = "FAIL";
+          item.append(status, label);
+
+          const detail = document.createElement("pre");
+          detail.className = "result-detail";
+          detail.textContent =
+            outcome.error instanceof Error ? outcome.error.stack : String(outcome.error);
+          item.append(detail);
+        }
+
+        return item;
+      };
+
+      const render = (outcomes) => {
+        const groups = new Map();
+
+        for (const outcome of outcomes) {
+          const category = outcome.category ?? "Core";
+
+          if (!groups.has(category)) groups.set(category, []);
+          groups.get(category).push(outcome);
+        }
+
+        for (const [category, items] of groups) {
+          const section = document.createElement("section");
+          section.className = "category";
+
+          const heading = document.createElement("h2");
+          heading.className = "category-title";
+          heading.textContent = category;
+
+          const passed = items.filter((outcome) => outcome.ok).length;
+          const failed = items.length - passed;
+
+          const count = document.createElement("span");
+          count.className = "category-summary";
+          count.textContent = `${items.length} tests · ${passed} passed / ${failed} failed`;
+          heading.append(" ", count);
+
+          const list = document.createElement("ol");
+          list.className = "results";
+          for (const outcome of items) list.append(renderResult(outcome));
+
+          section.append(heading, list);
+          results.append(section);
+        }
+      };
+
+      async function runTests() {
+        runButton.disabled = true;
+        results.replaceChildren();
+        summary.textContent = "Running…";
+
+        try {
+          const outcomes = await globalThis.runSibylTests();
+          render(outcomes);
+
+          const passed = outcomes.filter((outcome) => outcome.ok).length;
+          const failed = outcomes.length - passed;
+          summary.textContent = `${outcomes.length} tests · ${passed} passed / ${failed} failed`;
+        } catch (error) {
+          summary.textContent = `Runner failed: ${error.message}`;
+        } finally {
+          runButton.disabled = false;
+        }
+      }
+
+      runButton.addEventListener("click", runTests);
+      runTests();
+    </script>
+  </body>
+</html>
