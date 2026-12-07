@@ -1,8 +1,8 @@
-# Pruebas SQL · Educación (8 tablas, 211 consultas, 39 scripts)
+# Pruebas SQL · Educación (8 tablas, 236 consultas, 39 scripts)
 
 Documento generado a partir de `pruebas-sql-educacion.json`.
 
-**Contenido:** 8 tablas · 211 consultas · 39 scripts.
+**Contenido:** 8 tablas · 236 consultas · 39 scripts.
 
 > Carga `pruebas-sql-educacion.json` con el botón **Datos** de markilandia para que las inserciones de este documento ejecuten cada consulta y cada script y muestren su resultado.
 
@@ -1706,6 +1706,531 @@ PIVOT (SELECT planta) BY (SELECT tiene_proyector, tipo_pizarra) FROM aulas VALUE
 ```
 
 {{query:P05 · Aulas por planta, proyector y pizarra}}
+
+##### P06 · Una dimensión con CASE
+
+Cualquier expresión escalar puede ser dimensión: aquí CASE convierte la nota en un tramo. Las dimensiones no admiten agregados, pero sí CASE, aritmética o funciones de texto. El alias AS calificacion es el nombre visible de la fila.
+
+Palabras clave: `pivot`, `tabla dinámica`, `expresion`, `case`
+
+```sql
+-- Una dimensión puede ser una expresión, no solo una columna.
+-- CASE clasifica la nota en cuatro tramos; el alias da nombre a la fila.
+PIVOT
+  (SELECT CASE
+            WHEN nota >= 9 THEN 'Sobresaliente'
+            WHEN nota >= 7 THEN 'Notable'
+            WHEN nota >= 5 THEN 'Aprobado'
+            ELSE 'Suspenso'
+          END AS calificacion)
+BY
+  (SELECT curso_academico)          -- una columna del origen
+FROM matriculas
+WHERE nota IS NOT NULL              -- filtro base: las notas nulas no cuentan
+VALUES COUNT(*) AS matriculas;
+```
+
+{{query:P06 · Una dimensión con CASE}}
+
+##### P07 · Columnas de tres niveles y subtotales
+
+El eje BY admite varias dimensiones y TOTALS COLUMNS puede pedir un SUBTOTAL BY por cada nivel que no sea el último. POSITION BEFORE coloca el subtotal antes de sus columnas y AS admite {value} y {dim} en la etiqueta.
+
+Palabras clave: `pivot`, `tabla dinámica`, `columnas`, `subtotal`
+
+```sql
+-- Tres dimensiones de columna: proyector, pizarra y aula grande.
+-- SUBTOTAL BY se puede pedir para cualquier nivel menos el último.
+PIVOT
+  (SELECT planta)
+BY
+  (SELECT tiene_proyector, tipo_pizarra, capacidad >= 50 AS aula_grande)
+FROM aulas
+VALUES COUNT(*) AS aulas
+TOTALS COLUMNS SUBTOTAL BY tiene_proyector POSITION BEFORE AS 'Proyector {value}'
+       COLUMNS SUBTOTAL BY tipo_pizarra AS 'Pizarra {value}'
+       COLUMNS GRAND AS 'Todas las aulas';
+```
+
+{{query:P07 · Columnas de tres niveles y subtotales}}
+
+##### P08 · Nulos con etiqueta en los dos ejes
+
+NULLS AS 'texto' da un nombre legible al miembro nulo de una dimensión. Se puede usar en filas y en columnas a la vez; sin NULLS, el miembro aparece como (null).
+
+Palabras clave: `pivot`, `tabla dinámica`, `nulos`, `etiqueta`
+
+```sql
+-- El miembro nulo se puede etiquetar en los dos ejes.
+PIVOT
+  (SELECT tipo_pizarra NULLS AS '(sin pizarra)')
+BY
+  (SELECT CASE WHEN tiene_proyector THEN 'con proyector' END AS proyector
+          NULLS AS '(sin proyector)')
+FROM aulas
+VALUES COUNT(*) AS aulas;
+```
+
+{{query:P08 · Nulos con etiqueta en los dos ejes}}
+
+##### P09 · Ocultar el miembro nulo
+
+NULLS HIDE oculta el miembro nulo de la presentación, pero sus filas siguen contando en los totales (INCLUDE HIDDEN es el valor por defecto). Compara el total general con la suma de las filas visibles.
+
+Palabras clave: `pivot`, `tabla dinámica`, `nulos`, `ocultar`
+
+```sql
+-- NULLS HIDE oculta el idioma nulo, pero no lo quita del cálculo.
+PIVOT
+  (SELECT idioma NULLS HIDE)
+BY
+  (SELECT es_obligatoria)
+FROM asignaturas
+VALUES COUNT(*) AS asignaturas
+TOTALS ROWS GRAND INCLUDE HIDDEN;  -- el total incluye las 4 filas ocultas
+```
+
+{{query:P09 · Ocultar el miembro nulo}}
+
+##### P10 · Excluir las filas nulas
+
+NULLS EXCLUDE es distinto de HIDE: elimina del origen las filas con NULL en esa dimensión. Por eso los totales bajan. Se aplica a los dos ejes si se declara en los dos.
+
+Palabras clave: `pivot`, `tabla dinámica`, `nulos`, `excluir`
+
+```sql
+-- NULLS EXCLUDE quita las filas nulas del origen, no solo de la vista.
+PIVOT
+  (SELECT tipo_pizarra NULLS EXCLUDE)
+BY
+  (SELECT tiene_proyector NULLS EXCLUDE)
+FROM aulas
+VALUES COUNT(*) AS aulas
+TOTALS ROWS GRAND COLUMNS GRAND;      -- solo quedan las 12 aulas con pizarra
+```
+
+{{query:P10 · Excluir las filas nulas}}
+
+##### P11 · TOP con un agregado propio
+
+TOP n BY agregado conserva los n mejores miembros de la última dimensión de su eje, ordenados por ese agregado. Los empates se desempatan por el valor del miembro. Las medidas de VALUES pueden ser distintas del agregado que ordena.
+
+Palabras clave: `pivot`, `tabla dinámica`, `top`, `ranking`
+
+```sql
+-- TOP 5 edificios por plazas; el ranking usa SUM, aunque también mostramos COUNT.
+PIVOT
+  (SELECT e.nombre AS edificio TOP 5 BY SUM(a.capacidad))
+BY
+  (SELECT a.tiene_proyector)
+FROM aulas AS a
+INNER JOIN edificios AS e ON e.id_edificio = a.id_edificio
+VALUES SUM(a.capacidad) AS plazas,
+       COUNT(*) AS aulas
+TOTALS ROWS GRAND EXCLUDE HIDDEN;
+```
+
+{{query:P11 · TOP con un agregado propio}}
+
+##### P12 · BOTTOM sin agregado BY
+
+Si TOP/BOTTOM no lleva BY, el ranking usa la primera medida de VALUES. Aquí BOTTOM 2 elige las dos pizarras con menos aulas según COUNT(*), la primera medida.
+
+Palabras clave: `pivot`, `tabla dinámica`, `bottom`, `ranking`
+
+```sql
+-- BOTTOM sin BY: ordena por la primera medida, COUNT(*).
+PIVOT
+  (SELECT planta)
+BY
+  (SELECT tipo_pizarra BOTTOM 2)
+FROM aulas
+VALUES COUNT(*) AS aulas,
+       SUM(capacidad) AS plazas;
+```
+
+{{query:P12 · BOTTOM sin agregado BY}}
+
+##### P13 · WITHIN PARENT: ranking por grupo
+
+WITHIN PARENT hace el TOP/BOTTOM dentro de cada grupo del nivel anterior. Aquí se piden los dos estados con más matrículas de cada sede, no los dos del total.
+
+Palabras clave: `pivot`, `tabla dinámica`, `within parent`, `ranking`
+
+```sql
+-- TOP 2 estados DENTRO de cada sede (WITHIN PARENT).
+PIVOT
+  (SELECT s.nombre AS sede, m.estado AS estado TOP 2 BY COUNT(*) WITHIN PARENT)
+BY
+  (SELECT m.curso_academico)
+FROM matriculas AS m
+INNER JOIN estudiantes AS es ON es.id_estudiante = m.id_estudiante
+INNER JOIN sedes AS s ON s.id_sede = es.id_sede
+VALUES COUNT(*) AS matriculas;
+```
+
+{{query:P13 · WITHIN PARENT: ranking por grupo}}
+
+##### P14 · OTHERS AS en las columnas
+
+OTHERS AS 'texto' agrupa en un miembro sintético todos los miembros que no entran en el TOP/BOTTOM. Ese miembro va al final y suma sus celdas. Es la forma de no perder el resto de los datos.
+
+Palabras clave: `pivot`, `tabla dinámica`, `others`, `columnas`
+
+```sql
+-- TOP 2 pizarras por número de aulas; el resto se agrupa en una columna.
+PIVOT
+  (SELECT planta)
+BY
+  (SELECT tipo_pizarra TOP 2 BY COUNT(*) OTHERS AS 'Otras pizarras')
+FROM aulas
+VALUES COUNT(*) AS aulas,
+       SUM(capacidad) AS plazas;
+```
+
+{{query:P14 · OTHERS AS en las columnas}}
+
+##### P15 · OTHERS HIDE en las filas
+
+OTHERS HIDE oculta el miembro sintético que recoge el resto. Sin OTHERS, los miembros fuera del TOP también se ocultan; con OTHERS AS se ven agrupados y con OTHERS HIDE se calculan pero no se muestran.
+
+Palabras clave: `pivot`, `tabla dinámica`, `others`, `filas`
+
+```sql
+-- TOP 3 edificios por plazas; el resto se calcula pero no se muestra.
+PIVOT
+  (SELECT e.nombre AS edificio TOP 3 BY SUM(a.capacidad) OTHERS HIDE)
+BY
+  (SELECT a.tiene_proyector)
+FROM aulas AS a
+INNER JOIN edificios AS e ON e.id_edificio = a.id_edificio
+VALUES SUM(a.capacidad) AS plazas;
+```
+
+{{query:P15 · OTHERS HIDE en las filas}}
+
+##### P16 · ORDER BY de cada eje
+
+Cada eje tiene su propio ORDER BY, que se aplica después de agregar. Admite medidas, alias y NULLS FIRST/LAST. Sin ORDER BY, el eje va en orden ascendente con NULLS LAST; con TOP/BOTTOM manda el ranking.
+
+Palabras clave: `pivot`, `tabla dinámica`, `order by`, `orden`
+
+```sql
+-- ORDER BY después de agregar: una medida para las filas y la dimensión con NULLS FIRST para las columnas.
+PIVOT
+  (SELECT e.nombre AS edificio
+   ORDER BY SUM(a.capacidad) DESC, e.nombre ASC)
+BY
+  (SELECT tipo_pizarra
+   ORDER BY tipo_pizarra ASC NULLS FIRST)
+FROM aulas AS a
+INNER JOIN edificios AS e ON e.id_edificio = a.id_edificio
+VALUES SUM(a.capacidad) AS plazas,
+       COUNT(*) AS aulas;
+```
+
+{{query:P16 · ORDER BY de cada eje}}
+
+##### P17 · Los dos WHERE y HAVING
+
+El WHERE del eje PIVOT es el filtro base: descarta filas del origen y afecta a valores, totales y miembros de los dos ejes. El WHERE del eje BY solo elige qué columnas se ven y no cambia las celdas. HAVING filtra los miembros de fila después de agregar; por eso una fila puede sobrevivir a HAVING y mostrar una celda vacía en la columna elegida.
+
+Palabras clave: `pivot`, `tabla dinámica`, `where`, `having`
+
+```sql
+-- El WHERE de PIVOT filtra el origen; el de BY solo elige columnas.
+PIVOT
+  (SELECT id_asignatura AS asignatura WHERE nota IS NOT NULL)
+BY
+  (SELECT curso_academico WHERE curso_academico = '2024-2025')
+FROM matriculas
+VALUES COUNT(*) AS calificadas,
+       AVG(nota) AS nota_media
+HAVING COUNT(*) >= 2;             -- oculta asignaturas con una sola calificación
+```
+
+{{query:P17 · Los dos WHERE y HAVING}}
+
+##### P18 · Todas las funciones de agregado
+
+VALUES admite SUM, COUNT, AVG, MIN, MAX, MEDIAN y STDDEV, con COUNT(*) y con DISTINCT dentro del agregado. Cada medida puede tener su alias; COUNT(*) cuenta filas y COUNT(expr) cuenta valores no nulos.
+
+Palabras clave: `pivot`, `tabla dinámica`, `agregados`, `distinct`
+
+```sql
+-- Una medida por función de agregado; DISTINCT quita valores repetidos.
+PIVOT
+  (SELECT estado)
+BY
+  (SELECT es_convalidada)
+FROM matriculas
+VALUES COUNT(*) AS filas,
+       COUNT(nota) AS con_nota,
+       COUNT(DISTINCT id_estudiante) AS estudiantes,
+       SUM(nota) AS suma_notas,
+       AVG(nota) AS nota_media,
+       MIN(nota) AS nota_minima,
+       MAX(nota) AS nota_maxima,
+       MEDIAN(nota) AS mediana,
+       STDDEV(nota) AS desviacion,
+       SUM(DISTINCT nota) AS suma_sin_repetir;
+```
+
+{{query:P18 · Todas las funciones de agregado}}
+
+##### P19 · Porcentajes de fila, columna y total
+
+SHOW AS PCT_OF devuelve una proporción entre 0 y 1, no un texto con %. ROW divide por el total de la fila, COLUMN por el de la columna y GRAND por el total general. Cada porcentaje es una medida independiente.
+
+Palabras clave: `pivot`, `tabla dinámica`, `porcentaje`, `pct_of`
+
+```sql
+-- Tres formas de porcentaje en la misma tabla.
+PIVOT
+  (SELECT estado)
+BY
+  (SELECT curso_academico)
+FROM matriculas
+VALUES COUNT(*) AS total,
+       COUNT(*) SHOW AS PCT_OF ROW AS pct_fila,
+       COUNT(*) SHOW AS PCT_OF COLUMN AS pct_columna,
+       COUNT(*) SHOW AS PCT_OF GRAND AS pct_total;
+```
+
+{{query:P19 · Porcentajes de fila, columna y total}}
+
+##### P20 · Porcentajes respecto al padre
+
+PCT_OF PARENT_ROW divide cada celda por el total de su grupo del nivel anterior en las filas; PCT_OF PARENT_COLUMN hace lo mismo en las columnas. El padre es el SUBTOTAL BY configurado en TOTALS para ese eje, así que hay que declararlo; sin subtotal se usa el total general.
+
+Palabras clave: `pivot`, `tabla dinámica`, `porcentaje`, `parent`
+
+```sql
+-- PARENT_ROW y PARENT_COLUMN necesitan dos dimensiones en su eje.
+PIVOT
+  (SELECT s.nombre AS sede, m.estado AS estado)
+BY
+  (SELECT m.curso_academico AS curso, m.es_convalidada AS convalidada)
+FROM matriculas AS m
+INNER JOIN estudiantes AS es ON es.id_estudiante = m.id_estudiante
+INNER JOIN sedes AS s ON s.id_sede = es.id_sede
+VALUES COUNT(*) AS matriculas,
+       COUNT(*) SHOW AS PCT_OF PARENT_ROW AS pct_fila_padre,
+       COUNT(*) SHOW AS PCT_OF PARENT_COLUMN AS pct_columna_padre
+TOTALS ROWS SUBTOTAL BY sede
+       COLUMNS SUBTOTAL BY curso;
+```
+
+{{query:P20 · Porcentajes respecto al padre}}
+
+##### P21 · TOTALS ALL con opciones
+
+TOTALS ALL genera un subtotal por cada nivel y el total general en los dos ejes. Las opciones POSITION, AS, COMPUTE, ONLY e INCLUDE/EXCLUDE HIDDEN se aplican a todos esos totales. COMPUTE CELLS reconstruye el total sumando las celdas visibles.
+
+Palabras clave: `pivot`, `tabla dinámica`, `totales`, `compute cells`
+
+```sql
+-- TOTALS ALL aplica las mismas opciones a todos los totales.
+-- ONLY limita los totales a la medida «aulas» y COMPUTE CELLS los calcula
+-- desde las celdas visibles; POSITION BEFORE los pone delante.
+PIVOT
+  (SELECT planta, tipo_pizarra)
+BY
+  (SELECT tiene_proyector)
+FROM aulas
+VALUES COUNT(*) AS aulas,
+       SUM(capacidad) AS plazas
+TOTALS ALL POSITION BEFORE ONLY aulas COMPUTE CELLS;
+```
+
+{{query:P21 · TOTALS ALL con opciones}}
+
+##### P22 · Totales por eje con etiquetas
+
+En la forma por ejes se eligen ROWS o COLUMNS y se añaden GRAND o SUBTOTAL BY. Cada total acepta POSITION, AS (con {value} y {dim}), COMPUTE, ONLY y al final INCLUDE/EXCLUDE HIDDEN. Aquí los totales excluyen los miembros ocultos.
+
+Palabras clave: `pivot`, `tabla dinámica`, `totales`, `subtotal`
+
+```sql
+-- Un subtotal de filas antes del grupo y un total general de columnas.
+PIVOT
+  (SELECT planta, tipo_pizarra)
+BY
+  (SELECT tiene_proyector, capacidad >= 50 AS aula_grande)
+FROM aulas
+VALUES COUNT(*) AS aulas,
+       SUM(capacidad) AS plazas
+TOTALS ROWS SUBTOTAL BY planta POSITION BEFORE AS 'Subtotal {value}'
+       ROWS GRAND AS 'Total de filas'
+       COLUMNS SUBTOTAL BY tiene_proyector AS 'Proyector {value}'
+       COLUMNS GRAND AS 'Total de columnas'
+       EXCLUDE HIDDEN;
+```
+
+{{query:P22 · Totales por eje con etiquetas}}
+
+##### P23 · Sin totales
+
+TOTALS NONE es explícito y equivale a no escribir TOTALS. Sirve para documentar que la ausencia de totales es intencionada.
+
+Palabras clave: `pivot`, `tabla dinámica`, `totales`, `none`
+
+```sql
+-- TOTALS NONE deja la tabla sin totales, igual que omitir TOTALS.
+PIVOT
+  (SELECT estado)
+BY
+  (SELECT curso_academico)
+FROM matriculas
+VALUES COUNT(*) AS matriculas
+TOTALS NONE;
+```
+
+{{query:P23 · Sin totales}}
+
+##### P24 · Relleno por medida y relleno global
+
+FILL EMPTY rellena una celda sin filas; FILL NULLVALUE, una celda con filas pero agregado nulo. Un FILL dentro de la medida manda sobre el global, y el global sobre el valor por defecto (COUNT rellena las celdas vacías con 0). Aquí SUM y AVG muestran la diferencia entre vacío y nulo, COUNT(nota) lleva FILL 0 propio y SUM(1) lleva FILL NULL para dejar la celda vacía.
+
+Palabras clave: `pivot`, `tabla dinámica`, `relleno`, `fill`
+
+```sql
+-- La medida AVG tiene su propio FILL; el global rellena el resto.
+PIVOT
+  (SELECT estado)
+BY
+  (SELECT curso_academico)
+FROM matriculas
+VALUES SUM(nota) AS suma_notas,
+       AVG(nota) AS media,
+       COUNT(nota) AS calificadas FILL 0,
+       SUM(1) AS filas FILL NULL
+TOTALS NONE
+FILL EMPTY '–', NULLVALUE 'n/d';
+```
+
+{{query:P24 · Relleno por medida y relleno global}}
+
+##### P25 · Un solo valor de relleno
+
+FILL 'texto' rellena a la vez las celdas vacías y las nulas. Es la forma corta de FILL EMPTY 'texto', NULLVALUE 'texto'.
+
+Palabras clave: `pivot`, `tabla dinámica`, `relleno`, `fill`
+
+```sql
+-- FILL con un solo valor vale para celdas vacías y nulas.
+PIVOT
+  (SELECT estado)
+BY
+  (SELECT curso_academico)
+FROM matriculas
+VALUES AVG(nota) AS nota_media
+TOTALS NONE
+FILL 'sin dato';
+```
+
+{{query:P25 · Un solo valor de relleno}}
+
+##### P26 · Medidas en las filas
+
+MEASURES ON ROWS cambia la presentación: cada medida ocupa una fila y las dimensiones del eje BY siguen siendo columnas. MEASURES ON COLUMNS es el valor por defecto.
+
+Palabras clave: `pivot`, `tabla dinámica`, `medidas`, `rows`
+
+```sql
+-- Las medidas pasan al eje de filas; las columnas son los cursos.
+PIVOT
+  (SELECT estado)
+BY
+  (SELECT curso_academico)
+FROM matriculas
+VALUES COUNT(*) AS matriculas,
+       AVG(nota) AS nota_media
+TOTALS ROWS GRAND COLUMNS GRAND
+MEASURES ON ROWS;
+```
+
+{{query:P26 · Medidas en las filas}}
+
+##### P27 · PIVOT desde una tabla derivada
+
+El FROM de PIVOT es un FROM normal: admite una tabla derivada con alias. Aquí se filtra y se prepara el origen antes de pivotar, de modo que el filtro afecta a todo el PIVOT sin repetirlo.
+
+Palabras clave: `pivot`, `tabla dinámica`, `tabla derivada`, `origen`
+
+```sql
+-- La fuente puede ser una tabla derivada (subconsulta en el FROM).
+PIVOT
+  (SELECT SUBSTR(fecha_matricula, 1, 7) AS mes)
+BY
+  (SELECT estado)
+FROM (SELECT fecha_matricula, estado
+      FROM matriculas
+      WHERE nota IS NOT NULL) AS t
+VALUES COUNT(*) AS matriculas;
+```
+
+{{query:P27 · PIVOT desde una tabla derivada}}
+
+##### P28 · PIVOT desde una consulta guardada
+
+Una consulta guardada se puede leer como una tabla (vista). El PIVOT usa su resultado como origen, igual que una tabla: la consulta se ejecuta antes y se materializa.
+
+Palabras clave: `pivot`, `tabla dinámica`, `vista`, `consulta`
+
+```sql
+-- Una consulta guardada (vista) también sirve de origen.
+PIVOT
+  (SELECT planta)
+BY
+  (SELECT capacidad >= 60 AS aula_muy_grande)
+FROM [A03 · Aulas grandes (>= 55 plazas)]
+VALUES COUNT(*) AS aulas,
+       SUM(capacidad) AS plazas;
+```
+
+{{query:P28 · PIVOT desde una consulta guardada}}
+
+##### P29 · Parámetros dentro del PIVOT
+
+Los parámetros {{ … }} se resuelven sobre el texto del PIVOT antes de generar sus SELECT internos. Cada desplegable conserva su valor aunque el PIVOT se ejecute como varias consultas; aquí hay un rango y una lista.
+
+Palabras clave: `pivot`, `tabla dinámica`, `parametros`
+
+```sql
+-- Dos parámetros: un rango y una lista con etiqueta.
+PIVOT
+  (SELECT estado
+   WHERE id_sede = {{ 1..4 | Sede }}
+     AND curso_academico IN {{ SELECT curso_academico FROM matriculas GROUP BY curso_academico ORDER BY curso_academico | Curso }})
+BY
+  (SELECT es_convalidada)
+FROM matriculas AS m
+INNER JOIN estudiantes AS es ON es.id_estudiante = m.id_estudiante
+VALUES COUNT(*) AS matriculas;
+```
+
+{{query:P29 · Parámetros dentro del PIVOT}}
+
+##### P30 · HAVING sobre una medida
+
+HAVING filtra los miembros de fila después de agregar: no elimina filas del origen, solo oculta los grupos que no cumplen la condición. Se escriben las expresiones (SUM(nota) > 100), no los alias de las medidas.
+
+Palabras clave: `pivot`, `tabla dinámica`, `having`, `filtro`
+
+```sql
+-- HAVING oculta grupos ya agregados; no es un WHERE.
+PIVOT
+  (SELECT estado)
+BY
+  (SELECT curso_academico)
+FROM matriculas
+VALUES COUNT(*) AS matriculas,
+       SUM(nota) AS suma_notas
+HAVING COUNT(*) > 5;             -- anulada (3 matrículas) desaparece
+```
+
+{{query:P30 · HAVING sobre una medida}}
 
 #### K · CASE e IF
 
@@ -3804,7 +4329,7 @@ return out;
 
 Script que sirve de origen de un parámetro: devuelve el id y el nombre de cada sede.
 
-Palabras clave: `educacion`, `parametros`, `origen`, `script`
+Palabras clave: `educacion`, `parámetros`, `origen`, `script`
 
 ```js
 return tables["sedes"].map((sede) => ({
@@ -3819,7 +4344,7 @@ return tables["sedes"].map((sede) => ({
 
 Script parametrizado: la nota mínima se elige en un desplegable de 5 a 10.
 
-Palabras clave: `educacion`, `parametros`, `rango`, `script`
+Palabras clave: `educacion`, `parámetros`, `rango`, `script`
 
 ```js
 const notaMinima = {{ 5..10 | Nota mínima }};
@@ -3838,7 +4363,7 @@ return tables["matriculas"]
 
 Script parametrizado dos veces: nota mínima y nota máxima, cada una con su desplegable.
 
-Palabras clave: `educacion`, `parametros`, `varios`, `script`
+Palabras clave: `educacion`, `parámetros`, `varios`, `script`
 
 ```js
 const notaMinima = {{ 5..10 | Nota mínima }};

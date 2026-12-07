@@ -1,7 +1,7 @@
 {
   "format": "datilandia",
   "version": 2,
-  "name": "Pruebas SQL · Educación (8 tablas, 211 consultas, 39 scripts)",
+  "name": "Pruebas SQL · Educación (8 tablas, 236 consultas, 39 scripts)",
   "folders": [
     "A · Básicas y agregados",
     "B · Uniones (join)",
@@ -10395,6 +10395,1836 @@
             1,
             10,
             16
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P06 · Una dimensión con CASE",
+      "description": "Cualquier expresión escalar puede ser dimensión: aquí CASE convierte la nota en un tramo. Las dimensiones no admiten agregados, pero sí CASE, aritmética o funciones de texto. El alias AS calificacion es el nombre visible de la fila.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "expresion",
+        "case"
+      ],
+      "sql": "-- Una dimensión puede ser una expresión, no solo una columna.\n-- CASE clasifica la nota en cuatro tramos; el alias da nombre a la fila.\nPIVOT\n  (SELECT CASE\n            WHEN nota >= 9 THEN 'Sobresaliente'\n            WHEN nota >= 7 THEN 'Notable'\n            WHEN nota >= 5 THEN 'Aprobado'\n            ELSE 'Suspenso'\n          END AS calificacion)\nBY\n  (SELECT curso_academico)          -- una columna del origen\nFROM matriculas\nWHERE nota IS NOT NULL              -- filtro base: las notas nulas no cuentan\nVALUES COUNT(*) AS matriculas;",
+      "assert": {
+        "columns": [
+          "calificacion",
+          "2024-2025",
+          "2025-2026"
+        ],
+        "rows": [
+          [
+            "Aprobado",
+            11,
+            0
+          ],
+          [
+            "Notable",
+            11,
+            4
+          ],
+          [
+            "Sobresaliente",
+            4,
+            2
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P07 · Columnas de tres niveles y subtotales",
+      "description": "El eje BY admite varias dimensiones y TOTALS COLUMNS puede pedir un SUBTOTAL BY por cada nivel que no sea el último. POSITION BEFORE coloca el subtotal antes de sus columnas y AS admite {value} y {dim} en la etiqueta.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "columnas",
+        "subtotal"
+      ],
+      "sql": "-- Tres dimensiones de columna: proyector, pizarra y aula grande.\n-- SUBTOTAL BY se puede pedir para cualquier nivel menos el último.\nPIVOT\n  (SELECT planta)\nBY\n  (SELECT tiene_proyector, tipo_pizarra, capacidad >= 50 AS aula_grande)\nFROM aulas\nVALUES COUNT(*) AS aulas\nTOTALS COLUMNS SUBTOTAL BY tiene_proyector POSITION BEFORE AS 'Proyector {value}'\n       COLUMNS SUBTOTAL BY tipo_pizarra AS 'Pizarra {value}'\n       COLUMNS GRAND AS 'Todas las aulas';",
+      "assert": {
+        "columns": [
+          "planta",
+          "Proyector false",
+          "false · tiza · false",
+          "false · tiza · true",
+          "Pizarra tiza",
+          "false · (null) · false",
+          "Pizarra (null)",
+          "Proyector true",
+          "true · digital · false",
+          "true · digital · true",
+          "Pizarra digital",
+          "true · tiza · true",
+          "Pizarra tiza (2)",
+          "true · (null) · false",
+          "Pizarra (null) (2)",
+          "Todas las aulas"
+        ],
+        "rows": [
+          [
+            "1",
+            4,
+            2,
+            1,
+            3,
+            1,
+            1,
+            6,
+            2,
+            2,
+            4,
+            1,
+            1,
+            1,
+            1,
+            10
+          ],
+          [
+            "2",
+            1,
+            0,
+            0,
+            0,
+            1,
+            1,
+            2,
+            2,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            3
+          ],
+          [
+            "3",
+            1,
+            0,
+            0,
+            0,
+            1,
+            1,
+            2,
+            0,
+            2,
+            2,
+            0,
+            0,
+            0,
+            0,
+            3
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P08 · Nulos con etiqueta en los dos ejes",
+      "description": "NULLS AS 'texto' da un nombre legible al miembro nulo de una dimensión. Se puede usar en filas y en columnas a la vez; sin NULLS, el miembro aparece como (null).",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "nulos",
+        "etiqueta"
+      ],
+      "sql": "-- El miembro nulo se puede etiquetar en los dos ejes.\nPIVOT\n  (SELECT tipo_pizarra NULLS AS '(sin pizarra)')\nBY\n  (SELECT CASE WHEN tiene_proyector THEN 'con proyector' END AS proyector\n          NULLS AS '(sin proyector)')\nFROM aulas\nVALUES COUNT(*) AS aulas;",
+      "assert": {
+        "columns": [
+          "tipo_pizarra",
+          "con proyector",
+          "(sin proyector)"
+        ],
+        "rows": [
+          [
+            "digital",
+            8,
+            0
+          ],
+          [
+            "tiza",
+            1,
+            3
+          ],
+          [
+            "(sin pizarra)",
+            1,
+            3
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P09 · Ocultar el miembro nulo",
+      "description": "NULLS HIDE oculta el miembro nulo de la presentación, pero sus filas siguen contando en los totales (INCLUDE HIDDEN es el valor por defecto). Compara el total general con la suma de las filas visibles.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "nulos",
+        "ocultar"
+      ],
+      "sql": "-- NULLS HIDE oculta el idioma nulo, pero no lo quita del cálculo.\nPIVOT\n  (SELECT idioma NULLS HIDE)\nBY\n  (SELECT es_obligatoria)\nFROM asignaturas\nVALUES COUNT(*) AS asignaturas\nTOTALS ROWS GRAND INCLUDE HIDDEN;  -- el total incluye las 4 filas ocultas",
+      "assert": {
+        "columns": [
+          "idioma",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "español",
+            1,
+            8
+          ],
+          [
+            "inglés",
+            2,
+            1
+          ],
+          [
+            "Total general",
+            5,
+            11
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P10 · Excluir las filas nulas",
+      "description": "NULLS EXCLUDE es distinto de HIDE: elimina del origen las filas con NULL en esa dimensión. Por eso los totales bajan. Se aplica a los dos ejes si se declara en los dos.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "nulos",
+        "excluir"
+      ],
+      "sql": "-- NULLS EXCLUDE quita las filas nulas del origen, no solo de la vista.\nPIVOT\n  (SELECT tipo_pizarra NULLS EXCLUDE)\nBY\n  (SELECT tiene_proyector NULLS EXCLUDE)\nFROM aulas\nVALUES COUNT(*) AS aulas\nTOTALS ROWS GRAND COLUMNS GRAND;      -- solo quedan las 12 aulas con pizarra",
+      "assert": {
+        "columns": [
+          "tipo_pizarra",
+          "false",
+          "true",
+          "Total general"
+        ],
+        "rows": [
+          [
+            "digital",
+            0,
+            8,
+            8
+          ],
+          [
+            "tiza",
+            3,
+            1,
+            4
+          ],
+          [
+            "Total general",
+            3,
+            9,
+            12
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P11 · TOP con un agregado propio",
+      "description": "TOP n BY agregado conserva los n mejores miembros de la última dimensión de su eje, ordenados por ese agregado. Los empates se desempatan por el valor del miembro. Las medidas de VALUES pueden ser distintas del agregado que ordena.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "top",
+        "ranking"
+      ],
+      "sql": "-- TOP 5 edificios por plazas; el ranking usa SUM, aunque también mostramos COUNT.\nPIVOT\n  (SELECT e.nombre AS edificio TOP 5 BY SUM(a.capacidad))\nBY\n  (SELECT a.tiene_proyector)\nFROM aulas AS a\nINNER JOIN edificios AS e ON e.id_edificio = a.id_edificio\nVALUES SUM(a.capacidad) AS plazas,\n       COUNT(*) AS aulas\nTOTALS ROWS GRAND EXCLUDE HIDDEN;",
+      "assert": {
+        "columns": [
+          "edificio",
+          "false plazas",
+          "false aulas",
+          "true plazas",
+          "true aulas"
+        ],
+        "rows": [
+          [
+            "Aulario Pitágoras",
+            55,
+            1,
+            95,
+            2
+          ],
+          [
+            "Aulario Kepler",
+            45,
+            1,
+            90,
+            2
+          ],
+          [
+            "Edificio Ramón y Cajal",
+            35,
+            1,
+            70,
+            1
+          ],
+          [
+            "Biblioteca Central",
+            12,
+            1,
+            80,
+            1
+          ],
+          [
+            "Bloque Bolívar",
+            25,
+            1,
+            50,
+            1
+          ],
+          [
+            "Total general",
+            172,
+            5,
+            385,
+            7
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P12 · BOTTOM sin agregado BY",
+      "description": "Si TOP/BOTTOM no lleva BY, el ranking usa la primera medida de VALUES. Aquí BOTTOM 2 elige las dos pizarras con menos aulas según COUNT(*), la primera medida.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "bottom",
+        "ranking"
+      ],
+      "sql": "-- BOTTOM sin BY: ordena por la primera medida, COUNT(*).\nPIVOT\n  (SELECT planta)\nBY\n  (SELECT tipo_pizarra BOTTOM 2)\nFROM aulas\nVALUES COUNT(*) AS aulas,\n       SUM(capacidad) AS plazas;",
+      "assert": {
+        "columns": [
+          "planta",
+          "tiza aulas",
+          "tiza plazas",
+          "(null) aulas",
+          "(null) plazas"
+        ],
+        "rows": [
+          [
+            "1",
+            4,
+            190,
+            2,
+            38
+          ],
+          [
+            "2",
+            0,
+            null,
+            1,
+            12
+          ],
+          [
+            "3",
+            0,
+            null,
+            1,
+            25
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P13 · WITHIN PARENT: ranking por grupo",
+      "description": "WITHIN PARENT hace el TOP/BOTTOM dentro de cada grupo del nivel anterior. Aquí se piden los dos estados con más matrículas de cada sede, no los dos del total.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "within parent",
+        "ranking"
+      ],
+      "sql": "-- TOP 2 estados DENTRO de cada sede (WITHIN PARENT).\nPIVOT\n  (SELECT s.nombre AS sede, m.estado AS estado TOP 2 BY COUNT(*) WITHIN PARENT)\nBY\n  (SELECT m.curso_academico)\nFROM matriculas AS m\nINNER JOIN estudiantes AS es ON es.id_estudiante = m.id_estudiante\nINNER JOIN sedes AS s ON s.id_sede = es.id_sede\nVALUES COUNT(*) AS matriculas;",
+      "assert": {
+        "columns": [
+          "sede",
+          "estado",
+          "2024-2025",
+          "2025-2026"
+        ],
+        "rows": [
+          [
+            "Campus Andino",
+            "superada",
+            1,
+            1
+          ],
+          [
+            "Campus Norte",
+            "superada",
+            13,
+            2
+          ],
+          [
+            "Campus Norte",
+            "activa",
+            0,
+            7
+          ],
+          [
+            "Campus Sur",
+            "superada",
+            7,
+            2
+          ],
+          [
+            "Campus Sur",
+            "activa",
+            0,
+            2
+          ],
+          [
+            "Campus del Mar",
+            "superada",
+            5,
+            1
+          ],
+          [
+            "Campus del Mar",
+            "activa",
+            0,
+            4
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P14 · OTHERS AS en las columnas",
+      "description": "OTHERS AS 'texto' agrupa en un miembro sintético todos los miembros que no entran en el TOP/BOTTOM. Ese miembro va al final y suma sus celdas. Es la forma de no perder el resto de los datos.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "others",
+        "columnas"
+      ],
+      "sql": "-- TOP 2 pizarras por número de aulas; el resto se agrupa en una columna.\nPIVOT\n  (SELECT planta)\nBY\n  (SELECT tipo_pizarra TOP 2 BY COUNT(*) OTHERS AS 'Otras pizarras')\nFROM aulas\nVALUES COUNT(*) AS aulas,\n       SUM(capacidad) AS plazas;",
+      "assert": {
+        "columns": [
+          "planta",
+          "digital aulas",
+          "digital plazas",
+          "tiza aulas",
+          "tiza plazas",
+          "Otras pizarras aulas",
+          "Otras pizarras plazas"
+        ],
+        "rows": [
+          [
+            "1",
+            4,
+            176,
+            4,
+            190,
+            2,
+            38
+          ],
+          [
+            "2",
+            2,
+            70,
+            0,
+            null,
+            1,
+            12
+          ],
+          [
+            "3",
+            2,
+            130,
+            0,
+            null,
+            1,
+            25
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P15 · OTHERS HIDE en las filas",
+      "description": "OTHERS HIDE oculta el miembro sintético que recoge el resto. Sin OTHERS, los miembros fuera del TOP también se ocultan; con OTHERS AS se ven agrupados y con OTHERS HIDE se calculan pero no se muestran.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "others",
+        "filas"
+      ],
+      "sql": "-- TOP 3 edificios por plazas; el resto se calcula pero no se muestra.\nPIVOT\n  (SELECT e.nombre AS edificio TOP 3 BY SUM(a.capacidad) OTHERS HIDE)\nBY\n  (SELECT a.tiene_proyector)\nFROM aulas AS a\nINNER JOIN edificios AS e ON e.id_edificio = a.id_edificio\nVALUES SUM(a.capacidad) AS plazas;",
+      "assert": {
+        "columns": [
+          "edificio",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Aulario Pitágoras",
+            55,
+            95
+          ],
+          [
+            "Aulario Kepler",
+            45,
+            90
+          ],
+          [
+            "Edificio Ramón y Cajal",
+            35,
+            70
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P16 · ORDER BY de cada eje",
+      "description": "Cada eje tiene su propio ORDER BY, que se aplica después de agregar. Admite medidas, alias y NULLS FIRST/LAST. Sin ORDER BY, el eje va en orden ascendente con NULLS LAST; con TOP/BOTTOM manda el ranking.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "order by",
+        "orden"
+      ],
+      "sql": "-- ORDER BY después de agregar: una medida para las filas y la dimensión con NULLS FIRST para las columnas.\nPIVOT\n  (SELECT e.nombre AS edificio\n   ORDER BY SUM(a.capacidad) DESC, e.nombre ASC)\nBY\n  (SELECT tipo_pizarra\n   ORDER BY tipo_pizarra ASC NULLS FIRST)\nFROM aulas AS a\nINNER JOIN edificios AS e ON e.id_edificio = a.id_edificio\nVALUES SUM(a.capacidad) AS plazas,\n       COUNT(*) AS aulas;",
+      "assert": {
+        "columns": [
+          "edificio",
+          "(null) plazas",
+          "(null) aulas",
+          "digital plazas",
+          "digital aulas",
+          "tiza plazas",
+          "tiza aulas"
+        ],
+        "rows": [
+          [
+            "Aulario Pitágoras",
+            null,
+            0,
+            40,
+            1,
+            110,
+            2
+          ],
+          [
+            "Aulario Kepler",
+            null,
+            0,
+            90,
+            2,
+            45,
+            1
+          ],
+          [
+            "Edificio Ramón y Cajal",
+            null,
+            0,
+            70,
+            1,
+            35,
+            1
+          ],
+          [
+            "Biblioteca Central",
+            12,
+            1,
+            80,
+            1,
+            null,
+            0
+          ],
+          [
+            "Bloque Bolívar",
+            25,
+            1,
+            50,
+            1,
+            null,
+            0
+          ],
+          [
+            "Laboratorios Curie",
+            20,
+            1,
+            24,
+            1,
+            null,
+            0
+          ],
+          [
+            "Anexo Marina",
+            18,
+            1,
+            22,
+            1,
+            null,
+            0
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P17 · Los dos WHERE y HAVING",
+      "description": "El WHERE del eje PIVOT es el filtro base: descarta filas del origen y afecta a valores, totales y miembros de los dos ejes. El WHERE del eje BY solo elige qué columnas se ven y no cambia las celdas. HAVING filtra los miembros de fila después de agregar; por eso una fila puede sobrevivir a HAVING y mostrar una celda vacía en la columna elegida.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "where",
+        "having"
+      ],
+      "sql": "-- El WHERE de PIVOT filtra el origen; el de BY solo elige columnas.\nPIVOT\n  (SELECT id_asignatura AS asignatura WHERE nota IS NOT NULL)\nBY\n  (SELECT curso_academico WHERE curso_academico = '2024-2025')\nFROM matriculas\nVALUES COUNT(*) AS calificadas,\n       AVG(nota) AS nota_media\nHAVING COUNT(*) >= 2;             -- oculta asignaturas con una sola calificación",
+      "assert": {
+        "columns": [
+          "asignatura",
+          "2024-2025 calificadas",
+          "2024-2025 nota_media"
+        ],
+        "rows": [
+          [
+            "1",
+            4,
+            7.875
+          ],
+          [
+            "2",
+            4,
+            6.375
+          ],
+          [
+            "3",
+            2,
+            6
+          ],
+          [
+            "5",
+            4,
+            7.25
+          ],
+          [
+            "6",
+            2,
+            7
+          ],
+          [
+            "8",
+            4,
+            7
+          ],
+          [
+            "9",
+            2,
+            7
+          ],
+          [
+            "10",
+            0,
+            null
+          ],
+          [
+            "11",
+            1,
+            9
+          ],
+          [
+            "13",
+            2,
+            7.5
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P18 · Todas las funciones de agregado",
+      "description": "VALUES admite SUM, COUNT, AVG, MIN, MAX, MEDIAN y STDDEV, con COUNT(*) y con DISTINCT dentro del agregado. Cada medida puede tener su alias; COUNT(*) cuenta filas y COUNT(expr) cuenta valores no nulos.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "agregados",
+        "distinct"
+      ],
+      "sql": "-- Una medida por función de agregado; DISTINCT quita valores repetidos.\nPIVOT\n  (SELECT estado)\nBY\n  (SELECT es_convalidada)\nFROM matriculas\nVALUES COUNT(*) AS filas,\n       COUNT(nota) AS con_nota,\n       COUNT(DISTINCT id_estudiante) AS estudiantes,\n       SUM(nota) AS suma_notas,\n       AVG(nota) AS nota_media,\n       MIN(nota) AS nota_minima,\n       MAX(nota) AS nota_maxima,\n       MEDIAN(nota) AS mediana,\n       STDDEV(nota) AS desviacion,\n       SUM(DISTINCT nota) AS suma_sin_repetir;",
+      "assert": {
+        "columns": [
+          "estado",
+          "false filas",
+          "false con_nota",
+          "false estudiantes",
+          "false suma_notas",
+          "false nota_media",
+          "false nota_minima",
+          "false nota_maxima",
+          "false mediana",
+          "false desviacion",
+          "false suma_sin_repetir",
+          "true filas",
+          "true con_nota",
+          "true estudiantes",
+          "true suma_notas",
+          "true nota_media",
+          "true nota_minima",
+          "true nota_maxima",
+          "true mediana",
+          "true desviacion",
+          "true suma_sin_repetir"
+        ],
+        "rows": [
+          [
+            "activa",
+            13,
+            0,
+            11,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            0,
+            0,
+            0,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "anulada",
+            3,
+            0,
+            3,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            0,
+            0,
+            0,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "superada",
+            26,
+            26,
+            15,
+            197,
+            7.576923076923077,
+            5,
+            10,
+            7.75,
+            1.2144348772189955,
+            82.5,
+            6,
+            6,
+            6,
+            37,
+            6.166666666666667,
+            5,
+            9,
+            6,
+            1.343709624716425,
+            20
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P19 · Porcentajes de fila, columna y total",
+      "description": "SHOW AS PCT_OF devuelve una proporción entre 0 y 1, no un texto con %. ROW divide por el total de la fila, COLUMN por el de la columna y GRAND por el total general. Cada porcentaje es una medida independiente.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "porcentaje",
+        "pct_of"
+      ],
+      "sql": "-- Tres formas de porcentaje en la misma tabla.\nPIVOT\n  (SELECT estado)\nBY\n  (SELECT curso_academico)\nFROM matriculas\nVALUES COUNT(*) AS total,\n       COUNT(*) SHOW AS PCT_OF ROW AS pct_fila,\n       COUNT(*) SHOW AS PCT_OF COLUMN AS pct_columna,\n       COUNT(*) SHOW AS PCT_OF GRAND AS pct_total;",
+      "assert": {
+        "columns": [
+          "estado",
+          "2024-2025 total",
+          "2024-2025 pct_fila",
+          "2024-2025 pct_columna",
+          "2024-2025 pct_total",
+          "2025-2026 total",
+          "2025-2026 pct_fila",
+          "2025-2026 pct_columna",
+          "2025-2026 pct_total"
+        ],
+        "rows": [
+          [
+            "activa",
+            0,
+            0,
+            0,
+            0,
+            13,
+            1,
+            0.619,
+            0.2708
+          ],
+          [
+            "anulada",
+            1,
+            0.3333,
+            0.037,
+            0.0208,
+            2,
+            0.6667,
+            0.0952,
+            0.0417
+          ],
+          [
+            "superada",
+            26,
+            0.8125,
+            0.963,
+            0.5417,
+            6,
+            0.1875,
+            0.2857,
+            0.125
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P20 · Porcentajes respecto al padre",
+      "description": "PCT_OF PARENT_ROW divide cada celda por el total de su grupo del nivel anterior en las filas; PCT_OF PARENT_COLUMN hace lo mismo en las columnas. El padre es el SUBTOTAL BY configurado en TOTALS para ese eje, así que hay que declararlo; sin subtotal se usa el total general.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "porcentaje",
+        "parent"
+      ],
+      "sql": "-- PARENT_ROW y PARENT_COLUMN necesitan dos dimensiones en su eje.\nPIVOT\n  (SELECT s.nombre AS sede, m.estado AS estado)\nBY\n  (SELECT m.curso_academico AS curso, m.es_convalidada AS convalidada)\nFROM matriculas AS m\nINNER JOIN estudiantes AS es ON es.id_estudiante = m.id_estudiante\nINNER JOIN sedes AS s ON s.id_sede = es.id_sede\nVALUES COUNT(*) AS matriculas,\n       COUNT(*) SHOW AS PCT_OF PARENT_ROW AS pct_fila_padre,\n       COUNT(*) SHOW AS PCT_OF PARENT_COLUMN AS pct_columna_padre\nTOTALS ROWS SUBTOTAL BY sede\n       COLUMNS SUBTOTAL BY curso;",
+      "assert": {
+        "columns": [
+          "sede",
+          "estado",
+          "2024-2025 · false matriculas",
+          "2024-2025 · false pct_fila_padre",
+          "2024-2025 · false pct_columna_padre",
+          "2024-2025 · true matriculas",
+          "2024-2025 · true pct_fila_padre",
+          "2024-2025 · true pct_columna_padre",
+          "2024-2025 Subtotal matriculas",
+          "2024-2025 Subtotal pct_fila_padre",
+          "2024-2025 Subtotal pct_columna_padre",
+          "2025-2026 · false matriculas",
+          "2025-2026 · false pct_fila_padre",
+          "2025-2026 · false pct_columna_padre",
+          "2025-2026 Subtotal matriculas",
+          "2025-2026 Subtotal pct_fila_padre",
+          "2025-2026 Subtotal pct_columna_padre"
+        ],
+        "rows": [
+          [
+            "Campus Andino",
+            "superada",
+            1,
+            0.5,
+            0.037,
+            0,
+            0,
+            0,
+            1,
+            null,
+            null,
+            1,
+            0.5,
+            0.0476,
+            1,
+            null,
+            null
+          ],
+          [
+            "Campus Andino Subtotal",
+            "",
+            1,
+            null,
+            null,
+            0,
+            null,
+            null,
+            1,
+            null,
+            null,
+            1,
+            null,
+            null,
+            1,
+            null,
+            null
+          ],
+          [
+            "Campus Norte",
+            "activa",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            null,
+            null,
+            7,
+            0.3182,
+            0.3333,
+            7,
+            null,
+            null
+          ],
+          [
+            "Campus Norte",
+            "superada",
+            10,
+            0.4545,
+            0.3704,
+            3,
+            0.1364,
+            0.1111,
+            13,
+            null,
+            null,
+            2,
+            0.0909,
+            0.0952,
+            2,
+            null,
+            null
+          ],
+          [
+            "Campus Norte Subtotal",
+            "",
+            10,
+            null,
+            null,
+            3,
+            null,
+            null,
+            13,
+            null,
+            null,
+            9,
+            null,
+            null,
+            9,
+            null,
+            null
+          ],
+          [
+            "Campus Sur",
+            "activa",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            null,
+            null,
+            2,
+            0.1667,
+            0.0952,
+            2,
+            null,
+            null
+          ],
+          [
+            "Campus Sur",
+            "anulada",
+            1,
+            0.0833,
+            0.037,
+            0,
+            0,
+            0,
+            1,
+            null,
+            null,
+            0,
+            0,
+            0,
+            0,
+            null,
+            null
+          ],
+          [
+            "Campus Sur",
+            "superada",
+            6,
+            0.5,
+            0.2222,
+            1,
+            0.0833,
+            0.037,
+            7,
+            null,
+            null,
+            2,
+            0.1667,
+            0.0952,
+            2,
+            null,
+            null
+          ],
+          [
+            "Campus Sur Subtotal",
+            "",
+            7,
+            null,
+            null,
+            1,
+            null,
+            null,
+            8,
+            null,
+            null,
+            4,
+            null,
+            null,
+            4,
+            null,
+            null
+          ],
+          [
+            "Campus del Mar",
+            "activa",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            null,
+            null,
+            4,
+            0.3333,
+            0.1905,
+            4,
+            null,
+            null
+          ],
+          [
+            "Campus del Mar",
+            "anulada",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            null,
+            null,
+            2,
+            0.1667,
+            0.0952,
+            2,
+            null,
+            null
+          ],
+          [
+            "Campus del Mar",
+            "superada",
+            3,
+            0.25,
+            0.1111,
+            2,
+            0.1667,
+            0.0741,
+            5,
+            null,
+            null,
+            1,
+            0.0833,
+            0.0476,
+            1,
+            null,
+            null
+          ],
+          [
+            "Campus del Mar Subtotal",
+            "",
+            3,
+            null,
+            null,
+            2,
+            null,
+            null,
+            5,
+            null,
+            null,
+            7,
+            null,
+            null,
+            7,
+            null,
+            null
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P21 · TOTALS ALL con opciones",
+      "description": "TOTALS ALL genera un subtotal por cada nivel y el total general en los dos ejes. Las opciones POSITION, AS, COMPUTE, ONLY e INCLUDE/EXCLUDE HIDDEN se aplican a todos esos totales. COMPUTE CELLS reconstruye el total sumando las celdas visibles.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "totales",
+        "compute cells"
+      ],
+      "sql": "-- TOTALS ALL aplica las mismas opciones a todos los totales.\n-- ONLY limita los totales a la medida «aulas» y COMPUTE CELLS los calcula\n-- desde las celdas visibles; POSITION BEFORE los pone delante.\nPIVOT\n  (SELECT planta, tipo_pizarra)\nBY\n  (SELECT tiene_proyector)\nFROM aulas\nVALUES COUNT(*) AS aulas,\n       SUM(capacidad) AS plazas\nTOTALS ALL POSITION BEFORE ONLY aulas COMPUTE CELLS;",
+      "assert": {
+        "columns": [
+          "planta",
+          "tipo_pizarra",
+          "Total general aulas",
+          "false aulas",
+          "false plazas",
+          "true aulas",
+          "true plazas"
+        ],
+        "rows": [
+          [
+            "Total general",
+            "",
+            16,
+            6,
+            null,
+            10,
+            null
+          ],
+          [
+            "1 Subtotal",
+            "",
+            10,
+            4,
+            null,
+            6,
+            null
+          ],
+          [
+            "1",
+            "digital",
+            4,
+            0,
+            null,
+            4,
+            176
+          ],
+          [
+            "1",
+            "tiza",
+            4,
+            3,
+            135,
+            1,
+            55
+          ],
+          [
+            "1",
+            "(null)",
+            2,
+            1,
+            18,
+            1,
+            20
+          ],
+          [
+            "2 Subtotal",
+            "",
+            3,
+            1,
+            null,
+            2,
+            null
+          ],
+          [
+            "2",
+            "digital",
+            2,
+            0,
+            null,
+            2,
+            70
+          ],
+          [
+            "2",
+            "(null)",
+            1,
+            1,
+            12,
+            0,
+            null
+          ],
+          [
+            "3 Subtotal",
+            "",
+            3,
+            1,
+            null,
+            2,
+            null
+          ],
+          [
+            "3",
+            "digital",
+            2,
+            0,
+            null,
+            2,
+            130
+          ],
+          [
+            "3",
+            "(null)",
+            1,
+            1,
+            25,
+            0,
+            null
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P22 · Totales por eje con etiquetas",
+      "description": "En la forma por ejes se eligen ROWS o COLUMNS y se añaden GRAND o SUBTOTAL BY. Cada total acepta POSITION, AS (con {value} y {dim}), COMPUTE, ONLY y al final INCLUDE/EXCLUDE HIDDEN. Aquí los totales excluyen los miembros ocultos.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "totales",
+        "subtotal"
+      ],
+      "sql": "-- Un subtotal de filas antes del grupo y un total general de columnas.\nPIVOT\n  (SELECT planta, tipo_pizarra)\nBY\n  (SELECT tiene_proyector, capacidad >= 50 AS aula_grande)\nFROM aulas\nVALUES COUNT(*) AS aulas,\n       SUM(capacidad) AS plazas\nTOTALS ROWS SUBTOTAL BY planta POSITION BEFORE AS 'Subtotal {value}'\n       ROWS GRAND AS 'Total de filas'\n       COLUMNS SUBTOTAL BY tiene_proyector AS 'Proyector {value}'\n       COLUMNS GRAND AS 'Total de columnas'\n       EXCLUDE HIDDEN;",
+      "assert": {
+        "columns": [
+          "planta",
+          "tipo_pizarra",
+          "false · false aulas",
+          "false · false plazas",
+          "false · true aulas",
+          "false · true plazas",
+          "Proyector false aulas",
+          "Proyector false plazas",
+          "true · false aulas",
+          "true · false plazas",
+          "true · true aulas",
+          "true · true plazas",
+          "Proyector true aulas",
+          "Proyector true plazas",
+          "Total de columnas aulas",
+          "Total de columnas plazas"
+        ],
+        "rows": [
+          [
+            "Subtotal 1",
+            "",
+            3,
+            98,
+            1,
+            55,
+            4,
+            153,
+            3,
+            66,
+            3,
+            185,
+            6,
+            251,
+            10,
+            404
+          ],
+          [
+            "1",
+            "digital",
+            0,
+            null,
+            0,
+            null,
+            0,
+            null,
+            2,
+            46,
+            2,
+            130,
+            4,
+            176,
+            4,
+            176
+          ],
+          [
+            "1",
+            "tiza",
+            2,
+            80,
+            1,
+            55,
+            3,
+            135,
+            0,
+            null,
+            1,
+            55,
+            1,
+            55,
+            4,
+            190
+          ],
+          [
+            "1",
+            "(null)",
+            1,
+            18,
+            0,
+            null,
+            1,
+            18,
+            1,
+            20,
+            0,
+            null,
+            1,
+            20,
+            2,
+            38
+          ],
+          [
+            "Subtotal 2",
+            "",
+            1,
+            12,
+            0,
+            null,
+            1,
+            12,
+            2,
+            70,
+            0,
+            null,
+            2,
+            70,
+            3,
+            82
+          ],
+          [
+            "2",
+            "digital",
+            0,
+            null,
+            0,
+            null,
+            0,
+            null,
+            2,
+            70,
+            0,
+            null,
+            2,
+            70,
+            2,
+            70
+          ],
+          [
+            "2",
+            "(null)",
+            1,
+            12,
+            0,
+            null,
+            1,
+            12,
+            0,
+            null,
+            0,
+            null,
+            0,
+            null,
+            1,
+            12
+          ],
+          [
+            "Subtotal 3",
+            "",
+            1,
+            25,
+            0,
+            null,
+            1,
+            25,
+            0,
+            null,
+            2,
+            130,
+            2,
+            130,
+            3,
+            155
+          ],
+          [
+            "3",
+            "digital",
+            0,
+            null,
+            0,
+            null,
+            0,
+            null,
+            0,
+            null,
+            2,
+            130,
+            2,
+            130,
+            2,
+            130
+          ],
+          [
+            "3",
+            "(null)",
+            1,
+            25,
+            0,
+            null,
+            1,
+            25,
+            0,
+            null,
+            0,
+            null,
+            0,
+            null,
+            1,
+            25
+          ],
+          [
+            "Total de filas",
+            "",
+            5,
+            135,
+            1,
+            55,
+            6,
+            190,
+            5,
+            136,
+            5,
+            315,
+            10,
+            451,
+            16,
+            641
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P23 · Sin totales",
+      "description": "TOTALS NONE es explícito y equivale a no escribir TOTALS. Sirve para documentar que la ausencia de totales es intencionada.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "totales",
+        "none"
+      ],
+      "sql": "-- TOTALS NONE deja la tabla sin totales, igual que omitir TOTALS.\nPIVOT\n  (SELECT estado)\nBY\n  (SELECT curso_academico)\nFROM matriculas\nVALUES COUNT(*) AS matriculas\nTOTALS NONE;",
+      "assert": {
+        "columns": [
+          "estado",
+          "2024-2025",
+          "2025-2026"
+        ],
+        "rows": [
+          [
+            "activa",
+            0,
+            13
+          ],
+          [
+            "anulada",
+            1,
+            2
+          ],
+          [
+            "superada",
+            26,
+            6
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P24 · Relleno por medida y relleno global",
+      "description": "FILL EMPTY rellena una celda sin filas; FILL NULLVALUE, una celda con filas pero agregado nulo. Un FILL dentro de la medida manda sobre el global, y el global sobre el valor por defecto (COUNT rellena las celdas vacías con 0). Aquí SUM y AVG muestran la diferencia entre vacío y nulo, COUNT(nota) lleva FILL 0 propio y SUM(1) lleva FILL NULL para dejar la celda vacía.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "relleno",
+        "fill"
+      ],
+      "sql": "-- La medida AVG tiene su propio FILL; el global rellena el resto.\nPIVOT\n  (SELECT estado)\nBY\n  (SELECT curso_academico)\nFROM matriculas\nVALUES SUM(nota) AS suma_notas,\n       AVG(nota) AS media,\n       COUNT(nota) AS calificadas FILL 0,\n       SUM(1) AS filas FILL NULL\nTOTALS NONE\nFILL EMPTY '–', NULLVALUE 'n/d';",
+      "assert": {
+        "columns": [
+          "estado",
+          "2024-2025 suma_notas",
+          "2024-2025 media",
+          "2024-2025 calificadas",
+          "2024-2025 filas",
+          "2025-2026 suma_notas",
+          "2025-2026 media",
+          "2025-2026 calificadas",
+          "2025-2026 filas"
+        ],
+        "rows": [
+          [
+            "activa",
+            "–",
+            "–",
+            0,
+            null,
+            "n/d",
+            "n/d",
+            0,
+            13
+          ],
+          [
+            "anulada",
+            "n/d",
+            "n/d",
+            0,
+            1,
+            "n/d",
+            "n/d",
+            0,
+            2
+          ],
+          [
+            "superada",
+            184,
+            7.076923076923077,
+            26,
+            26,
+            50,
+            8.333333333333334,
+            6,
+            6
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P25 · Un solo valor de relleno",
+      "description": "FILL 'texto' rellena a la vez las celdas vacías y las nulas. Es la forma corta de FILL EMPTY 'texto', NULLVALUE 'texto'.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "relleno",
+        "fill"
+      ],
+      "sql": "-- FILL con un solo valor vale para celdas vacías y nulas.\nPIVOT\n  (SELECT estado)\nBY\n  (SELECT curso_academico)\nFROM matriculas\nVALUES AVG(nota) AS nota_media\nTOTALS NONE\nFILL 'sin dato';",
+      "assert": {
+        "columns": [
+          "estado",
+          "2024-2025",
+          "2025-2026"
+        ],
+        "rows": [
+          [
+            "activa",
+            "sin dato",
+            "sin dato"
+          ],
+          [
+            "anulada",
+            "sin dato",
+            "sin dato"
+          ],
+          [
+            "superada",
+            7.076923076923077,
+            8.333333333333334
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P26 · Medidas en las filas",
+      "description": "MEASURES ON ROWS cambia la presentación: cada medida ocupa una fila y las dimensiones del eje BY siguen siendo columnas. MEASURES ON COLUMNS es el valor por defecto.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "medidas",
+        "rows"
+      ],
+      "sql": "-- Las medidas pasan al eje de filas; las columnas son los cursos.\nPIVOT\n  (SELECT estado)\nBY\n  (SELECT curso_academico)\nFROM matriculas\nVALUES COUNT(*) AS matriculas,\n       AVG(nota) AS nota_media\nTOTALS ROWS GRAND COLUMNS GRAND\nMEASURES ON ROWS;",
+      "assert": {
+        "columns": [
+          "estado",
+          "Medida",
+          "2024-2025",
+          "2025-2026",
+          "Total general"
+        ],
+        "rows": [
+          [
+            "activa",
+            "matriculas",
+            0,
+            13,
+            13
+          ],
+          [
+            "activa",
+            "nota_media",
+            null,
+            null,
+            null
+          ],
+          [
+            "anulada",
+            "matriculas",
+            1,
+            2,
+            3
+          ],
+          [
+            "anulada",
+            "nota_media",
+            null,
+            null,
+            null
+          ],
+          [
+            "superada",
+            "matriculas",
+            26,
+            6,
+            32
+          ],
+          [
+            "superada",
+            "nota_media",
+            7.076923076923077,
+            8.333333333333334,
+            7.3125
+          ],
+          [
+            "Total general",
+            "matriculas",
+            27,
+            21,
+            48
+          ],
+          [
+            "Total general",
+            "nota_media",
+            7.076923076923077,
+            8.333333333333334,
+            7.3125
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P27 · PIVOT desde una tabla derivada",
+      "description": "El FROM de PIVOT es un FROM normal: admite una tabla derivada con alias. Aquí se filtra y se prepara el origen antes de pivotar, de modo que el filtro afecta a todo el PIVOT sin repetirlo.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "tabla derivada",
+        "origen"
+      ],
+      "sql": "-- La fuente puede ser una tabla derivada (subconsulta en el FROM).\nPIVOT\n  (SELECT SUBSTR(fecha_matricula, 1, 7) AS mes)\nBY\n  (SELECT estado)\nFROM (SELECT fecha_matricula, estado\n      FROM matriculas\n      WHERE nota IS NOT NULL) AS t\nVALUES COUNT(*) AS matriculas;",
+      "assert": {
+        "columns": [
+          "mes",
+          "superada"
+        ],
+        "rows": [
+          [
+            "2024-09",
+            26
+          ],
+          [
+            "2025-09",
+            6
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P28 · PIVOT desde una consulta guardada",
+      "description": "Una consulta guardada se puede leer como una tabla (vista). El PIVOT usa su resultado como origen, igual que una tabla: la consulta se ejecuta antes y se materializa.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "vista",
+        "consulta"
+      ],
+      "sql": "-- Una consulta guardada (vista) también sirve de origen.\nPIVOT\n  (SELECT planta)\nBY\n  (SELECT capacidad >= 60 AS aula_muy_grande)\nFROM [A03 · Aulas grandes (>= 55 plazas)]\nVALUES COUNT(*) AS aulas,\n       SUM(capacidad) AS plazas;",
+      "assert": {
+        "columns": [
+          "planta",
+          "false aulas",
+          "false plazas",
+          "true aulas",
+          "true plazas"
+        ],
+        "rows": [
+          [
+            "1",
+            2,
+            110,
+            2,
+            130
+          ],
+          [
+            "3",
+            0,
+            null,
+            1,
+            80
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P29 · Parámetros dentro del PIVOT",
+      "description": "Los parámetros {{ … }} se resuelven sobre el texto del PIVOT antes de generar sus SELECT internos. Cada desplegable conserva su valor aunque el PIVOT se ejecute como varias consultas; aquí hay un rango y una lista.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "parametros"
+      ],
+      "sql": "-- Dos parámetros: un rango y una lista con etiqueta.\nPIVOT\n  (SELECT estado\n   WHERE id_sede = {{ 1..4 | Sede }}\n     AND curso_academico IN {{ SELECT curso_academico FROM matriculas GROUP BY curso_academico ORDER BY curso_academico | Curso }})\nBY\n  (SELECT es_convalidada)\nFROM matriculas AS m\nINNER JOIN estudiantes AS es ON es.id_estudiante = m.id_estudiante\nVALUES COUNT(*) AS matriculas;",
+      "assert": {
+        "columns": [
+          "estado",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "activa",
+            7,
+            0
+          ],
+          [
+            "superada",
+            12,
+            3
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P30 · HAVING sobre una medida",
+      "description": "HAVING filtra los miembros de fila después de agregar: no elimina filas del origen, solo oculta los grupos que no cumplen la condición. Se escriben las expresiones (SUM(nota) > 100), no los alias de las medidas.",
+      "keywords": [
+        "pivot",
+        "tabla dinámica",
+        "having",
+        "filtro"
+      ],
+      "sql": "-- HAVING oculta grupos ya agregados; no es un WHERE.\nPIVOT\n  (SELECT estado)\nBY\n  (SELECT curso_academico)\nFROM matriculas\nVALUES COUNT(*) AS matriculas,\n       SUM(nota) AS suma_notas\nHAVING COUNT(*) > 5;             -- anulada (3 matrículas) desaparece",
+      "assert": {
+        "columns": [
+          "estado",
+          "2024-2025 matriculas",
+          "2024-2025 suma_notas",
+          "2025-2026 matriculas",
+          "2025-2026 suma_notas"
+        ],
+        "rows": [
+          [
+            "activa",
+            0,
+            null,
+            13,
+            null
+          ],
+          [
+            "superada",
+            26,
+            184,
+            6,
+            50
           ]
         ]
       },

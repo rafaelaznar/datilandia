@@ -1,8 +1,8 @@
-# Pruebas SQL · Gestión empresarial (23 tablas, 499 consultas, 47 scripts)
+# Pruebas SQL · Gestión empresarial (23 tablas, 505 consultas, 47 scripts)
 
 Documento generado a partir de `pruebas-sql-empresa-es.json`.
 
-**Contenido:** 23 tablas · 499 consultas · 47 scripts.
+**Contenido:** 23 tablas · 505 consultas · 47 scripts.
 
 > Carga `pruebas-sql-empresa-es.json` con el botón **Datos** de markilandia para que las incrustaciones de este documento ejecuten cada consulta y script y muestren su resultado.
 
@@ -5483,6 +5483,124 @@ PIVOT (SELECT metodo_pago) BY (SELECT w.nombre AS almacen, s.estado) FROM ventas
 ```
 
 {{query:I60 · PIVOT con dos dimensiones de columna}}
+
+#### I61 · CASE en una dimensión y dos niveles
+
+Una dimensión puede ser una expresión CASE. Se combina con otra dimensión de fila (el mes) para mostrar dos niveles y un total general. CASE no puede contener agregados.
+
+Palabras clave: `pivot`, `tabla dinámica`, `case`, `expresion`
+
+```sql
+-- CASE crea una dimensión calculada; el mes es la otra dimensión de fila.
+PIVOT
+  (SELECT SUBSTR(v.fecha_venta, 1, 7) AS mes,
+          CASE WHEN v.fecha_venta >= '2025-01-01' THEN 'reciente' ELSE 'antigua' END AS periodo)
+BY
+  (SELECT v.estado)
+FROM ventas AS v
+VALUES COUNT(*) AS ventas
+TOTALS ROWS GRAND;
+```
+
+{{query:I61 · CASE en una dimensión y dos niveles}}
+
+#### I62 · Nulos con etiqueta en las columnas
+
+NULLS AS etiqueta el miembro nulo de una dimensión de columna. Aquí NULLIF convierte el estado cancelado en nulo para demostrarlo; el resto de estados conserva su valor.
+
+Palabras clave: `pivot`, `tabla dinámica`, `nulos`, `columnas`
+
+```sql
+-- NULLIF crea un nulo a propósito y NULLS AS le da una etiqueta.
+PIVOT
+  (SELECT a.nombre AS almacen)
+BY
+  (SELECT NULLIF(v.estado, 'cancelado') AS estado NULLS AS '(no cancelado)')
+FROM ventas AS v
+INNER JOIN almacenes AS a ON a.id_almacen = v.id_almacen
+VALUES COUNT(*) AS ventas
+TOTALS ROWS GRAND;
+```
+
+{{query:I62 · Nulos con etiqueta en las columnas}}
+
+#### I63 · WITHIN PARENT y OTHERS en columnas
+
+WITHIN PARENT hace el TOP dentro de cada grupo del nivel anterior, también en el eje de columnas. OTHERS AS agrupa los métodos que no entran en el TOP de cada estado en una columna sintética al final.
+
+Palabras clave: `pivot`, `tabla dinámica`, `within parent`, `others`
+
+```sql
+-- TOP 2 métodos de pago DENTRO de cada estado; el resto va a OTHERS.
+PIVOT
+  (SELECT a.nombre AS almacen)
+BY
+  (SELECT v.estado, v.metodo_pago TOP 2 BY COUNT(*) WITHIN PARENT OTHERS AS 'Otros métodos')
+FROM ventas AS v
+INNER JOIN almacenes AS a ON a.id_almacen = v.id_almacen
+VALUES COUNT(*) AS ventas;
+```
+
+{{query:I63 · WITHIN PARENT y OTHERS en columnas}}
+
+#### I64 · TOTALS ALL con POSITION, ONLY y COMPUTE
+
+TOTALS ALL combina los subtotales de todos los niveles con el total general. Las opciones POSITION BEFORE, ONLY y COMPUTE CELLS se aplican a todos ellos; COMPUTE CELLS suma las celdas visibles en lugar de releer el origen.
+
+Palabras clave: `pivot`, `tabla dinámica`, `totales`, `compute cells`
+
+```sql
+-- Todos los totales delante y calculados desde las celdas visibles.
+PIVOT
+  (SELECT a.nombre AS almacen, v.estado)
+BY
+  (SELECT v.metodo_pago)
+FROM ventas AS v
+INNER JOIN almacenes AS a ON a.id_almacen = v.id_almacen
+INNER JOIN lineas_venta AS sl ON sl.id_venta = v.id_venta
+VALUES COUNT(*) AS lineas,
+       SUM(sl.cantidad * sl.precio_unitario) AS ingresos
+TOTALS ALL POSITION BEFORE ONLY lineas COMPUTE CELLS;
+```
+
+{{query:I64 · TOTALS ALL con POSITION, ONLY y COMPUTE}}
+
+#### I65 · PIVOT desde una vista
+
+Una consulta guardada se lee como una tabla. El PIVOT toma su resultado ya agregado como origen, elige los cinco productos con más ingresos y los cruza con un umbral de unidades.
+
+Palabras clave: `pivot`, `tabla dinámica`, `vista`, `consulta`
+
+```sql
+-- El origen es la vista G02, no una tabla base.
+PIVOT
+  (SELECT producto TOP 5 BY SUM(ingresos))
+BY
+  (SELECT unidades >= 250 AS muchas_unidades)
+FROM [G02 · Resumen de ventas por producto]
+VALUES SUM(ingresos) AS ingresos,
+       SUM(unidades) AS unidades;
+```
+
+{{query:I65 · PIVOT desde una vista}}
+
+#### I66 · PIVOT desde un script
+
+Un script que devuelve filas también se lee como una tabla. El PIVOT usa su resultado como origen: primero se ejecuta el script y después se pivotan sus columnas.
+
+Palabras clave: `pivot`, `tabla dinámica`, `script`, `origen`
+
+```sql
+-- Un script como tabla: primero se ejecuta y luego se pivota su resultado.
+PIVOT
+  (SELECT cliente TOP 5 BY SUM(ingresos))
+BY
+  (SELECT ingresos >= 35000 AS cliente_grande)
+FROM [Ingresos por cliente (script)]
+VALUES SUM(ingresos) AS ingresos;
+```
+
+{{query:I66 · PIVOT desde un script}}
 
 ### L · Léxico y alias
 

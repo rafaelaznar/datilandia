@@ -16,6 +16,7 @@ https://rafaelaznar.github.io/datilandia/
 * Simplify processes and the interface.
 * Offer the widest possible SQL dialect, and also JavaScript for scripts.
 * Bundle the **Sibyl** functional library for the scripts: `sibyl` (also `Sibyl` and `from`) is available inside every script, so rows can be filtered, grouped, joined and sorted with a fluent API without leaving the browser. Its EBNF specification, guide and test suite live in `src/sibyl/`; run `node src/sibyl/sibyl.node.js` to execute the tests.
+* The formal grammar of the SQL and PIVOT query language lives in `src/datilandia/sql.ebnf` (EBNF), next to the engine that implements it.
 * Simplify type management to three types: string, number and boolean. Dates and other complex types are for the user to handle.
 * For any change, always include tests, both internal and external, in the test files.
 * Continue with the MIT license forever.

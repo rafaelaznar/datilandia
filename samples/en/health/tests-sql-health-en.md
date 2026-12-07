@@ -1,8 +1,8 @@
-# SQL tests · Health and hospitals (20 tables, 267 queries, 42 scripts)
+# SQL tests · Health and hospitals (20 tables, 288 queries, 42 scripts)
 
 Document generated from `tests-sql-health.json`.
 
-**Contents:** 20 tables · 267 queries · 42 scripts.
+**Contents:** 20 tables · 288 queries · 42 scripts.
 
 > Load `tests-sql-health.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -2305,6 +2305,457 @@ PIVOT (SELECT severity) BY (SELECT is_chronic) FROM diagnoses VALUES COUNT(*) AS
 ```
 
 {{query:P05 · Diagnoses by severity and chronic}}
+
+##### P06 · A dimension with CASE
+
+A dimension can be any scalar expression: here CASE classifies the stay by expected days. Dimensions cannot aggregate, but they can use CASE, arithmetic or functions. The WHERE of the PIVOT axis is the base filter.
+
+Palabras clave: `pivot`, `pivot table`, `expression`, `case`
+
+```sql
+-- CASE turns expected days into a band; the alias names the row.
+PIVOT
+  (SELECT CASE
+            WHEN expected_days >= 10 THEN 'Long'
+            WHEN expected_days >= 5 THEN 'Medium'
+            ELSE 'Short'
+          END AS stay)
+BY
+  (SELECT is_emergency)
+FROM admissions
+WHERE expected_days IS NOT NULL      -- base filter: no days, no band
+VALUES COUNT(*) AS admissions,
+       AVG(cost_per_day) AS average_cost;
+```
+
+{{query:P06 · A dimension with CASE}}
+
+##### P07 · Three column levels and subtotals
+
+The BY axis accepts several dimensions and TOTALS COLUMNS can ask for a SUBTOTAL BY at every level but the last. POSITION BEFORE puts the subtotal before its columns and AS accepts {value} and {dim}.
+
+Palabras clave: `pivot`, `pivot table`, `columnas`, `subtotal`
+
+```sql
+-- Three column dimensions: type, bathroom and multiple room.
+PIVOT
+  (SELECT h.name AS hospital)
+BY
+  (SELECT r.type AS type, r.has_bathroom AS bathroom, r.num_beds >= 2 AS multiple)
+FROM rooms AS r
+INNER JOIN hospitals AS h ON h.id_hospital = r.id_hospital
+VALUES COUNT(*) AS rooms,
+       SUM(r.num_beds) AS beds
+TOTALS COLUMNS SUBTOTAL BY type POSITION BEFORE AS 'Type {value}'
+       COLUMNS SUBTOTAL BY bathroom AS 'Bathroom {value}'
+       COLUMNS GRAND AS 'All hospitals';
+```
+
+{{query:P07 · Three column levels and subtotals}}
+
+##### P08 · Labelled nulls on both axes
+
+NULLS AS 'text' gives a readable name to the null member. It can be used on rows and columns at once; without NULLS the member appears as (null). Here the null payment method is shown as “(no method)”.
+
+Palabras clave: `pivot`, `pivot table`, `nulos`, `etiqueta`
+
+```sql
+-- The null payment method is labelled; the paid axis has no nulls.
+PIVOT
+  (SELECT payment_method NULLS AS '(no method)')
+BY
+  (SELECT paid)
+FROM invoices
+VALUES COUNT(*) AS invoices,
+       SUM(amount) AS amount;
+```
+
+{{query:P08 · Labelled nulls on both axes}}
+
+##### P09 · Hide the null member
+
+NULLS HIDE hides the null member from the presentation, but its rows still count in totals. Compare the grand total with the sum of the visible rows.
+
+Palabras clave: `pivot`, `pivot table`, `nulos`, `ocultar`
+
+```sql
+-- NULLS HIDE hides the null room, but it stays in the calculation.
+PIVOT
+  (SELECT blood_group NULLS HIDE)
+BY
+  (SELECT is_chronic)
+FROM patients
+VALUES COUNT(*) AS patients
+TOTALS ROWS GRAND INCLUDE HIDDEN;  -- the total includes the 5 patients with no blood group
+```
+
+{{query:P09 · Hide the null member}}
+
+##### P10 · Exclude null rows
+
+NULLS EXCLUDE removes from the source the rows whose dimension is NULL, not just from the presentation. Here appointments with no room are excluded and, with NULLIF, emergencies from the column axis; totals go down.
+
+Palabras clave: `pivot`, `pivot table`, `nulos`, `excluir`
+
+```sql
+-- NULLS EXCLUDE removes source rows; NULLIF creates a null on purpose.
+PIVOT
+  (SELECT blood_group NULLS EXCLUDE)
+BY
+  (SELECT NULLIF(is_chronic, true) AS chronic NULLS EXCLUDE)
+FROM patients
+VALUES COUNT(*) AS patients
+TOTALS ROWS GRAND COLUMNS GRAND;   -- no null groups and no chronic patients
+```
+
+{{query:P10 · Exclude null rows}}
+
+##### P11 · TOP with its own aggregate
+
+TOP n BY aggregate keeps the n best members of the last dimension of its axis, ordered by that aggregate. Ties are broken by the member value. EXCLUDE HIDDEN makes the total add up only the visible members.
+
+Palabras clave: `pivot`, `pivot table`, `top`, `ranking`
+
+```sql
+-- TOP 5 hospitals by billed amount.
+PIVOT
+  (SELECT h.name AS hospital TOP 5 BY SUM(f.amount))
+BY
+  (SELECT f.paid)
+FROM invoices AS f
+INNER JOIN admissions AS a ON a.id_admission = f.id_admission
+INNER JOIN rooms AS r ON r.id_room = a.id_room
+INNER JOIN hospitals AS h ON h.id_hospital = r.id_hospital
+VALUES SUM(f.amount) AS amount,
+       COUNT(*) AS invoices
+TOTALS ROWS GRAND EXCLUDE HIDDEN;
+```
+
+{{query:P11 · TOP with its own aggregate}}
+
+##### P12 · BOTTOM without a BY aggregate
+
+If TOP/BOTTOM has no BY, the ranking uses the first measure in VALUES. Here BOTTOM 3 picks the three admission reasons with the fewest rows according to COUNT(*), the first measure.
+
+Palabras clave: `pivot`, `pivot table`, `bottom`, `ranking`
+
+```sql
+-- BOTTOM without BY: it ranks by the first measure, COUNT(*).
+PIVOT
+  (SELECT is_emergency)
+BY
+  (SELECT reason BOTTOM 3)
+FROM admissions
+VALUES COUNT(*) AS admissions,
+       AVG(cost_per_day) AS average_cost;
+```
+
+{{query:P12 · BOTTOM without a BY aggregate}}
+
+##### P13 · WITHIN PARENT: rank by group
+
+WITHIN PARENT runs TOP/BOTTOM inside each group of the previous level. Here it asks for the two room types with the most beds in each hospital, not the two of the whole table.
+
+Palabras clave: `pivot`, `pivot table`, `within parent`, `ranking`
+
+```sql
+-- TOP 2 room types INSIDE each hospital.
+PIVOT
+  (SELECT h.name AS hospital, r.type AS type TOP 2 BY SUM(r.num_beds) WITHIN PARENT)
+BY
+  (SELECT r.has_bathroom)
+FROM rooms AS r
+INNER JOIN hospitals AS h ON h.id_hospital = r.id_hospital
+VALUES SUM(r.num_beds) AS beds,
+       COUNT(*) AS rooms;
+```
+
+{{query:P13 · WITHIN PARENT: rank by group}}
+
+##### P14 · OTHERS AS on columns
+
+OTHERS AS 'text' groups every member left out of TOP/BOTTOM into one synthetic member. That member goes last and adds up its cells, so the rest of the data is not lost.
+
+Palabras clave: `pivot`, `pivot table`, `others`, `columnas`
+
+```sql
+-- TOP 2 types by beds; the rest is grouped in one column.
+PIVOT
+  (SELECT h.name AS hospital)
+BY
+  (SELECT r.type TOP 2 BY SUM(r.num_beds) OTHERS AS 'Other types')
+FROM rooms AS r
+INNER JOIN hospitals AS h ON h.id_hospital = r.id_hospital
+VALUES SUM(r.num_beds) AS beds,
+       COUNT(*) AS rooms;
+```
+
+{{query:P14 · OTHERS AS on columns}}
+
+##### P15 · ORDER BY on each axis
+
+Each axis has its own ORDER BY, applied after aggregation. It accepts measures, aliases and NULLS FIRST/LAST. Without ORDER BY the axis goes ascending with NULLS LAST; with TOP/BOTTOM the ranking wins.
+
+Palabras clave: `pivot`, `pivot table`, `order by`, `orden`
+
+```sql
+-- ORDER BY after aggregating: amount for rows and COUNT(*) for columns.
+PIVOT
+  (SELECT h.name AS hospital
+   ORDER BY SUM(f.amount) DESC, h.name ASC)
+BY
+  (SELECT f.payment_method
+   ORDER BY COUNT(*) DESC NULLS LAST)
+FROM invoices AS f
+INNER JOIN admissions AS a ON a.id_admission = f.id_admission
+INNER JOIN rooms AS r ON r.id_room = a.id_room
+INNER JOIN hospitals AS h ON h.id_hospital = r.id_hospital
+VALUES SUM(f.amount) AS amount,
+       COUNT(*) AS invoices;
+```
+
+{{query:P15 · ORDER BY on each axis}}
+
+##### P16 · Both WHERE clauses and HAVING
+
+The WHERE of the PIVOT axis is the base filter: it affects values, totals and members of both axes. The WHERE of the BY axis only chooses which columns are shown and does not change the cells. HAVING filters row members after aggregating.
+
+Palabras clave: `pivot`, `pivot table`, `where`, `having`
+
+```sql
+-- The PIVOT WHERE filters the source; the BY WHERE only chooses columns.
+PIVOT
+  (SELECT payment_method AS method WHERE amount > 500)
+BY
+  (SELECT paid WHERE paid = true)
+FROM invoices
+VALUES COUNT(*) AS invoices,
+       AVG(amount) AS average_amount
+HAVING COUNT(*) > 5;             -- hides methods with few invoices
+```
+
+{{query:P16 · Both WHERE clauses and HAVING}}
+
+##### P17 · Every aggregate function
+
+VALUES accepts SUM, COUNT, AVG, MIN, MAX, MEDIAN and STDDEV, with COUNT(*) and with DISTINCT inside the aggregate. Each measure can have its alias; COUNT(*) counts rows and COUNT(expr) counts non-null values.
+
+Palabras clave: `pivot`, `pivot table`, `agregados`, `distinct`
+
+```sql
+-- One measure per aggregate function over the invoices.
+PIVOT
+  (SELECT paid)
+BY
+  (SELECT payment_method IS NULL AS no_method)
+FROM invoices
+VALUES COUNT(*) AS rows,
+       COUNT(amount) AS with_amount,
+       COUNT(DISTINCT id_patient) AS patients,
+       SUM(amount) AS amount_sum,
+       AVG(amount) AS average_amount,
+       MIN(amount) AS min_amount,
+       MAX(amount) AS max_amount,
+       MEDIAN(amount) AS median_amount,
+       STDDEV(amount) AS stddev_amount,
+       SUM(DISTINCT amount) AS sum_without_repeats;
+```
+
+{{query:P17 · Every aggregate function}}
+
+##### P18 · Row, column and grand percentages
+
+SHOW AS PCT_OF returns a proportion between 0 and 1, not a text with %. ROW divides by the row total, COLUMN by the column total and GRAND by the grand total. Each percentage is an independent measure.
+
+Palabras clave: `pivot`, `pivot table`, `porcentaje`, `pct_of`
+
+```sql
+-- Three kinds of percentage in the same table.
+PIVOT
+  (SELECT payment_method)
+BY
+  (SELECT paid)
+FROM invoices
+VALUES COUNT(*) AS total,
+       COUNT(*) SHOW AS PCT_OF ROW AS pct_row,
+       COUNT(*) SHOW AS PCT_OF COLUMN AS pct_column,
+       COUNT(*) SHOW AS PCT_OF GRAND AS pct_total;
+```
+
+{{query:P18 · Row, column and grand percentages}}
+
+##### P19 · Percentages of the parent
+
+PCT_OF PARENT_ROW divides each cell by the total of its parent group on the rows; PARENT_COLUMN does the same on the columns. The parent is the SUBTOTAL BY configured in TOTALS, so it must be declared.
+
+Palabras clave: `pivot`, `pivot table`, `porcentaje`, `parent`
+
+```sql
+-- PARENT_ROW and PARENT_COLUMN need a subtotal to define the parent.
+PIVOT
+  (SELECT h.name AS hospital, f.paid AS paid)
+BY
+  (SELECT f.payment_method AS method, a.is_emergency AS emergency)
+FROM invoices AS f
+INNER JOIN admissions AS a ON a.id_admission = f.id_admission
+INNER JOIN rooms AS r ON r.id_room = a.id_room
+INNER JOIN hospitals AS h ON h.id_hospital = r.id_hospital
+VALUES COUNT(*) AS invoices,
+       COUNT(*) SHOW AS PCT_OF PARENT_ROW AS pct_parent_row,
+       COUNT(*) SHOW AS PCT_OF PARENT_COLUMN AS pct_parent_column
+TOTALS ROWS SUBTOTAL BY hospital
+       COLUMNS SUBTOTAL BY method;
+```
+
+{{query:P19 · Percentages of the parent}}
+
+##### P20 · TOTALS ALL with options
+
+TOTALS ALL creates one subtotal per level and the grand total on both axes. POSITION, AS, COMPUTE, ONLY and INCLUDE/EXCLUDE HIDDEN apply to all those totals. COMPUTE CELLS rebuilds the total by adding the visible cells.
+
+Palabras clave: `pivot`, `pivot table`, `totales`, `compute cells`
+
+```sql
+-- TOTALS ALL applies the options to every total.
+PIVOT
+  (SELECT status, type)
+BY
+  (SELECT room IS NULL AS no_room)
+FROM appointments
+VALUES COUNT(*) AS appointments,
+       SUM(duration_min) AS minutes
+TOTALS ALL POSITION BEFORE ONLY appointments COMPUTE CELLS;
+```
+
+{{query:P20 · TOTALS ALL with options}}
+
+##### P21 · Per-axis totals with labels
+
+In the per-axis form you choose ROWS or COLUMNS and add GRAND or SUBTOTAL BY. Each total accepts POSITION, AS (with {value} and {dim}), COMPUTE, ONLY and INCLUDE/EXCLUDE HIDDEN at the end. Here the totals exclude hidden members.
+
+Palabras clave: `pivot`, `pivot table`, `totales`, `subtotal`
+
+```sql
+-- A row subtotal before its group and a column grand total.
+PIVOT
+  (SELECT h.name AS hospital, r.type AS type)
+BY
+  (SELECT r.has_bathroom AS bathroom, r.num_beds >= 2 AS multiple)
+FROM rooms AS r
+INNER JOIN hospitals AS h ON h.id_hospital = r.id_hospital
+VALUES COUNT(*) AS rooms,
+       SUM(r.num_beds) AS beds
+TOTALS ROWS SUBTOTAL BY hospital POSITION BEFORE AS 'Subtotal {value}'
+       ROWS GRAND AS 'Row total'
+       COLUMNS SUBTOTAL BY bathroom AS 'Bathroom {value}'
+       COLUMNS GRAND AS 'Column total'
+       EXCLUDE HIDDEN;
+```
+
+{{query:P21 · Per-axis totals with labels}}
+
+##### P22 · Filling empty and null cells
+
+FILL EMPTY fills a cell with no rows; FILL NULLVALUE fills a cell with rows but a null aggregate. A FILL inside a measure wins over the global one, and the global wins over the default (COUNT fills with 0).
+
+Palabras clave: `pivot`, `pivot table`, `relleno`, `fill`
+
+```sql
+-- SUM and AVG show empty against null; COUNT(*) has its own FILL.
+PIVOT
+  (SELECT is_emergency)
+BY
+  (SELECT SUBSTR(discharge_date, 1, 7) AS month TOP 6 BY COUNT(*))
+FROM admissions
+VALUES SUM(expected_days) AS days,
+       AVG(expected_days) AS average_days,
+       COUNT(*) AS admissions FILL 0
+TOTALS NONE
+FILL EMPTY '–', NULLVALUE 'n/a';
+```
+
+{{query:P22 · Filling empty and null cells}}
+
+##### P23 · Measures on rows
+
+MEASURES ON ROWS changes the layout: each measure takes a row and the dimensions of the BY axis remain columns. MEASURES ON COLUMNS is the default.
+
+Palabras clave: `pivot`, `pivot table`, `medidas`, `rows`
+
+```sql
+-- Measures move to the row axis; columns are the payment states.
+PIVOT
+  (SELECT payment_method)
+BY
+  (SELECT paid)
+FROM invoices
+VALUES COUNT(*) AS invoices,
+       SUM(amount) AS amount
+TOTALS ROWS GRAND COLUMNS GRAND
+MEASURES ON ROWS;
+```
+
+{{query:P23 · Measures on rows}}
+
+##### P24 · PIVOT from a derived table
+
+The FROM of a PIVOT is a normal FROM: it accepts a derived table with an alias. Here the source is prepared before pivoting, so the filter affects the whole PIVOT without repeating it.
+
+Palabras clave: `pivot`, `pivot table`, `tabla derivada`, `origen`
+
+```sql
+-- The source can be a derived table (a subquery in FROM).
+PIVOT
+  (SELECT SUBSTR(date, 1, 7) AS month)
+BY
+  (SELECT status)
+FROM (SELECT date, status
+      FROM appointments
+      WHERE duration_min >= 30) AS t
+VALUES COUNT(*) AS appointments;
+```
+
+{{query:P24 · PIVOT from a derived table}}
+
+##### P25 · PIVOT from a saved query
+
+A saved query can be read as a table (a view). PIVOT uses its result as the source: the query runs first and is materialised.
+
+Palabras clave: `pivot`, `pivot table`, `vista`, `consulta`
+
+```sql
+-- A saved query (view) also works as a source.
+PIVOT
+  (SELECT level)
+BY
+  (SELECT num_beds >= 1000 AS large_hospital)
+FROM [A03 · Large hospitals (>= 800 beds)]
+VALUES COUNT(*) AS hospitals,
+       SUM(num_beds) AS beds;
+```
+
+{{query:P25 · PIVOT from a saved query}}
+
+##### P26 · Parameters inside PIVOT
+
+The {{ … }} parameters are resolved on the PIVOT text before its internal SELECTs are generated. Each drop-down keeps its value even though the PIVOT runs as several queries.
+
+Palabras clave: `pivot`, `pivot table`, `parameters`, `pivot`
+
+```sql
+-- Two parameters: a list and a range, both in the base filter.
+PIVOT
+  (SELECT status
+   WHERE type IN {{ SELECT type FROM appointments GROUP BY type ORDER BY type | Type }}
+     AND duration_min >= {{ 15..60 | Minimum duration }})
+BY
+  (SELECT type)
+FROM appointments
+VALUES COUNT(*) AS appointments,
+       AVG(duration_min) AS average_duration;
+```
+
+{{query:P26 · Parameters inside PIVOT}}
 
 #### K · CASE and IF
 

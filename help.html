@@ -1689,7 +1689,7 @@ TOTALS ROWS GRAND COLUMNS GRAND EXCLUDE HIDDEN;</pre>
 <li><code>TOP</code>/<code>BOTTOM</code> solo se aplica a la <b>última</b> dimensión de su eje; <code>WITHIN PARENT</code> no vale en la primera.</li>
 <li><code>SUBTOTAL BY</code> no puede usar la última dimensión de su eje.</li>
 <li>Los dos <code>WHERE</code> son predicados sobre el origen; para filtrar por una medida agregada se usa <code>HAVING</code>. En <code>HAVING</code> se escriben las expresiones (<code>SUM(importe) &gt; 100</code>), no los alias de las medidas.</li>
-<li>Los seis <a href="#es-test-files">ficheros de prueba</a> traen la carpeta <b>J · PIVOT</b> con cinco consultas variadas en modo test.</li>
+<li>Los seis <a href="#es-test-files">ficheros de prueba</a> traen ejemplos de <b>PIVOT</b> en modo test. La carpeta <b>J · PIVOT</b> de educación reúne 30 consultas que recorren toda la sintaxis —expresiones, nulos, TOP/BOTTOM, WITHIN PARENT, OTHERS, ORDER BY, porcentajes, totales, relleno, medidas en filas, orígenes y parámetros— y la de salud 26; la carpeta <b>I · PIVOT</b> de empresa reúne 66 casos sobre ventas, compras y facturación. Cada consulta lleva comentarios y una descripción para aprender la opción que demuestra.</li>
 </ul>
 </section>
 </div>
@@ -1980,6 +1980,7 @@ total_opt   = "POSITION" ( "BEFORE" | "AFTER" )
             | "COMPUTE" ( "SOURCE" | "CELLS" )
             | "ONLY" identifier { "," identifier } ;
 hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
+<p class="muted">La gramática completa, con el detalle léxico y las restricciones semánticas, está disponible como fichero EBNF en <code>src/datilandia/sql.ebnf</code>.</p>
 <ul>
 <li>Una consulta es <b>PIVOT</b> cuando su primer token es <code>PIVOT</code>. Los dos ejes son <code>SELECT</code> sin <code>FROM</code>; cada uno lleva al menos una dimensión. El <code>FROM</code> se escribe una sola vez, después de <code>BY</code>; no se repite dentro de los ejes.</li>
 <li>El <code>WHERE</code> del eje <code>PIVOT</code> es el <b>filtro base</b> (afecta a valores, totales y miembros de los dos ejes). El <code>WHERE</code> de <code>BY</code> solo <b>elige miembros de columna</b>. <code>NULLS EXCLUDE</code> elimina del origen las filas nulas de esa dimensión.</li>
@@ -3692,7 +3693,7 @@ TOTALS ROWS GRAND COLUMNS GRAND EXCLUDE HIDDEN;</pre>
 <li><code>TOP</code>/<code>BOTTOM</code> only applies to the <b>last</b> dimension of its axis; <code>WITHIN PARENT</code> is not valid on the first one.</li>
 <li><code>SUBTOTAL BY</code> cannot use the last dimension of its axis.</li>
 <li>Both <code>WHERE</code> clauses are predicates over the source; to filter by an aggregate use <code>HAVING</code>. In <code>HAVING</code> write the expressions (<code>SUM(amount) &gt; 100</code>), not the measure aliases.</li>
-<li>The six <a href="#en-test-files">test files</a> include the <b>J · PIVOT</b> folder with five varied queries in test mode.</li>
+<li>The six <a href="#en-test-files">test files</a> include <b>PIVOT</b> examples in test mode. The <b>J · PIVOT</b> folder in education gathers 30 queries that cover the whole syntax —expressions, nulls, TOP/BOTTOM, WITHIN PARENT, OTHERS, ORDER BY, percentages, totals, fill, measures on rows, sources and parameters— and the one in health gathers 26; the <b>I · PIVOT</b> folder in enterprise gathers 66 cases about sales, purchases and invoicing. Every query carries comments and a description so the option it demonstrates can be learned.</li>
 </ul>
 </section>
 </div>
@@ -3982,6 +3983,7 @@ total_opt   = "POSITION" ( "BEFORE" | "AFTER" )
             | "COMPUTE" ( "SOURCE" | "CELLS" )
             | "ONLY" identifier { "," identifier } ;
 hidden_option = ( "INCLUDE" | "EXCLUDE" ) "HIDDEN" ;</pre>
+<p class="muted">The complete grammar, with the lexical detail and the semantic constraints, is available as an EBNF file in <code>src/datilandia/sql.ebnf</code>.</p>
 <ul>
 <li>A query is <b>PIVOT</b> when its first token is <code>PIVOT</code>. The two axes are <code>SELECT</code>s without <code>FROM</code>; each has at least one dimension. <code>FROM</code> is written once, after <code>BY</code>; it is not repeated inside the axes.</li>
 <li>The <code>WHERE</code> of the <code>PIVOT</code> axis is the <b>base filter</b> (it affects values, totals and members of both axes). The <code>WHERE</code> of <code>BY</code> only <b>chooses column members</b>. <code>NULLS EXCLUDE</code> removes the source rows whose dimension is null.</li>

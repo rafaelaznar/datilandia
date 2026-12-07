@@ -1,8 +1,8 @@
-# Pruebas SQL · Salud y hospitales (20 tablas, 267 consultas, 42 scripts)
+# Pruebas SQL · Salud y hospitales (20 tablas, 288 consultas, 42 scripts)
 
 Documento generado a partir de `pruebas-sql-salud.json`.
 
-**Contenido:** 20 tablas · 267 consultas · 42 scripts.
+**Contenido:** 20 tablas · 288 consultas · 42 scripts.
 
 > Carga `pruebas-sql-salud.json` con el botón **Datos** de markilandia para que las inserciones de este documento ejecuten cada consulta y cada script y muestren su resultado.
 
@@ -2305,6 +2305,457 @@ PIVOT (SELECT gravedad) BY (SELECT es_cronico) FROM diagnosticos VALUES COUNT(*)
 ```
 
 {{query:P05 · Diagnósticos por gravedad y cronicidad}}
+
+##### P06 · Una dimensión con CASE
+
+Una dimensión puede ser cualquier expresión escalar: aquí CASE clasifica la estancia por días previstos. Las dimensiones no admiten agregados, pero sí CASE, aritmética o funciones. El WHERE del eje PIVOT es el filtro base.
+
+Palabras clave: `pivot`, `tabla dinámica`, `expresion`, `case`
+
+```sql
+-- CASE convierte días previstos en un tramo; el alias nombra la fila.
+PIVOT
+  (SELECT CASE
+            WHEN dias_previstos >= 10 THEN 'Larga'
+            WHEN dias_previstos >= 5 THEN 'Media'
+            ELSE 'Corta'
+          END AS estancia)
+BY
+  (SELECT es_urgente)
+FROM ingresos
+WHERE dias_previstos IS NOT NULL      -- filtro base: sin días no hay tramo
+VALUES COUNT(*) AS ingresos,
+       AVG(coste_dia) AS coste_medio;
+```
+
+{{query:P06 · Una dimensión con CASE}}
+
+##### P07 · Columnas de tres niveles y subtotales
+
+El eje BY admite varias dimensiones y TOTALS COLUMNS puede pedir un SUBTOTAL BY por cada nivel que no sea el último. POSITION BEFORE coloca el subtotal delante de sus columnas y AS admite {value} y {dim}.
+
+Palabras clave: `pivot`, `tabla dinámica`, `columnas`, `subtotal`
+
+```sql
+-- Tres dimensiones de columna: tipo, baño y habitación múltiple.
+PIVOT
+  (SELECT h.nombre AS hospital)
+BY
+  (SELECT r.tipo AS tipo, r.tiene_bano AS bano, r.num_camas >= 2 AS multiple)
+FROM habitaciones AS r
+INNER JOIN hospitales AS h ON h.id_hospital = r.id_hospital
+VALUES COUNT(*) AS habitaciones,
+       SUM(r.num_camas) AS camas
+TOTALS COLUMNS SUBTOTAL BY tipo POSITION BEFORE AS 'Tipo {value}'
+       COLUMNS SUBTOTAL BY bano AS 'Baño {value}'
+       COLUMNS GRAND AS 'Todos los hospitales';
+```
+
+{{query:P07 · Columnas de tres niveles y subtotales}}
+
+##### P08 · Nulos con etiqueta en los dos ejes
+
+NULLS AS 'texto' da un nombre legible al miembro nulo. Se puede usar en filas y columnas a la vez; sin NULLS, el miembro aparece como (null). Aquí el método de pago nulo se muestra como «(sin método)».
+
+Palabras clave: `pivot`, `tabla dinámica`, `nulos`, `etiqueta`
+
+```sql
+-- El método de pago nulo se etiqueta; el eje de cobro no tiene nulos.
+PIVOT
+  (SELECT metodo_pago NULLS AS '(sin método)')
+BY
+  (SELECT pagada)
+FROM facturas
+VALUES COUNT(*) AS facturas,
+       SUM(importe) AS importe;
+```
+
+{{query:P08 · Nulos con etiqueta en los dos ejes}}
+
+##### P09 · Ocultar el miembro nulo
+
+NULLS HIDE oculta el miembro nulo de la presentación, pero sus filas siguen contando en los totales. Compara el total general con la suma de las filas visibles.
+
+Palabras clave: `pivot`, `tabla dinámica`, `nulos`, `ocultar`
+
+```sql
+-- NULLS HIDE oculta la sala nula, pero no la quita del cálculo.
+PIVOT
+  (SELECT grupo_sanguineo NULLS HIDE)
+BY
+  (SELECT es_cronico)
+FROM pacientes
+VALUES COUNT(*) AS pacientes
+TOTALS ROWS GRAND INCLUDE HIDDEN;  -- el total incluye los 5 pacientes sin grupo
+```
+
+{{query:P09 · Ocultar el miembro nulo}}
+
+##### P10 · Excluir las filas nulas
+
+NULLS EXCLUDE elimina del origen las filas con NULL en esa dimensión, no solo de la presentación. Aquí se excluyen las citas sin sala y, con NULLIF, las urgencias del eje de columnas; los totales bajan.
+
+Palabras clave: `pivot`, `tabla dinámica`, `nulos`, `excluir`
+
+```sql
+-- NULLS EXCLUDE quita filas del origen; NULLIF crea un nulo a propósito.
+PIVOT
+  (SELECT grupo_sanguineo NULLS EXCLUDE)
+BY
+  (SELECT NULLIF(es_cronico, true) AS cronico NULLS EXCLUDE)
+FROM pacientes
+VALUES COUNT(*) AS pacientes
+TOTALS ROWS GRAND COLUMNS GRAND;   -- sin grupos nulos y sin crónicos
+```
+
+{{query:P10 · Excluir las filas nulas}}
+
+##### P11 · TOP con un agregado propio
+
+TOP n BY agregado conserva los n mejores miembros de la última dimensión de su eje, ordenados por ese agregado. Los empates se desempatan por el valor del miembro. EXCLUDE HIDDEN hace que el total sume solo los miembros visibles.
+
+Palabras clave: `pivot`, `tabla dinámica`, `top`, `ranking`
+
+```sql
+-- TOP 5 hospitales por importe facturado.
+PIVOT
+  (SELECT h.nombre AS hospital TOP 5 BY SUM(f.importe))
+BY
+  (SELECT f.pagada)
+FROM facturas AS f
+INNER JOIN ingresos AS i ON i.id_ingreso = f.id_ingreso
+INNER JOIN habitaciones AS r ON r.id_habitacion = i.id_habitacion
+INNER JOIN hospitales AS h ON h.id_hospital = r.id_hospital
+VALUES SUM(f.importe) AS importe,
+       COUNT(*) AS facturas
+TOTALS ROWS GRAND EXCLUDE HIDDEN;
+```
+
+{{query:P11 · TOP con un agregado propio}}
+
+##### P12 · BOTTOM sin agregado BY
+
+Si TOP/BOTTOM no lleva BY, el ranking usa la primera medida de VALUES. Aquí BOTTOM 3 elige los tres motivos de ingreso con menos filas según COUNT(*), la primera medida.
+
+Palabras clave: `pivot`, `tabla dinámica`, `bottom`, `ranking`
+
+```sql
+-- BOTTOM sin BY: ordena por la primera medida, COUNT(*).
+PIVOT
+  (SELECT es_urgente)
+BY
+  (SELECT motivo BOTTOM 3)
+FROM ingresos
+VALUES COUNT(*) AS ingresos,
+       AVG(coste_dia) AS coste_medio;
+```
+
+{{query:P12 · BOTTOM sin agregado BY}}
+
+##### P13 · WITHIN PARENT: ranking por grupo
+
+WITHIN PARENT hace el TOP/BOTTOM dentro de cada grupo del nivel anterior. Aquí se piden los dos tipos de habitación con más camas de cada hospital, no los dos del total.
+
+Palabras clave: `pivot`, `tabla dinámica`, `within parent`, `ranking`
+
+```sql
+-- TOP 2 tipos de habitación DENTRO de cada hospital.
+PIVOT
+  (SELECT h.nombre AS hospital, r.tipo AS tipo TOP 2 BY SUM(r.num_camas) WITHIN PARENT)
+BY
+  (SELECT r.tiene_bano)
+FROM habitaciones AS r
+INNER JOIN hospitales AS h ON h.id_hospital = r.id_hospital
+VALUES SUM(r.num_camas) AS camas,
+       COUNT(*) AS habitaciones;
+```
+
+{{query:P13 · WITHIN PARENT: ranking por grupo}}
+
+##### P14 · OTHERS AS en las columnas
+
+OTHERS AS 'texto' agrupa en un miembro sintético todos los miembros que no entran en el TOP/BOTTOM. Ese miembro va al final y suma sus celdas, de modo que no se pierde el resto de los datos.
+
+Palabras clave: `pivot`, `tabla dinámica`, `others`, `columnas`
+
+```sql
+-- TOP 2 tipos por camas; el resto se agrupa en una columna.
+PIVOT
+  (SELECT h.nombre AS hospital)
+BY
+  (SELECT r.tipo TOP 2 BY SUM(r.num_camas) OTHERS AS 'Otros tipos')
+FROM habitaciones AS r
+INNER JOIN hospitales AS h ON h.id_hospital = r.id_hospital
+VALUES SUM(r.num_camas) AS camas,
+       COUNT(*) AS habitaciones;
+```
+
+{{query:P14 · OTHERS AS en las columnas}}
+
+##### P15 · ORDER BY de cada eje
+
+Cada eje tiene su propio ORDER BY, aplicado después de agregar. Admite medidas, alias y NULLS FIRST/LAST. Sin ORDER BY el eje va ascendente con NULLS LAST; con TOP/BOTTOM manda el ranking.
+
+Palabras clave: `pivot`, `tabla dinámica`, `order by`, `orden`
+
+```sql
+-- ORDER BY después de agregar: importe para filas y COUNT(*) para columnas.
+PIVOT
+  (SELECT h.nombre AS hospital
+   ORDER BY SUM(f.importe) DESC, h.nombre ASC)
+BY
+  (SELECT f.metodo_pago
+   ORDER BY COUNT(*) DESC NULLS LAST)
+FROM facturas AS f
+INNER JOIN ingresos AS i ON i.id_ingreso = f.id_ingreso
+INNER JOIN habitaciones AS r ON r.id_habitacion = i.id_habitacion
+INNER JOIN hospitales AS h ON h.id_hospital = r.id_hospital
+VALUES SUM(f.importe) AS importe,
+       COUNT(*) AS facturas;
+```
+
+{{query:P15 · ORDER BY de cada eje}}
+
+##### P16 · Los dos WHERE y HAVING
+
+El WHERE del eje PIVOT es el filtro base: afecta a valores, totales y miembros de los dos ejes. El WHERE del eje BY solo elige qué columnas se ven y no cambia las celdas. HAVING filtra los miembros de fila después de agregar.
+
+Palabras clave: `pivot`, `tabla dinámica`, `where`, `having`
+
+```sql
+-- El WHERE de PIVOT filtra el origen; el de BY solo elige columnas.
+PIVOT
+  (SELECT metodo_pago AS metodo WHERE importe > 500)
+BY
+  (SELECT pagada WHERE pagada = true)
+FROM facturas
+VALUES COUNT(*) AS facturas,
+       AVG(importe) AS importe_medio
+HAVING COUNT(*) > 5;             -- oculta los métodos con pocas facturas
+```
+
+{{query:P16 · Los dos WHERE y HAVING}}
+
+##### P17 · Todas las funciones de agregado
+
+VALUES admite SUM, COUNT, AVG, MIN, MAX, MEDIAN y STDDEV, con COUNT(*) y con DISTINCT dentro del agregado. Cada medida puede tener su alias; COUNT(*) cuenta filas y COUNT(expr) cuenta valores no nulos.
+
+Palabras clave: `pivot`, `tabla dinámica`, `agregados`, `distinct`
+
+```sql
+-- Una medida por función de agregado sobre las facturas.
+PIVOT
+  (SELECT pagada)
+BY
+  (SELECT metodo_pago IS NULL AS sin_metodo)
+FROM facturas
+VALUES COUNT(*) AS filas,
+       COUNT(importe) AS con_importe,
+       COUNT(DISTINCT id_paciente) AS pacientes,
+       SUM(importe) AS suma_importes,
+       AVG(importe) AS importe_medio,
+       MIN(importe) AS importe_minimo,
+       MAX(importe) AS importe_maximo,
+       MEDIAN(importe) AS mediana,
+       STDDEV(importe) AS desviacion,
+       SUM(DISTINCT importe) AS suma_sin_repetir;
+```
+
+{{query:P17 · Todas las funciones de agregado}}
+
+##### P18 · Porcentajes de fila, columna y total
+
+SHOW AS PCT_OF devuelve una proporción entre 0 y 1, no un texto con %. ROW divide por el total de la fila, COLUMN por el de la columna y GRAND por el total general. Cada porcentaje es una medida independiente.
+
+Palabras clave: `pivot`, `tabla dinámica`, `porcentaje`, `pct_of`
+
+```sql
+-- Tres formas de porcentaje en la misma tabla.
+PIVOT
+  (SELECT metodo_pago)
+BY
+  (SELECT pagada)
+FROM facturas
+VALUES COUNT(*) AS total,
+       COUNT(*) SHOW AS PCT_OF ROW AS pct_fila,
+       COUNT(*) SHOW AS PCT_OF COLUMN AS pct_columna,
+       COUNT(*) SHOW AS PCT_OF GRAND AS pct_total;
+```
+
+{{query:P18 · Porcentajes de fila, columna y total}}
+
+##### P19 · Porcentajes respecto al padre
+
+PCT_OF PARENT_ROW divide cada celda por el total de su grupo padre en las filas; PARENT_COLUMN hace lo mismo en las columnas. El padre es el SUBTOTAL BY configurado en TOTALS, así que hay que declararlo.
+
+Palabras clave: `pivot`, `tabla dinámica`, `porcentaje`, `parent`
+
+```sql
+-- PARENT_ROW y PARENT_COLUMN necesitan un subtotal que defina el padre.
+PIVOT
+  (SELECT h.nombre AS hospital, f.pagada AS pagada)
+BY
+  (SELECT f.metodo_pago AS metodo, i.es_urgente AS urgente)
+FROM facturas AS f
+INNER JOIN ingresos AS i ON i.id_ingreso = f.id_ingreso
+INNER JOIN habitaciones AS r ON r.id_habitacion = i.id_habitacion
+INNER JOIN hospitales AS h ON h.id_hospital = r.id_hospital
+VALUES COUNT(*) AS facturas,
+       COUNT(*) SHOW AS PCT_OF PARENT_ROW AS pct_fila_padre,
+       COUNT(*) SHOW AS PCT_OF PARENT_COLUMN AS pct_columna_padre
+TOTALS ROWS SUBTOTAL BY hospital
+       COLUMNS SUBTOTAL BY metodo;
+```
+
+{{query:P19 · Porcentajes respecto al padre}}
+
+##### P20 · TOTALS ALL con opciones
+
+TOTALS ALL genera un subtotal por cada nivel y el total general en los dos ejes. POSITION, AS, COMPUTE, ONLY e INCLUDE/EXCLUDE HIDDEN se aplican a todos esos totales. COMPUTE CELLS reconstruye el total sumando las celdas visibles.
+
+Palabras clave: `pivot`, `tabla dinámica`, `totales`, `compute cells`
+
+```sql
+-- TOTALS ALL aplica las opciones a todos los totales.
+PIVOT
+  (SELECT estado, tipo)
+BY
+  (SELECT sala IS NULL AS sin_sala)
+FROM citas
+VALUES COUNT(*) AS citas,
+       SUM(duracion_min) AS minutos
+TOTALS ALL POSITION BEFORE ONLY citas COMPUTE CELLS;
+```
+
+{{query:P20 · TOTALS ALL con opciones}}
+
+##### P21 · Totales por eje con etiquetas
+
+En la forma por ejes se eligen ROWS o COLUMNS y se añaden GRAND o SUBTOTAL BY. Cada total acepta POSITION, AS (con {value} y {dim}), COMPUTE, ONLY y al final INCLUDE/EXCLUDE HIDDEN. Aquí los totales excluyen los miembros ocultos.
+
+Palabras clave: `pivot`, `tabla dinámica`, `totales`, `subtotal`
+
+```sql
+-- Subtotal de filas antes del grupo y total general de columnas.
+PIVOT
+  (SELECT h.nombre AS hospital, r.tipo AS tipo)
+BY
+  (SELECT r.tiene_bano AS bano, r.num_camas >= 2 AS multiple)
+FROM habitaciones AS r
+INNER JOIN hospitales AS h ON h.id_hospital = r.id_hospital
+VALUES COUNT(*) AS habitaciones,
+       SUM(r.num_camas) AS camas
+TOTALS ROWS SUBTOTAL BY hospital POSITION BEFORE AS 'Subtotal {value}'
+       ROWS GRAND AS 'Total de filas'
+       COLUMNS SUBTOTAL BY bano AS 'Baño {value}'
+       COLUMNS GRAND AS 'Total de columnas'
+       EXCLUDE HIDDEN;
+```
+
+{{query:P21 · Totales por eje con etiquetas}}
+
+##### P22 · Relleno de vacíos y nulos
+
+FILL EMPTY rellena una celda sin filas; FILL NULLVALUE, una celda con filas pero agregado nulo. Un FILL dentro de la medida manda sobre el global, y el global sobre el valor por defecto (COUNT rellena con 0).
+
+Palabras clave: `pivot`, `tabla dinámica`, `relleno`, `fill`
+
+```sql
+-- SUM y AVG muestran vacío frente a nulo; COUNT(*) lleva su propio FILL.
+PIVOT
+  (SELECT es_urgente)
+BY
+  (SELECT SUBSTR(fecha_alta, 1, 7) AS mes TOP 6 BY COUNT(*))
+FROM ingresos
+VALUES SUM(dias_previstos) AS dias,
+       AVG(dias_previstos) AS media_dias,
+       COUNT(*) AS ingresos FILL 0
+TOTALS NONE
+FILL EMPTY '–', NULLVALUE 'n/d';
+```
+
+{{query:P22 · Relleno de vacíos y nulos}}
+
+##### P23 · Medidas en las filas
+
+MEASURES ON ROWS cambia la presentación: cada medida ocupa una fila y las dimensiones del eje BY siguen siendo columnas. MEASURES ON COLUMNS es el valor por defecto.
+
+Palabras clave: `pivot`, `tabla dinámica`, `medidas`, `rows`
+
+```sql
+-- Las medidas pasan al eje de filas; las columnas son los estados de cobro.
+PIVOT
+  (SELECT metodo_pago)
+BY
+  (SELECT pagada)
+FROM facturas
+VALUES COUNT(*) AS facturas,
+       SUM(importe) AS importe
+TOTALS ROWS GRAND COLUMNS GRAND
+MEASURES ON ROWS;
+```
+
+{{query:P23 · Medidas en las filas}}
+
+##### P24 · PIVOT desde una tabla derivada
+
+El FROM de PIVOT es un FROM normal: admite una tabla derivada con alias. Aquí se prepara el origen antes de pivotar, de modo que el filtro afecta a todo el PIVOT sin repetirlo.
+
+Palabras clave: `pivot`, `tabla dinámica`, `tabla derivada`, `origen`
+
+```sql
+-- La fuente puede ser una tabla derivada (subconsulta en el FROM).
+PIVOT
+  (SELECT SUBSTR(fecha, 1, 7) AS mes)
+BY
+  (SELECT estado)
+FROM (SELECT fecha, estado
+      FROM citas
+      WHERE duracion_min >= 30) AS t
+VALUES COUNT(*) AS citas;
+```
+
+{{query:P24 · PIVOT desde una tabla derivada}}
+
+##### P25 · PIVOT desde una consulta guardada
+
+Una consulta guardada se puede leer como una tabla (vista). El PIVOT usa su resultado como origen: la consulta se ejecuta antes y se materializa.
+
+Palabras clave: `pivot`, `tabla dinámica`, `vista`, `consulta`
+
+```sql
+-- Una consulta guardada (vista) también sirve de origen.
+PIVOT
+  (SELECT nivel)
+BY
+  (SELECT num_camas >= 1000 AS gran_hospital)
+FROM [A03 · Hospitales grandes (>= 800 camas)]
+VALUES COUNT(*) AS hospitales,
+       SUM(num_camas) AS camas;
+```
+
+{{query:P25 · PIVOT desde una consulta guardada}}
+
+##### P26 · Parámetros dentro del PIVOT
+
+Los parámetros {{ … }} se resuelven sobre el texto del PIVOT antes de generar sus SELECT internos. Cada desplegable conserva su valor aunque el PIVOT se ejecute como varias consultas.
+
+Palabras clave: `pivot`, `tabla dinámica`, `parametros`
+
+```sql
+-- Dos parámetros: una lista y un rango, ambos en el filtro base.
+PIVOT
+  (SELECT estado
+   WHERE tipo IN {{ SELECT tipo FROM citas GROUP BY tipo ORDER BY tipo | Tipo }}
+     AND duracion_min >= {{ 15..60 | Duración mínima }})
+BY
+  (SELECT tipo)
+FROM citas
+VALUES COUNT(*) AS citas,
+       AVG(duracion_min) AS duracion_media;
+```
+
+{{query:P26 · Parámetros dentro del PIVOT}}
 
 #### K · CASE e IF
 
@@ -4712,7 +5163,7 @@ return out;
 
 Script que sirve de origen de un parámetro: devuelve el id y el nombre de cada hospital.
 
-Palabras clave: `salud`, `parametros`, `origen`, `script`
+Palabras clave: `salud`, `parámetros`, `origen`, `script`
 
 ```js
 return tables["hospitales"].map((hospital) => ({
@@ -4727,7 +5178,7 @@ return tables["hospitales"].map((hospital) => ({
 
 Script parametrizado: el coste diario mínimo se elige en un desplegable de 200 a 900.
 
-Palabras clave: `salud`, `parametros`, `rango`, `script`
+Palabras clave: `salud`, `parámetros`, `rango`, `script`
 
 ```js
 const costeMinimo = {{ 200..900 | Coste mínimo }};
@@ -4746,7 +5197,7 @@ return tables["ingresos"]
 
 Script parametrizado dos veces: importe mínimo y máximo, cada uno con su desplegable.
 
-Palabras clave: `salud`, `parametros`, `varios`, `script`
+Palabras clave: `salud`, `parámetros`, `varios`, `script`
 
 ```js
 const importeMinimo = {{ 100..500 | Importe mínimo }};

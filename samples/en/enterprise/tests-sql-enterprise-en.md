@@ -1,8 +1,8 @@
-# SQL tests · Enterprise management (23 tables, 499 queries, 47 scripts)
+# SQL tests · Enterprise management (23 tables, 505 queries, 47 scripts)
 
 Document generated from `tests-sql-enterprise-en.json`.
 
-**Contents:** 23 tables · 499 queries · 47 scripts.
+**Contents:** 23 tables · 505 queries · 47 scripts.
 
 > Load `tests-sql-enterprise-en.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -5483,6 +5483,124 @@ PIVOT (SELECT payment_method) BY (SELECT w.name AS warehouse, s.status) FROM sal
 ```
 
 {{query:I60 · PIVOT with two column dimensions}}
+
+#### I61 · CASE in a dimension and two levels
+
+A dimension can be a CASE expression. It is combined with another row dimension (the month) to show two levels and a grand total. CASE cannot contain aggregates.
+
+Palabras clave: `pivot`, `pivot table`, `case`, `expression`
+
+```sql
+-- CASE creates a calculated dimension; the month is the other row dimension.
+PIVOT
+  (SELECT SUBSTR(s.sale_date, 1, 7) AS month,
+          CASE WHEN s.sale_date >= '2025-01-01' THEN 'recent' ELSE 'old' END AS period)
+BY
+  (SELECT s.status)
+FROM sales AS s
+VALUES COUNT(*) AS sales
+TOTALS ROWS GRAND;
+```
+
+{{query:I61 · CASE in a dimension and two levels}}
+
+#### I62 · Labelled nulls on columns
+
+NULLS AS labels the null member of a column dimension. Here NULLIF turns the cancelled status into null to demonstrate it; the other statuses keep their value.
+
+Palabras clave: `pivot`, `pivot table`, `nulos`, `columnas`
+
+```sql
+-- NULLIF makes a null on purpose and NULLS AS labels it.
+PIVOT
+  (SELECT w.name AS warehouse)
+BY
+  (SELECT NULLIF(s.status, 'cancelled') AS status NULLS AS '(not cancelled)')
+FROM sales AS s
+INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse
+VALUES COUNT(*) AS sales
+TOTALS ROWS GRAND;
+```
+
+{{query:I62 · Labelled nulls on columns}}
+
+#### I63 · WITHIN PARENT and OTHERS on columns
+
+WITHIN PARENT runs the TOP inside each group of the previous level, also on the column axis. OTHERS AS groups the payment methods left out of each status into a synthetic column at the end.
+
+Palabras clave: `pivot`, `pivot table`, `within parent`, `others`
+
+```sql
+-- TOP 2 payment methods INSIDE each status; the rest goes to OTHERS.
+PIVOT
+  (SELECT w.name AS warehouse)
+BY
+  (SELECT s.status, s.payment_method TOP 2 BY COUNT(*) WITHIN PARENT OTHERS AS 'Other methods')
+FROM sales AS s
+INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse
+VALUES COUNT(*) AS sales;
+```
+
+{{query:I63 · WITHIN PARENT and OTHERS on columns}}
+
+#### I64 · TOTALS ALL with POSITION, ONLY and COMPUTE
+
+TOTALS ALL combines the subtotals of every level with the grand total. The POSITION BEFORE, ONLY and COMPUTE CELLS options apply to all of them; COMPUTE CELLS adds the visible cells instead of reading the source again.
+
+Palabras clave: `pivot`, `pivot table`, `totales`, `compute cells`
+
+```sql
+-- Every total first and computed from the visible cells.
+PIVOT
+  (SELECT w.name AS warehouse, s.status)
+BY
+  (SELECT s.payment_method)
+FROM sales AS s
+INNER JOIN warehouses AS w ON w.id_warehouse = s.id_warehouse
+INNER JOIN sale_lines AS sl ON sl.id_sale = s.id_sale
+VALUES COUNT(*) AS lines,
+       SUM(sl.quantity * sl.unit_price) AS revenue
+TOTALS ALL POSITION BEFORE ONLY lines COMPUTE CELLS;
+```
+
+{{query:I64 · TOTALS ALL with POSITION, ONLY and COMPUTE}}
+
+#### I65 · PIVOT from a view
+
+A saved query is read as a table. PIVOT takes its already aggregated result as the source, keeps the five products with the most revenue and crosses them with a units threshold.
+
+Palabras clave: `pivot`, `pivot table`, `vista`, `consulta`
+
+```sql
+-- The source is view G02, not a base table.
+PIVOT
+  (SELECT product TOP 5 BY SUM(revenue))
+BY
+  (SELECT units >= 250 AS many_units)
+FROM [G02 · Product sales summary]
+VALUES SUM(revenue) AS revenue,
+       SUM(units) AS units;
+```
+
+{{query:I65 · PIVOT from a view}}
+
+#### I66 · PIVOT from a script
+
+A script that returns rows is read as a table too. PIVOT uses its result as the source: the script runs first and then its columns are pivoted.
+
+Palabras clave: `pivot`, `pivot table`, `script`, `origen`
+
+```sql
+-- A script as a table: it runs first and then its result is pivoted.
+PIVOT
+  (SELECT customer TOP 5 BY SUM(revenue))
+BY
+  (SELECT revenue >= 35000 AS big_customer)
+FROM [Customer revenue (script)]
+VALUES SUM(revenue) AS revenue;
+```
+
+{{query:I66 · PIVOT from a script}}
 
 ### L · Lexer and aliases
 
