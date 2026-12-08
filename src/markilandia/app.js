@@ -3269,6 +3269,24 @@ markilandia.
       assert(document.querySelector('.data-folder.data-depth-1') !== null, 'the child has its depth class');
       assert(document.querySelector('[data-insert-name="q2"]') !== null, 'the nested query is in the panel');
     });
+    check('When_ThreeLevelProject_Expect_AllLevels', () => {
+      const deep = {
+        ...nested,
+        name: 'deep',
+        folders: ['Ventas', '2026', 'Enero', 'Compras'],
+        folderParents: { '2026': 'Ventas', 'Enero': '2026' },
+        queries: nested.queries.concat([
+          { name: 'q4', description: '', sql: 'SELECT 1 AS one', folder: 'Enero' },
+        ]),
+      };
+      const result = loadProjectText(JSON.stringify(deep), 'deep.json');
+      assert(result.ok, 'the three-level project loads: ' + JSON.stringify(result.errors || []));
+      assert(ENGINE.Model.folderPath(state.project, 'Enero', 'objects') === 'Ventas / 2026 / Enero', 'the third-level path is rebuilt');
+      renderDataGroups();
+      assert(document.querySelectorAll('.data-folder').length === 4, 'every folder of the tree is painted');
+      assert(document.querySelector('.data-folder.data-depth-2') !== null, 'the third level has its depth class');
+      assert(document.querySelector('[data-insert-name="q4"]') !== null, 'the third-level query is in the panel');
+    });
     check('When_SearchChildPath_Expect_ParentKept', () => {
       loadProjectText(JSON.stringify(nested), 'nested.json');
       el.dataSearch.value = '2026';

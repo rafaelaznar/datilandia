@@ -465,9 +465,10 @@
             folders.push(item.folder);
           }
         });
-        // The folders that were already in the project keep their structure:
-        // a new subfolder adopts the parent of the file when that parent exists
-        // and is a root after the merge.
+        // The folders that were already in the project keep their structure.
+        // A new folder adopts the parent it brings in the file when that
+        // parent exists after the merge; the hierarchy may have any depth and
+        // normalizeFolderParents breaks any cycle the merge could close.
         const mergedParents = { ...Model.folderParentsOf(project, "queries") };
         const parsedParents = parsed.folderParents || {};
         Object.keys(parsedParents).forEach((child) => {
@@ -475,17 +476,18 @@
             return;
           }
           const parent = parsedParents[child];
-          if (!folders.includes(parent) || mergedParents[child] || mergedParents[parent]) {
+          if (!folders.includes(parent) || mergedParents[child]) {
             return;
           }
           mergedParents[child] = parent;
         });
-        const orderedFolders = Model.normalizeFolderOrder(folders, mergedParents);
+        const cleanParents = Model.normalizeFolderParents(folders, mergedParents);
+        const orderedFolders = Model.normalizeFolderOrder(folders, cleanParents);
         // Queries and scripts share the folder list.
         project.folders = orderedFolders;
         project.scriptFolders = orderedFolders.slice();
-        if (Object.keys(mergedParents).length > 0) {
-          project.folderParents = mergedParents;
+        if (Object.keys(cleanParents).length > 0) {
+          project.folderParents = cleanParents;
         } else {
           delete project.folderParents;
         }

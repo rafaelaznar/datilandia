@@ -291,20 +291,21 @@
         return title;
       },
 
-      /** Header of a folder of the tab of folders. A subfolder is painted a
-       *  little further in and shows its whole path. */
+      /** Header of a folder of the tab of folders. A nested folder is painted
+       *  a little further in and shows its whole path. */
       folderRow(name, depth = 0, path = name) {
         const heading = document.createElement("div");
-        heading.className = depth === 0 ? "insert-folder" : "insert-folder insert-folder-depth-1";
+        heading.className = depth === 0 ? "insert-folder" : "insert-folder insert-folder-nested";
         heading.textContent = depth === 0 ? name : path;
+        heading.dataset.depth = String(depth);
         return heading;
       },
 
       /** A folder with its names nested under it. */
       folderBlock(name, entries, filter, options = {}) {
         const block = document.createElement("div");
-        block.className = options.depth === 1
-          ? "insert-folder-block insert-folder-block-depth-1"
+        block.className = (options.depth || 0) > 0
+          ? "insert-folder-block insert-folder-block-nested"
           : "insert-folder-block";
         block.appendChild(UiQueryInsert.folderRow(name, options.depth || 0, options.path || name));
         entries.forEach((entry) => block.appendChild(
@@ -427,8 +428,9 @@
       },
 
       /** The tab of folders: the tables and the queries and scripts under the
-       *  folders they have in the project. A parent folder keeps its child
-       *  folders inside its block, so the second level is visible at once. */
+       *  folders they have in the project. A parent folder keeps its nested
+       *  folders inside its block, at any depth, so the whole tree is visible
+       *  at once. */
       renderFolders(list, filter) {
         const sections = [
           {

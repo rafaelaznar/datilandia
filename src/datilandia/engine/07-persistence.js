@@ -405,7 +405,8 @@
     const Persistence = {
       /** Identifier and version of the project file format. A project without
        *  nested folders keeps using version 1, so an older datilandia can still
-       *  read it; version 2 is written as soon as `folderParents` appears. */
+       *  read it; version 2 is written as soon as `folderParents` appears, at
+       *  any depth. */
       FORMAT: "datilandia",
       VERSION: 1,
       NESTED_VERSION: 2,
@@ -415,8 +416,8 @@
         return version === Persistence.VERSION || version === Persistence.NESTED_VERSION;
       },
 
-      /** Version to write for a file content: 2 when it carries nested folders,
-       *  the flat 1 otherwise. */
+      /** Version to write for a file content: 2 when it carries nested folders
+       *  of any depth, the flat 1 otherwise. */
       versionFor(content) {
         return content && content.folderParents && Object.keys(content.folderParents).length > 0
           ? Persistence.NESTED_VERSION
@@ -980,7 +981,8 @@
 
       /** Validates the parent map of the folders of queries and scripts:
        *  { child: parent }. Both names must exist, no folder is its own parent
-       *  and a parent cannot be a child itself (that would be a third level). */
+       *  and the parent cannot be one of its descendants: the hierarchy has
+       *  any depth but no cycles. */
       parseFolderParents(raw, folders, key, errors) {
         if (raw === undefined) {
           return {};
@@ -1013,10 +1015,23 @@
           }
           parents[child] = parent;
         });
+        // A folder cannot hang from one of its descendants: the chain would
+        // never reach a root. Every edge that closes a cycle is dropped.
         Object.keys(parents).forEach((child) => {
-          if (Object.hasOwn(parents, parents[child])) {
-            errors.push(I18n.t("persistence.folderParentTooDeep", { label: `${key}.${child}`, name: child }));
-            delete parents[child];
+          const seen = new Set();
+          let current = parents[child];
+          while (current) {
+            if (current === child) {
+              errors.push(I18n.t("persistence.folderParentCycle", { label: `${key}.${child}`, name: child }));
+              delete parents[child];
+              return;
+            }
+            if (seen.has(current)) {
+              // A cycle between other folders: another edge breaks it.
+              return;
+            }
+            seen.add(current);
+            current = Object.hasOwn(parents, current) ? parents[current] : null;
           }
         });
         return parents;

@@ -10,8 +10,10 @@
     "E · Operaciones de conjuntos",
     "F · CASE, funciones y expresiones",
     "Análisis de negocio",
+    "Indicadores",
     "K · Indicadores de negocio",
     "Integridad y calidad",
+    "Controles",
     "J · Comprobaciones de integridad",
     "G · Vistas y consultas como tablas",
     "H · Parámetros",
@@ -21,8 +23,10 @@
     "N · Casos límite de la EBNF"
   ],
   "folderParents": {
-    "K · Indicadores de negocio": "Análisis de negocio",
-    "J · Comprobaciones de integridad": "Integridad y calidad"
+    "Indicadores": "Análisis de negocio",
+    "K · Indicadores de negocio": "Indicadores",
+    "Controles": "Integridad y calidad",
+    "J · Comprobaciones de integridad": "Controles"
   },
   "tableFolders": [
     "Catálogos",

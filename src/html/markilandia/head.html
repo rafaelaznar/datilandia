@@ -963,11 +963,11 @@
       border-left: 2px solid var(--hairline-2);
     }
 
-    .data-folder.data-depth-1 {
+    .data-folder:not(.data-depth-0) {
       background: var(--surface-5);
     }
 
-    .data-folder.data-depth-1 > summary {
+    .data-folder:not(.data-depth-0) > summary {
       padding-left: 8px;
       font-weight: normal;
     }

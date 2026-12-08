@@ -10,8 +10,10 @@
     "E · Set operations",
     "F · CASE, functions and expressions",
     "Business analysis",
+    "Indicators",
     "K · Business indicators",
     "Integrity and quality",
+    "Controls",
     "J · Integrity checks",
     "G · Views and queries as tables",
     "H · Parameters",
@@ -21,8 +23,10 @@
     "N · EBNF limit cases"
   ],
   "folderParents": {
-    "K · Business indicators": "Business analysis",
-    "J · Integrity checks": "Integrity and quality"
+    "Indicators": "Business analysis",
+    "K · Business indicators": "Indicators",
+    "Controls": "Integrity and quality",
+    "J · Integrity checks": "Controls"
   },
   "tableFolders": [
     "Catalogs",

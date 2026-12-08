@@ -898,20 +898,23 @@
       font-weight: normal;
     }
 
-    /*  A folder of the second level sits a little further in, with a lighter
-        background and a guide on the left.  */
-    li.folder[data-depth="1"] {
-      padding-left: 18px;
+    /*  A nested folder sits further in, with a lighter background and a guide
+        on the left; the custom property says how deep it is, at any level.  */
+    li.folder[data-depth] {
+      padding-left: calc(4px + 14px * var(--folder-depth, 0));
+    }
+
+    li.folder.subfolder {
       background: var(--surface-5);
       border-left: 2px solid var(--rule-muted);
     }
 
-    li.folder[data-depth="1"] > .name {
+    li.folder.subfolder > .name {
       font-weight: normal;
     }
 
-    .list li[data-name][data-depth="1"] {
-      padding-left: 22px;
+    .list li[data-name][data-depth] {
+      padding-left: calc(12px + 14px * var(--folder-depth, 0));
     }
 
     /* Arrow that folds a group: the header is the widest thing of the
@@ -2702,14 +2705,14 @@
       padding-left: 12px;
     }
 
-    .insert-folder.insert-folder-depth-1 {
+    .insert-folder.insert-folder-nested {
       margin-left: 12px;
       padding-left: 10px;
       border-left: 2px solid var(--rule-muted);
       font-weight: 500;
     }
 
-    .insert-folder-block-depth-1 {
+    .insert-folder-block-nested {
       padding-left: 22px;
     }
 

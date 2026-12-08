@@ -3060,9 +3060,11 @@ SELECT CONCAT('a', 'b') AS ambos, CONCAT('a', NULL) AS con_nulo, 'a' || NULL AS 
 
 ### Análisis de negocio
 
-#### K · Indicadores de negocio
+#### Indicadores
 
-##### K01 · Productos principales por ingresos
+##### K · Indicadores de negocio
+
+###### K01 · Productos principales por ingresos
 
 Ordena productos por los ingresos de sus líneas de venta.
 
@@ -3074,7 +3076,7 @@ SELECT p.id_producto, p.nombre AS producto, ROUND(SUM(sl.cantidad * sl.precio_un
 
 {{query:K01 · Productos principales por ingresos}}
 
-##### K02 · Productos principales por unidades
+###### K02 · Productos principales por unidades
 
 Ordena productos por unidades vendidas.
 
@@ -3086,7 +3088,7 @@ SELECT p.id_producto, p.nombre AS producto, SUM(sl.cantidad) AS unidades FROM pr
 
 {{query:K02 · Productos principales por unidades}}
 
-##### K03 · Clientes principales por ingresos
+###### K03 · Clientes principales por ingresos
 
 Ordena clientes por los ingresos de sus ventas.
 
@@ -3098,7 +3100,7 @@ SELECT c.id_cliente, c.nombre AS cliente, ROUND(SUM(sl.cantidad * sl.precio_unit
 
 {{query:K03 · Clientes principales por ingresos}}
 
-##### K04 · Clientes principales por pedidos
+###### K04 · Clientes principales por pedidos
 
 Ordena clientes por número de pedidos de cliente.
 
@@ -3110,7 +3112,7 @@ SELECT c.id_cliente, c.nombre AS cliente, COUNT(co.id_pedido_cliente) AS pedidos
 
 {{query:K04 · Clientes principales por pedidos}}
 
-##### K05 · Ingresos por línea de producto
+###### K05 · Ingresos por línea de producto
 
 Agrupa los ingresos por línea de producto.
 
@@ -3122,7 +3124,7 @@ SELECT l.nombre AS linea, ROUND(SUM(sl.cantidad * sl.precio_unitario * (1 - sl.d
 
 {{query:K05 · Ingresos por línea de producto}}
 
-##### K06 · Ingresos por almacén
+###### K06 · Ingresos por almacén
 
 Agrupa los ingresos por el almacén de la venta.
 
@@ -3134,7 +3136,7 @@ SELECT w.nombre AS almacen, ROUND(SUM(sl.cantidad * sl.precio_unitario * (1 - sl
 
 {{query:K06 · Ingresos por almacén}}
 
-##### K07 · Ingresos por ciudad
+###### K07 · Ingresos por ciudad
 
 Agrupa los ingresos por la ciudad del cliente.
 
@@ -3146,7 +3148,7 @@ SELECT ci.nombre AS ciudad, ROUND(SUM(sl.cantidad * sl.precio_unitario * (1 - sl
 
 {{query:K07 · Ingresos por ciudad}}
 
-##### K08 · Ingresos por país
+###### K08 · Ingresos por país
 
 Agrupa los ingresos por el país del cliente.
 
@@ -3158,7 +3160,7 @@ SELECT co.nombre AS pais, ROUND(SUM(sl.cantidad * sl.precio_unitario * (1 - sl.d
 
 {{query:K08 · Ingresos por país}}
 
-##### K09 · Ingresos por mes
+###### K09 · Ingresos por mes
 
 Agrupa los ingresos por mes de venta.
 
@@ -3170,7 +3172,7 @@ SELECT SUBSTR(s.fecha_venta, 1, 7) AS mes, ROUND(SUM(sl.cantidad * sl.precio_uni
 
 {{query:K09 · Ingresos por mes}}
 
-##### K10 · Ingresos por año
+###### K10 · Ingresos por año
 
 Agrupa los ingresos por año de venta.
 
@@ -3182,7 +3184,7 @@ SELECT SUBSTR(s.fecha_venta, 1, 4) AS anio, ROUND(SUM(sl.cantidad * sl.precio_un
 
 {{query:K10 · Ingresos por año}}
 
-##### K11 · Ingresos por estado de venta
+###### K11 · Ingresos por estado de venta
 
 Agrupa los ingresos por estado de la venta.
 
@@ -3194,7 +3196,7 @@ SELECT s.estado, ROUND(SUM(sl.cantidad * sl.precio_unitario * (1 - sl.descuento_
 
 {{query:K11 · Ingresos por estado de venta}}
 
-##### K12 · Ingresos por método de pago
+###### K12 · Ingresos por método de pago
 
 Agrupa los ingresos por método de pago.
 
@@ -3206,7 +3208,7 @@ SELECT s.metodo_pago, COUNT(*) AS ventas, ROUND(SUM(sl.cantidad * sl.precio_unit
 
 {{query:K12 · Ingresos por método de pago}}
 
-##### K13 · Valor medio del pedido
+###### K13 · Valor medio del pedido
 
 Ingresos divididos entre el número de ventas.
 
@@ -3218,7 +3220,7 @@ SELECT COUNT(DISTINCT s.id_venta) AS ventas, ROUND(SUM(sl.cantidad * sl.precio_u
 
 {{query:K13 · Valor medio del pedido}}
 
-##### K14 · Valor de vida del cliente
+###### K14 · Valor de vida del cliente
 
 Ingresos, pedidos y valor medio por cliente.
 
@@ -3230,7 +3232,7 @@ SELECT c.id_cliente, c.nombre AS cliente, COUNT(DISTINCT co.id_pedido_cliente) A
 
 {{query:K14 · Valor de vida del cliente}}
 
-##### K15 · Margen unitario por producto
+###### K15 · Margen unitario por producto
 
 Diferencia entre precio de tarifa y coste estándar.
 
@@ -3242,7 +3244,7 @@ SELECT id_producto, nombre AS producto, precio_unitario, coste_unitario, ROUND(p
 
 {{query:K15 · Margen unitario por producto}}
 
-##### K16 · Porcentaje de margen por producto
+###### K16 · Porcentaje de margen por producto
 
 Margen como porcentaje del precio de tarifa.
 
@@ -3254,7 +3256,7 @@ SELECT id_producto, nombre AS producto, ROUND((precio_unitario - coste_unitario)
 
 {{query:K16 · Porcentaje de margen por producto}}
 
-##### K17 · Gasto por proveedor
+###### K17 · Gasto por proveedor
 
 Agrupa el gasto de compra por proveedor.
 
@@ -3266,7 +3268,7 @@ SELECT s.nombre AS proveedor, ROUND(SUM(pl.cantidad * pl.coste_unitario * (1 - p
 
 {{query:K17 · Gasto por proveedor}}
 
-##### K18 · Proveedores principales por gasto
+###### K18 · Proveedores principales por gasto
 
 Cinco proveedores principales por gasto de compra.
 
@@ -3278,7 +3280,7 @@ SELECT s.id_proveedor, s.nombre AS proveedor, ROUND(SUM(pl.cantidad * pl.coste_u
 
 {{query:K18 · Proveedores principales por gasto}}
 
-##### K19 · Plazo medio de proveedor
+###### K19 · Plazo medio de proveedor
 
 Plazo medio del catálogo de proveedores.
 
@@ -3290,7 +3292,7 @@ SELECT s.nombre AS proveedor, COUNT(*) AS productos, ROUND(AVG(sp.dias_entrega),
 
 {{query:K19 · Plazo medio de proveedor}}
 
-##### K20 · Valor del stock por almacén
+###### K20 · Valor del stock por almacén
 
 Unidades disponibles multiplicadas por el precio de tarifa.
 
@@ -3302,7 +3304,7 @@ SELECT w.nombre AS almacen, SUM(i.cantidad) AS unidades, ROUND(SUM(i.cantidad * 
 
 {{query:K20 · Valor del stock por almacén}}
 
-##### K21 · Proporción de stock bajo
+###### K21 · Proporción de stock bajo
 
 Porcentaje de filas de stock por debajo de su nivel de reposición.
 
@@ -3314,7 +3316,7 @@ SELECT COUNT(*) AS rows, SUM(CASE WHEN cantidad < nivel_reposicion THEN 1 ELSE 0
 
 {{query:K21 · Proporción de stock bajo}}
 
-##### K22 · Productos sin existencias
+###### K22 · Productos sin existencias
 
 Productos cuyo stock total es cero.
 
@@ -3326,7 +3328,7 @@ SELECT p.id_producto, p.nombre AS producto, COALESCE(SUM(i.cantidad), 0) AS unid
 
 {{query:K22 · Productos sin existencias}}
 
-##### K23 · Cobertura de stock
+###### K23 · Cobertura de stock
 
 Unidades en stock divididas entre las unidades vendidas.
 
@@ -3338,7 +3340,7 @@ SELECT p.id_producto, p.nombre AS producto, COALESCE(SUM(DISTINCT i.cantidad), 0
 
 {{query:K23 · Cobertura de stock}}
 
-##### K24 · Uso del crédito de clientes
+###### K24 · Uso del crédito de clientes
 
 Ingresos comparados con el límite de crédito.
 
@@ -3350,7 +3352,7 @@ SELECT c.id_cliente, c.nombre AS cliente, c.limite_credito, ROUND(COALESCE(SUM(s
 
 {{query:K24 · Uso del crédito de clientes}}
 
-##### K25 · Facturas vencidas
+###### K25 · Facturas vencidas
 
 Facturas con estado vencido, con su fecha de vencimiento.
 
@@ -3362,7 +3364,7 @@ SELECT i.id_factura, i.numero_factura, c.nombre AS cliente, i.fecha_vencimiento,
 
 {{query:K25 · Facturas vencidas}}
 
-##### K26 · Antigüedad de facturas
+###### K26 · Antigüedad de facturas
 
 Días entre la fecha de vencimiento y una fecha de referencia fija.
 
@@ -3374,7 +3376,7 @@ SELECT i.id_factura, i.numero_factura, i.fecha_vencimiento, SUBSTR(i.fecha_venci
 
 {{query:K26 · Antigüedad de facturas}}
 
-##### K27 · Pagos frente a totales de factura
+###### K27 · Pagos frente a totales de factura
 
 Compara el importe facturado con los pagos recibidos.
 
@@ -3386,7 +3388,7 @@ SELECT i.id_factura, i.numero_factura, ROUND(SUM(sl.cantidad * sl.precio_unitari
 
 {{query:K27 · Pagos frente a totales de factura}}
 
-##### K28 · Entregas tardías
+###### K28 · Entregas tardías
 
 Albaranes posteriores a la fecha requerida de su pedido.
 
@@ -3398,7 +3400,7 @@ SELECT dn.numero_albaran, dn.fecha_entrega, co.fecha_requerida FROM albaranes AS
 
 {{query:K28 · Entregas tardías}}
 
-##### K29 · Cumplimiento de pedidos
+###### K29 · Cumplimiento de pedidos
 
 Unidades pedidas comparadas con unidades vendidas por pedido de cliente.
 
@@ -3410,7 +3412,7 @@ SELECT co.id_pedido_cliente, co.numero_pedido, SUM(col.cantidad) AS ordered, COA
 
 {{query:K29 · Cumplimiento de pedidos}}
 
-##### K30 · Rendimiento de comerciales
+###### K30 · Rendimiento de comerciales
 
 Ingresos y ventas por comercial.
 
@@ -3422,7 +3424,7 @@ SELECT e.nombre AS empleado, COUNT(DISTINCT s.id_venta) AS ventas, ROUND(SUM(sl.
 
 {{query:K30 · Rendimiento de comerciales}}
 
-##### K31 · Parejas de cesta
+###### K31 · Parejas de cesta
 
 Productos que aparecen juntos en la misma venta.
 
@@ -3434,7 +3436,7 @@ SELECT a.id_producto AS primer_producto, b.id_producto AS segundo_producto, COUN
 
 {{query:K31 · Parejas de cesta}}
 
-##### K32 · Crecimiento mensual
+###### K32 · Crecimiento mensual
 
 Compara cada mes con el anterior mediante una auto-reunión.
 
@@ -3446,7 +3448,7 @@ SELECT mes, ventas, anterior, ROUND((ventas - anterior) * 100.0 / anterior, 2) A
 
 {{query:K32 · Crecimiento mensual}}
 
-##### K33 · Ingresos por segmento
+###### K33 · Ingresos por segmento
 
 Ingresos agrupados por segmento de cliente.
 
@@ -3458,7 +3460,7 @@ SELECT c.segmento, ROUND(SUM(sl.cantidad * sl.precio_unitario * (1 - sl.descuent
 
 {{query:K33 · Ingresos por segmento}}
 
-##### K34 · Crédito por segmento
+###### K34 · Crédito por segmento
 
 Límite de crédito medio y máximo por segmento.
 
@@ -3470,7 +3472,7 @@ SELECT segmento, COUNT(*) AS clientes, ROUND(AVG(limite_credito), 2) AS credito_
 
 {{query:K34 · Crédito por segmento}}
 
-##### K35 · Cuota por línea de producto
+###### K35 · Cuota por línea de producto
 
 Ingresos de cada línea como porcentaje del total.
 
@@ -3482,7 +3484,7 @@ SELECT l.nombre AS linea, ROUND(SUM(sl.cantidad * sl.precio_unitario * (1 - sl.d
 
 {{query:K35 · Cuota por línea de producto}}
 
-##### K36 · Uso de almacenes
+###### K36 · Uso de almacenes
 
 Unidades en stock comparadas con la capacidad del almacén.
 
@@ -3494,7 +3496,7 @@ SELECT w.nombre AS almacen, w.capacidad, COALESCE(SUM(i.cantidad), 0) AS unidade
 
 {{query:K36 · Uso de almacenes}}
 
-##### K37 · Tasa de ventas canceladas
+###### K37 · Tasa de ventas canceladas
 
 Porcentaje de ventas con estado cancelado.
 
@@ -3506,7 +3508,7 @@ SELECT COUNT(*) AS ventas, SUM(CASE WHEN estado = 'cancelado' THEN 1 ELSE 0 END)
 
 {{query:K37 · Tasa de ventas canceladas}}
 
-##### K38 · Tasa de ventas reembolsadas
+###### K38 · Tasa de ventas reembolsadas
 
 Porcentaje de ventas con estado reembolsado.
 
@@ -3518,7 +3520,7 @@ SELECT COUNT(*) AS ventas, SUM(CASE WHEN estado = 'reembolsado' THEN 1 ELSE 0 EN
 
 {{query:K38 · Tasa de ventas reembolsadas}}
 
-##### K39 · Tramos de descuento
+###### K39 · Tramos de descuento
 
 Recuento e ingresos de líneas de venta por tramo de descuento.
 
@@ -3530,7 +3532,7 @@ SELECT CASE WHEN descuento_pct = 0 THEN 'none' WHEN descuento_pct <= 5 THEN 'baj
 
 {{query:K39 · Tramos de descuento}}
 
-##### K40 · IVA recaudado
+###### K40 · IVA recaudado
 
 Importe de IVA agrupado por tipo.
 
@@ -3542,7 +3544,7 @@ SELECT tipo_iva, COUNT(*) AS lineas, ROUND(SUM(cantidad * precio_unitario * (1 -
 
 {{query:K40 · IVA recaudado}}
 
-##### K41 · Descuento medio por línea
+###### K41 · Descuento medio por línea
 
 Descuento medio de venta por línea de producto.
 
@@ -3554,7 +3556,7 @@ SELECT l.nombre AS linea, ROUND(AVG(sl.descuento_pct), 2) AS descuento_medio, CO
 
 {{query:K41 · Descuento medio por línea}}
 
-##### K42 · Clientes por margen
+###### K42 · Clientes por margen
 
 Ingresos menos coste estándar por cliente.
 
@@ -3566,7 +3568,7 @@ SELECT c.nombre AS cliente, ROUND(SUM(sl.cantidad * (sl.precio_unitario * (1 - s
 
 {{query:K42 · Clientes por margen}}
 
-##### K43 · Pedidos mensuales
+###### K43 · Pedidos mensuales
 
 Pedidos de cliente agrupados por mes.
 
@@ -3578,7 +3580,7 @@ SELECT SUBSTR(fecha_pedido, 1, 7) AS mes, COUNT(*) AS pedidos, COUNT(DISTINCT id
 
 {{query:K43 · Pedidos mensuales}}
 
-##### K44 · Plazo y gasto por proveedor
+###### K44 · Plazo y gasto por proveedor
 
 Plazo medio comparado con el gasto de compra.
 
@@ -3590,7 +3592,7 @@ SELECT s.nombre AS proveedor, ROUND(AVG(sp.dias_entrega), 1) AS plazo_medio, ROU
 
 {{query:K44 · Plazo y gasto por proveedor}}
 
-##### K45 · Precio y ventas por producto
+###### K45 · Precio y ventas por producto
 
 Compara el precio unitario con las unidades vendidas.
 
@@ -3602,7 +3604,7 @@ SELECT p.nombre AS producto, p.precio_unitario, COALESCE(SUM(sl.cantidad), 0) AS
 
 {{query:K45 · Precio y ventas por producto}}
 
-##### K46 · Ventas diarias
+###### K46 · Ventas diarias
 
 Recuento de ventas por día.
 
@@ -3614,7 +3616,7 @@ SELECT fecha_venta, COUNT(*) AS ventas FROM ventas GROUP BY fecha_venta ORDER BY
 
 {{query:K46 · Ventas diarias}}
 
-##### K47 · Mejor mes
+###### K47 · Mejor mes
 
 El mes con mayores ingresos.
 
@@ -3626,7 +3628,7 @@ SELECT SUBSTR(s.fecha_venta, 1, 7) AS mes, ROUND(SUM(sl.cantidad * sl.precio_uni
 
 {{query:K47 · Mejor mes}}
 
-##### K48 · Peor mes
+###### K48 · Peor mes
 
 El mes con menores ingresos.
 
@@ -3638,7 +3640,7 @@ SELECT SUBSTR(s.fecha_venta, 1, 7) AS mes, ROUND(SUM(sl.cantidad * sl.precio_uni
 
 {{query:K48 · Peor mes}}
 
-##### K49 · Clientes por ciudad
+###### K49 · Clientes por ciudad
 
 Recuento de clientes por ciudad.
 
@@ -3650,7 +3652,7 @@ SELECT ci.nombre AS ciudad, COUNT(*) AS clientes FROM clientes AS c INNER JOIN c
 
 {{query:K49 · Clientes por ciudad}}
 
-##### K50 · Concentración de proveedores
+###### K50 · Concentración de proveedores
 
 Gasto de cada proveedor como porcentaje de las compras totales.
 
@@ -3662,7 +3664,7 @@ SELECT s.nombre AS proveedor, ROUND(SUM(pl.cantidad * pl.coste_unitario * (1 - p
 
 {{query:K50 · Concentración de proveedores}}
 
-##### K51 · Ventas facturadas a otro cliente
+###### K51 · Ventas facturadas a otro cliente
 
 Ventas cuyo cliente facturado difiere del cliente del pedido de origen.
 
@@ -3674,7 +3676,7 @@ SELECT s.id_venta, s.numero_venta, co.numero_pedido, oc.nombre AS order_customer
 
 {{query:K51 · Ventas facturadas a otro cliente}}
 
-##### K52 · Ventas servidas desde otro almacén
+###### K52 · Ventas servidas desde otro almacén
 
 Ventas cuyo almacén de suministro difiere del almacén del pedido de origen.
 
@@ -3686,7 +3688,7 @@ SELECT s.id_venta, s.numero_venta, co.numero_pedido, ow.nombre AS order_warehous
 
 {{query:K52 · Ventas servidas desde otro almacén}}
 
-##### K53 · Compras recibidas en otro almacén
+###### K53 · Compras recibidas en otro almacén
 
 Compras cuyo almacén de recepción difiere del almacén del pedido de origen.
 
@@ -3700,9 +3702,11 @@ SELECT pu.id_compra, pu.numero_compra, so.numero_pedido, ow.nombre AS order_ware
 
 ### Integridad y calidad
 
-#### J · Comprobaciones de integridad
+#### Controles
 
-##### J01 · Ciudades con país desconocido
+##### J · Comprobaciones de integridad
+
+###### J01 · Ciudades con país desconocido
 
 Cuenta ciudades cuyo país no existe.
 
@@ -3714,7 +3718,7 @@ SELECT COUNT(*) AS orphans FROM ciudades AS c LEFT JOIN paises AS co ON co.id_pa
 
 {{query:J01 · Ciudades con país desconocido}}
 
-##### J02 · Productos con línea desconocida
+###### J02 · Productos con línea desconocida
 
 Cuenta productos cuya línea no existe.
 
@@ -3726,7 +3730,7 @@ SELECT COUNT(*) AS orphans FROM productos AS p LEFT JOIN lineas_producto AS l ON
 
 {{query:J02 · Productos con línea desconocida}}
 
-##### J03 · Proveedores con ciudad desconocida
+###### J03 · Proveedores con ciudad desconocida
 
 Cuenta proveedores cuya ciudad no existe.
 
@@ -3738,7 +3742,7 @@ SELECT COUNT(*) AS orphans FROM proveedores AS s LEFT JOIN ciudades AS c ON c.id
 
 {{query:J03 · Proveedores con ciudad desconocida}}
 
-##### J04 · Clientes con ciudad desconocida
+###### J04 · Clientes con ciudad desconocida
 
 Cuenta clientes cuya ciudad no existe.
 
@@ -3750,7 +3754,7 @@ SELECT COUNT(*) AS orphans FROM clientes AS c LEFT JOIN ciudades AS ci ON ci.id_
 
 {{query:J04 · Clientes con ciudad desconocida}}
 
-##### J05 · Almacenes con responsable desconocido
+###### J05 · Almacenes con responsable desconocido
 
 Cuenta almacenes cuyo responsable no existe.
 
@@ -3762,7 +3766,7 @@ SELECT COUNT(*) AS orphans FROM almacenes AS w LEFT JOIN empleados AS e ON e.id_
 
 {{query:J05 · Almacenes con responsable desconocido}}
 
-##### J06 · Vínculos de proveedor con lado desconocido
+###### J06 · Vínculos de proveedor con lado desconocido
 
 Cuenta filas de productos_proveedor cuyo proveedor o producto falta.
 
@@ -3774,7 +3778,7 @@ SELECT COUNT(*) AS orphans FROM productos_proveedor AS sp LEFT JOIN proveedores 
 
 {{query:J06 · Vínculos de proveedor con lado desconocido}}
 
-##### J07 · Existencias con lado desconocido
+###### J07 · Existencias con lado desconocido
 
 Cuenta filas de existencias cuyo almacén o producto falta.
 
@@ -3786,7 +3790,7 @@ SELECT COUNT(*) AS orphans FROM existencias AS i LEFT JOIN almacenes AS w ON w.i
 
 {{query:J07 · Existencias con lado desconocido}}
 
-##### J08 · Pedidos a proveedor con proveedor desconocido
+###### J08 · Pedidos a proveedor con proveedor desconocido
 
 Cuenta pedidos_proveedores cuyo proveedor o almacén falta.
 
@@ -3798,7 +3802,7 @@ SELECT COUNT(*) AS orphans FROM pedidos_proveedores AS so LEFT JOIN proveedores 
 
 {{query:J08 · Pedidos a proveedor con proveedor desconocido}}
 
-##### J09 · Líneas de pedido a proveedor con lado desconocido
+###### J09 · Líneas de pedido a proveedor con lado desconocido
 
 Cuenta líneas_pedido_proveedor cuya cabecera o producto falta.
 
@@ -3810,7 +3814,7 @@ SELECT COUNT(*) AS orphans FROM lineas_pedido_proveedor AS sol LEFT JOIN pedidos
 
 {{query:J09 · Líneas de pedido a proveedor con lado desconocido}}
 
-##### J10 · Compras con lado desconocido
+###### J10 · Compras con lado desconocido
 
 Cuenta compras cuyo proveedor o almacén falta.
 
@@ -3822,7 +3826,7 @@ SELECT COUNT(*) AS orphans FROM compras AS pu LEFT JOIN proveedores AS s ON s.id
 
 {{query:J10 · Compras con lado desconocido}}
 
-##### J11 · Líneas de compra con lado desconocido
+###### J11 · Líneas de compra con lado desconocido
 
 Cuenta líneas_compra cuya cabecera o producto falta.
 
@@ -3834,7 +3838,7 @@ SELECT COUNT(*) AS orphans FROM lineas_compra AS pl LEFT JOIN compras AS pu ON p
 
 {{query:J11 · Líneas de compra con lado desconocido}}
 
-##### J12 · Pedidos de cliente con lado desconocido
+###### J12 · Pedidos de cliente con lado desconocido
 
 Cuenta pedidos_clientes cuyo cliente o almacén falta.
 
@@ -3846,7 +3850,7 @@ SELECT COUNT(*) AS orphans FROM pedidos_clientes AS co LEFT JOIN clientes AS c O
 
 {{query:J12 · Pedidos de cliente con lado desconocido}}
 
-##### J13 · Líneas de pedido de cliente con lado desconocido
+###### J13 · Líneas de pedido de cliente con lado desconocido
 
 Cuenta líneas_pedido_cliente cuya cabecera o producto falta.
 
@@ -3858,7 +3862,7 @@ SELECT COUNT(*) AS orphans FROM lineas_pedido_cliente AS col LEFT JOIN pedidos_c
 
 {{query:J13 · Líneas de pedido de cliente con lado desconocido}}
 
-##### J14 · Ventas con lado desconocido
+###### J14 · Ventas con lado desconocido
 
 Cuenta ventas cuyo cliente o almacén falta.
 
@@ -3870,7 +3874,7 @@ SELECT COUNT(*) AS orphans FROM ventas AS s LEFT JOIN clientes AS c ON c.id_clie
 
 {{query:J14 · Ventas con lado desconocido}}
 
-##### J15 · Líneas de venta con lado desconocido
+###### J15 · Líneas de venta con lado desconocido
 
 Cuenta líneas_venta cuya venta o producto falta.
 
@@ -3882,7 +3886,7 @@ SELECT COUNT(*) AS orphans FROM lineas_venta AS sl LEFT JOIN ventas AS s ON s.id
 
 {{query:J15 · Líneas de venta con lado desconocido}}
 
-##### J16 · Facturas con lado desconocido
+###### J16 · Facturas con lado desconocido
 
 Cuenta facturas cuya venta o cliente falta.
 
@@ -3894,7 +3898,7 @@ SELECT COUNT(*) AS orphans FROM facturas AS i LEFT JOIN ventas AS s ON s.id_vent
 
 {{query:J16 · Facturas con lado desconocido}}
 
-##### J17 · Líneas de factura con lado desconocido
+###### J17 · Líneas de factura con lado desconocido
 
 Cuenta líneas_factura cuya factura o línea de venta falta.
 
@@ -3906,7 +3910,7 @@ SELECT COUNT(*) AS orphans FROM lineas_factura AS il LEFT JOIN facturas AS i ON 
 
 {{query:J17 · Líneas de factura con lado desconocido}}
 
-##### J18 · Albaranes con lado desconocido
+###### J18 · Albaranes con lado desconocido
 
 Cuenta albaranes cuya venta o cliente falta.
 
@@ -3918,7 +3922,7 @@ SELECT COUNT(*) AS orphans FROM albaranes AS dn LEFT JOIN ventas AS s ON s.id_ve
 
 {{query:J18 · Albaranes con lado desconocido}}
 
-##### J19 · Líneas de albarán con lado desconocido
+###### J19 · Líneas de albarán con lado desconocido
 
 Cuenta líneas_albarán cuyo albarán o línea de venta falta.
 
@@ -3930,7 +3934,7 @@ SELECT COUNT(*) AS orphans FROM lineas_albaran AS dnl LEFT JOIN albaranes AS dn 
 
 {{query:J19 · Líneas de albarán con lado desconocido}}
 
-##### J20 · Pagos con factura desconocida
+###### J20 · Pagos con factura desconocida
 
 Cuenta pagos cuya factura falta.
 
@@ -3942,7 +3946,7 @@ SELECT COUNT(*) AS orphans FROM pagos AS p LEFT JOIN facturas AS i ON i.id_factu
 
 {{query:J20 · Pagos con factura desconocida}}
 
-##### J21 · SKU duplicados
+###### J21 · SKU duplicados
 
 Lista SKU de producto usados más de una vez.
 
@@ -3954,7 +3958,7 @@ SELECT sku, COUNT(*) AS n FROM productos GROUP BY sku HAVING COUNT(*) > 1 ORDER 
 
 {{query:J21 · SKU duplicados}}
 
-##### J22 · Identificadores fiscales de proveedor duplicados
+###### J22 · Identificadores fiscales de proveedor duplicados
 
 Lista identificadores fiscales de proveedor usados más de una vez.
 
@@ -3966,7 +3970,7 @@ SELECT cif, COUNT(*) AS n FROM proveedores GROUP BY cif HAVING COUNT(*) > 1 ORDE
 
 {{query:J22 · Identificadores fiscales de proveedor duplicados}}
 
-##### J23 · Identificadores fiscales de cliente duplicados
+###### J23 · Identificadores fiscales de cliente duplicados
 
 Lista identificadores fiscales de cliente usados más de una vez.
 
@@ -3978,7 +3982,7 @@ SELECT cif, COUNT(*) AS n FROM clientes GROUP BY cif HAVING COUNT(*) > 1 ORDER B
 
 {{query:J23 · Identificadores fiscales de cliente duplicados}}
 
-##### J24 · Números de pedido duplicados
+###### J24 · Números de pedido duplicados
 
 Lista números de pedido de cliente usados más de una vez.
 
@@ -3990,7 +3994,7 @@ SELECT numero_pedido, COUNT(*) AS n FROM pedidos_clientes GROUP BY numero_pedido
 
 {{query:J24 · Números de pedido duplicados}}
 
-##### J25 · Stock negativo
+###### J25 · Stock negativo
 
 Cuenta filas de existencias con cantidad negativa.
 
@@ -4002,7 +4006,7 @@ SELECT COUNT(*) AS filas_malas FROM existencias WHERE cantidad < 0
 
 {{query:J25 · Stock negativo}}
 
-##### J26 · Los nombres obligatorios están presentes
+###### J26 · Los nombres obligatorios están presentes
 
 Cuenta productos, proveedores y clientes con nombre vacío.
 
@@ -4014,7 +4018,7 @@ SELECT (SELECT COUNT(*) FROM productos WHERE nombre IS NULL OR TRIM(nombre) = ''
 
 {{query:J26 · Los nombres obligatorios están presentes}}
 
-##### J27 · Recepción anterior a la compra
+###### J27 · Recepción anterior a la compra
 
 Cuenta compras recibidas antes de su fecha de compra.
 
@@ -4026,7 +4030,7 @@ SELECT COUNT(*) AS filas_malas FROM compras WHERE fecha_recepcion IS NOT NULL AN
 
 {{query:J27 · Recepción anterior a la compra}}
 
-##### J28 · Vencimiento anterior a la emisión
+###### J28 · Vencimiento anterior a la emisión
 
 Cuenta facturas cuya fecha de vencimiento es anterior a la de emisión.
 
@@ -4038,7 +4042,7 @@ SELECT COUNT(*) AS filas_malas FROM facturas WHERE fecha_vencimiento < fecha_fac
 
 {{query:J28 · Vencimiento anterior a la emisión}}
 
-##### J29 · Entrega anterior a la venta
+###### J29 · Entrega anterior a la venta
 
 Cuenta entregas cuya fecha es anterior a la fecha de venta.
 
@@ -4050,7 +4054,7 @@ SELECT COUNT(*) AS filas_malas FROM albaranes AS dn INNER JOIN ventas AS s ON s.
 
 {{query:J29 · Entrega anterior a la venta}}
 
-##### J30 · Entregado más que vendido
+###### J30 · Entregado más que vendido
 
 Cuenta líneas de albarán con más unidades entregadas que vendidas.
 
@@ -4062,7 +4066,7 @@ SELECT COUNT(*) AS filas_malas FROM lineas_albaran AS dnl INNER JOIN lineas_vent
 
 {{query:J30 · Entregado más que vendido}}
 
-##### J31 · Pagos por encima del total de factura
+###### J31 · Pagos por encima del total de factura
 
 Cuenta facturas cuyos pagos superan el importe facturado.
 
@@ -4074,7 +4078,7 @@ SELECT COUNT(*) AS filas_malas FROM (SELECT i.id_factura, SUM(sl.cantidad * sl.p
 
 {{query:J31 · Pagos por encima del total de factura}}
 
-##### J32 · Línea de factura de otra venta
+###### J32 · Línea de factura de otra venta
 
 Cuenta líneas de factura cuya línea de venta no pertenece a la venta de la factura.
 
@@ -4086,7 +4090,7 @@ SELECT COUNT(*) AS filas_malas FROM lineas_factura AS il INNER JOIN facturas AS 
 
 {{query:J32 · Línea de factura de otra venta}}
 
-##### J33 · Productos inactivos vendidos
+###### J33 · Productos inactivos vendidos
 
 Lista productos inactivos que aparecen en una línea de venta.
 
@@ -4098,7 +4102,7 @@ SELECT DISTINCT p.id_producto, p.nombre FROM productos AS p INNER JOIN lineas_ve
 
 {{query:J33 · Productos inactivos vendidos}}
 
-##### J34 · Proveedores inactivos con compras
+###### J34 · Proveedores inactivos con compras
 
 Lista proveedores inactivos con compras.
 
@@ -4110,7 +4114,7 @@ SELECT DISTINCT s.id_proveedor, s.nombre FROM proveedores AS s INNER JOIN compra
 
 {{query:J34 · Proveedores inactivos con compras}}
 
-##### J35 · Clientes inactivos con pedidos
+###### J35 · Clientes inactivos con pedidos
 
 Lista clientes inactivos con pedidos de cliente.
 
@@ -4122,7 +4126,7 @@ SELECT DISTINCT c.id_cliente, c.nombre FROM clientes AS c INNER JOIN pedidos_cli
 
 {{query:J35 · Clientes inactivos con pedidos}}
 
-##### J36 · Ventas sin factura
+###### J36 · Ventas sin factura
 
 Cuenta ventas que no tienen factura.
 
@@ -4134,7 +4138,7 @@ SELECT COUNT(*) AS ventas_sin_factura FROM ventas AS s LEFT JOIN facturas AS i O
 
 {{query:J36 · Ventas sin factura}}
 
-##### J37 · Facturas sin pagos
+###### J37 · Facturas sin pagos
 
 Cuenta facturas que no tienen ningún pago.
 
@@ -4146,7 +4150,7 @@ SELECT COUNT(*) AS facturas_sin_pago FROM facturas AS i LEFT JOIN pagos AS p ON 
 
 {{query:J37 · Facturas sin pagos}}
 
-##### J38 · Existencias sin fecha de recuento
+###### J38 · Existencias sin fecha de recuento
 
 Cuenta filas de existencias sin fecha de último recuento.
 
@@ -4158,7 +4162,7 @@ SELECT COUNT(*) AS sin_fecha FROM existencias WHERE fecha_ultimo_recuento IS NUL
 
 {{query:J38 · Existencias sin fecha de recuento}}
 
-##### J39 · Productos sin proveedor
+###### J39 · Productos sin proveedor
 
 Lista productos sin vínculo producto-proveedor.
 
@@ -4170,7 +4174,7 @@ SELECT p.id_producto, p.nombre FROM productos AS p LEFT JOIN productos_proveedor
 
 {{query:J39 · Productos sin proveedor}}
 
-##### J40 · Proveedores sin catálogo
+###### J40 · Proveedores sin catálogo
 
 Lista proveedores sin vínculo producto-proveedor.
 
@@ -4182,7 +4186,7 @@ SELECT s.id_proveedor, s.nombre FROM proveedores AS s LEFT JOIN productos_provee
 
 {{query:J40 · Proveedores sin catálogo}}
 
-##### J41 · Fecha requerida anterior al pedido
+###### J41 · Fecha requerida anterior al pedido
 
 Cuenta pedidos de cliente cuya fecha requerida es anterior a la del pedido.
 
@@ -4194,7 +4198,7 @@ SELECT COUNT(*) AS filas_malas FROM pedidos_clientes WHERE fecha_requerida < fec
 
 {{query:J41 · Fecha requerida anterior al pedido}}
 
-##### J42 · Fecha prevista anterior al pedido
+###### J42 · Fecha prevista anterior al pedido
 
 Cuenta pedidos a proveedor cuya fecha prevista es anterior a la del pedido.
 
@@ -4206,7 +4210,7 @@ SELECT COUNT(*) AS filas_malas FROM pedidos_proveedores WHERE fecha_prevista < f
 
 {{query:J42 · Fecha prevista anterior al pedido}}
 
-##### J43 · Tipos de IVA fuera de 0 a 21
+###### J43 · Tipos de IVA fuera de 0 a 21
 
 Cuenta líneas de compra y venta con tipo de IVA inválido.
 
@@ -4218,7 +4222,7 @@ SELECT (SELECT COUNT(*) FROM lineas_compra WHERE tipo_iva < 0 OR tipo_iva > 21) 
 
 {{query:J43 · Tipos de IVA fuera de 0 a 21}}
 
-##### J44 · Descuentos fuera de 0 a 100
+###### J44 · Descuentos fuera de 0 a 100
 
 Cuenta líneas de pedido y venta con descuento inválido.
 
@@ -4230,7 +4234,7 @@ SELECT (SELECT COUNT(*) FROM lineas_pedido_cliente WHERE descuento_pct < 0 OR de
 
 {{query:J44 · Descuentos fuera de 0 a 100}}
 
-##### J45 · Existencias por debajo del nivel de reposición
+###### J45 · Existencias por debajo del nivel de reposición
 
 Lista filas de stock por debajo de su nivel de reposición.
 
@@ -4242,7 +4246,7 @@ SELECT i.id_existencia, i.id_almacen, i.id_producto, i.cantidad, i.nivel_reposic
 
 {{query:J45 · Existencias por debajo del nivel de reposición}}
 
-##### J46 · Resumen de recuentos
+###### J46 · Resumen de recuentos
 
 Una fila con el número de filas de cada tabla, construida con subconsultas escalares.
 
@@ -6134,6 +6138,8 @@ SELECT [p].[id_producto] AS [id producto], [p].[nombre] AS [nombre producto] FRO
 
 {{query:L25 · Consulta totalmente entre corchetes}}
 
+### M · Scripts como tablas
+
 ### N · Casos límite de la EBNF
 
 #### N01 · Tabla derivada VALUES con columnas
@@ -6377,6 +6383,38 @@ SELECT (SELECT COUNT(*) FROM productos) AS productos, (SELECT MAX(precio_unitari
 {{query:N20 · Subconsulta agregada escalar}}
 
 ## Scripts
+
+### A · Fundamentos y filtros
+
+### B · Agregación y agrupación
+
+### C · Reuniones
+
+### D · Subconsultas
+
+### E · Operaciones de conjuntos
+
+### F · CASE, funciones y expresiones
+
+### Análisis de negocio
+
+#### Indicadores
+
+##### K · Indicadores de negocio
+
+### Integridad y calidad
+
+#### Controles
+
+##### J · Comprobaciones de integridad
+
+### G · Vistas y consultas como tablas
+
+### H · Parámetros
+
+### I · PIVOT
+
+### L · Léxico y alias
 
 ### M · Scripts como tablas
 
@@ -7621,15 +7659,42 @@ return out;
 
 {{script:Sibyl · Recorrido de reuniones, terminales y utilidades}}
 
+### N · Casos límite de la EBNF
+
 ## Cobertura más allá de los ejemplos de salud y educación
 
-Este proyecto añade deliberadamente casos que los ejemplos `salud` y `educación` no prueban, o prueban menos:
+### A · Fundamentos y filtros
 
-- **PIVOT en profundidad:** ambos ejes con dos dimensiones, `KEEP`, `LIMIT` con `RANKED BY` y `WITHIN PARENT`, `OTHERS AS`, `NULLS AS/HIDE`, `WHERE` global, `ORDER BY` de eje, `TOTALS ALL` y `ON ROWS`/`ON COLUMNS`, `GRAND`, `SUBTOTAL BY`, `POSITION BEFORE/AFTER`, `COMPUTE FROM VISIBLE/SOURCE`, `ONLY`, `FILL` global y por medida (`NO_DATA`/`NULL_RESULT`), medidas derivadas, `FILTER`, `SHOW PCT_OF_*`, `MEDIAN`, `STDDEV`, `MEASURES` en filas o columnas, reuniones, tablas derivadas y parámetros.
-- **Casos límite de parámetros:** rangos, subconsultas, referencias a tablas, consultas y scripts, etiquetas, varios parámetros, `IN`/`NOT IN` con «Todos», parámetros en `SELECT`, `WHERE`, `HAVING`, `ORDER BY`, `JOIN ON`, `VALUES`, `CASE`, `PIVOT` y código JavaScript, y la concatenación `||` que no debe confundirse con el separador de etiqueta.
-- **Rincones de la EBNF:** `VALUES` como consulta, como tabla derivada y como operando de conjuntos; `IN`/`EXISTS`/`ANY`/`ALL` sobre `VALUES`; `INTERSECT ALL` y `EXCEPT ALL`; comparaciones encadenadas; precedencia de concatenación; comparación de texto numérico; booleano frente a número; identificadores entre corchetes, alias de palabras reservadas, alias Unicode, comentarios, punto y coma y palabras clave en minúsculas.
-- **Vistas y scripts como tablas:** vista de una vista, vista con `LIMIT`, doble agregación, nombres de columna duplicados en una vista, vistas vacías, vistas parametrizadas, scripts que leen consultas, scripts que leen scripts y una consulta que reúne un script.
-- **JavaScript:** `flatMap`, `find`, `some`, `every`, `Map`, `Set`, `Object.fromEntries`, desestructuración, propagación, encadenamiento opcional, fusión de nulos, `try/catch`, recursión, `for...of`, `while`, `switch`, `JSON.parse/stringify`, aritmética de fechas y parámetros en el código.
-- **Sibyl:** `filter`, `group`, `joinBy`, `derive`, `project`, `orderBy`, `take` y `pivot` encadenados con la biblioteca funcional, con agregados `count`, `sum` y `avg`.
-- **Integridad y análisis de negocio:** comprobaciones de huérfanos para cada clave externa, claves naturales duplicadas, coherencia de fechas, cantidad entregada frente a vendida, pago frente a total de factura, uso del crédito, entregas tardías, cobertura de stock, parejas de cesta y crecimiento mensual.
+### B · Agregación y agrupación
 
+### C · Reuniones
+
+### D · Subconsultas
+
+### E · Operaciones de conjuntos
+
+### F · CASE, funciones y expresiones
+
+### Análisis de negocio
+
+#### Indicadores
+
+##### K · Indicadores de negocio
+
+### Integridad y calidad
+
+#### Controles
+
+##### J · Comprobaciones de integridad
+
+### G · Vistas y consultas como tablas
+
+### H · Parámetros
+
+### I · PIVOT
+
+### L · Léxico y alias
+
+### M · Scripts como tablas
+
+### N · Casos límite de la EBNF

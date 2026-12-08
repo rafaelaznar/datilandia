@@ -1027,9 +1027,11 @@ SELECT p.label AS phase, d.last_name AS teacher, a.name AS subject FROM (VALUES 
 
 ### Queries and analysis
 
-#### C · Related queries
+#### Relations and sets
 
-##### C01 · Full record of one student (M:M resolved)
+##### C · Related queries
+
+###### C01 · Full record of one student (M:M resolved)
 
 Three tables over the M:M: the 4 subjects of Ana, with grade and status.
 
@@ -1041,7 +1043,7 @@ SELECT m.id_enrollment, st.last_name AS student, a.name AS subject, m.grade, m.s
 
 {{query:C01 · Full record of one student (M:M resolved)}}
 
-##### C02 · Subjects with four or more students (large group)
+###### C02 · Subjects with four or more students (large group)
 
 It walks the M:M from subject → enrollments and groups with HAVING >= 4: 8 subjects.
 
@@ -1053,7 +1055,7 @@ SELECT a.id_subject, a.name AS subject, COUNT(DISTINCT m.id_student) AS students
 
 {{query:C02 · Subjects with four or more students (large group)}}
 
-##### C03 · Load of every student (subjects and credits)
+###### C03 · Load of every student (subjects and credits)
 
 The other side of the M:M: 21 students with enrollments, sorted by credits and breaking ties by identifier.
 
@@ -1065,7 +1067,7 @@ SELECT st.id_student, st.name, st.last_name, COUNT(*) AS subjects, SUM(a.credits
 
 {{query:C03 · Load of every student (subjects and credits)}}
 
-##### C04 · Grades of one student with COALESCE
+###### C04 · Grades of one student with COALESCE
 
 COALESCE turns the null of the active subject into 0 instead of leaving it empty.
 
@@ -1077,7 +1079,7 @@ SELECT a.name AS subject, m.status, COALESCE(m.grade, 0) AS grade FROM enrollmen
 
 {{query:C04 · Grades of one student with COALESCE}}
 
-##### C05 · Enrollments not graded yet (IS NULL)
+###### C05 · Enrollments not graded yet (IS NULL)
 
 The first six enrollments with no grade, with student and subject.
 
@@ -1089,7 +1091,7 @@ SELECT m.id_enrollment, st.last_name AS student, a.name AS subject, m.status FRO
 
 {{query:C05 · Enrollments not graded yet (IS NULL)}}
 
-##### C06 · Enrollments with distinction (grade >= 9)
+###### C06 · Enrollments with distinction (grade >= 9)
 
 Six enrollments of 9 or more, from the highest grade down and breaking ties by student.
 
@@ -1101,7 +1103,7 @@ SELECT st.last_name AS student, a.name AS subject, m.grade FROM enrollments AS m
 
 {{query:C06 · Enrollments with distinction (grade >= 9)}}
 
-##### C07 · Students with no enrollment (LEFT JOIN and null average)
+###### C07 · Students with no enrollment (LEFT JOIN and null average)
 
 Three students have no enrollments: COUNT is 0 and ROUND(AVG()) is null.
 
@@ -1113,7 +1115,7 @@ SELECT st.id_student, st.name, st.last_name, COUNT(m.id_enrollment) AS enrollmen
 
 {{query:C07 · Students with no enrollment (LEFT JOIN and null average)}}
 
-##### C08 · Subjects with no enrollment
+###### C08 · Subjects with no enrollment
 
 LEFT JOIN with IS NULL: Testing and Quality and Business Law are left with no students.
 
@@ -1125,7 +1127,7 @@ SELECT a.id_subject, a.name, a.degree_code FROM subjects AS a LEFT JOIN enrollme
 
 {{query:C08 · Subjects with no enrollment}}
 
-##### C09 · Coverage: students with enrollments per degree
+###### C09 · Coverage: students with enrollments per degree
 
 Four tables (degrees → subjects → enrollments → students) to count the real students of every degree.
 
@@ -1137,7 +1139,7 @@ SELECT e.code, COUNT(DISTINCT st.id_student) AS students FROM degrees AS e INNER
 
 {{query:C09 · Coverage: students with enrollments per degree}}
 
-##### C10 · Nobody takes subjects of two degrees (only rowCount)
+###### C10 · Nobody takes subjects of two degrees (only rowCount)
 
 An assert with no expected rows: it is enough to check that the result is empty (rowCount 0).
 
@@ -1149,7 +1151,7 @@ SELECT st.id_student, COUNT(DISTINCT a.degree_code) AS degrees FROM students AS 
 
 {{query:C10 · Nobody takes subjects of two degrees (only rowCount)}}
 
-##### C11 · Recognised enrollments
+###### C11 · Recognised enrollments
 
 Boolean is_recognised = true over the M:M: 6 enrollments, one per student.
 
@@ -1161,7 +1163,7 @@ SELECT m.id_enrollment, st.last_name AS student, a.name AS subject, e.code AS de
 
 {{query:C11 · Recognised enrollments}}
 
-##### C12 · Subjects of one student whatever the order (ignoreOrder)
+###### C12 · Subjects of one student whatever the order (ignoreOrder)
 
 The assert does not sort: it checks that the set of rows matches, with ignoreOrder true.
 
@@ -1173,7 +1175,7 @@ SELECT a.name AS subject FROM subjects AS a INNER JOIN enrollments AS m ON m.id_
 
 {{query:C12 · Subjects of one student whatever the order (ignoreOrder)}}
 
-##### C13 · Subjects with more enrollments (ORDER BY of an aggregate)
+###### C13 · Subjects with more enrollments (ORDER BY of an aggregate)
 
 It sorts by COUNT(*) descending and cuts the first five: three subjects tie at 5 enrollments.
 
@@ -1185,7 +1187,7 @@ SELECT a.name AS subject, COUNT(*) AS enrollments FROM subjects AS a INNER JOIN 
 
 {{query:C13 · Subjects with more enrollments (ORDER BY of an aggregate)}}
 
-##### C14 · Longest subject names (ORDER BY of a function)
+###### C14 · Longest subject names (ORDER BY of a function)
 
 It sorts by LENGTH(name) descending, not by the text: 5 rows.
 
@@ -1197,7 +1199,7 @@ SELECT a.name AS subject, LENGTH(a.name) AS letters FROM subjects AS a ORDER BY 
 
 {{query:C14 · Longest subject names (ORDER BY of a function)}}
 
-##### C15 · Students with more credits enrolled (ORDER BY alias + LIMIT)
+###### C15 · Students with more credits enrolled (ORDER BY alias + LIMIT)
 
 It sorts by the alias credits: Ana heads it with 24 credits and the rest tie at 19.
 
@@ -1209,7 +1211,7 @@ SELECT st.id_student, st.last_name, COUNT(*) AS subjects, SUM(a.credits) AS cred
 
 {{query:C15 · Students with more credits enrolled (ORDER BY alias + LIMIT)}}
 
-##### C16 · Average grade of the Computing subjects
+###### C16 · Average grade of the Computing subjects
 
 Filter by degree code, aggregates and NULLS LAST: the subject with no grade goes last.
 
@@ -1221,7 +1223,7 @@ SELECT a.name AS subject, COUNT(m.id_enrollment) AS enrollments, COUNT(m.grade) 
 
 {{query:C16 · Average grade of the Computing subjects}}
 
-##### C17 · Scholarship holders in Human Anatomy
+###### C17 · Scholarship holders in Human Anatomy
 
 A student boolean and a subject filter over the M:M: 2 of the 4 enrolled have a scholarship.
 
@@ -1233,7 +1235,7 @@ SELECT st.last_name AS student, st.has_scholarship, a.name AS subject FROM stude
 
 {{query:C17 · Scholarship holders in Human Anatomy}}
 
-##### C18 · Enrollments per degree and academic year
+###### C18 · Enrollments per degree and academic year
 
 GROUP BY with two text keys: 12 combinations, in degree + year order.
 
@@ -1245,7 +1247,7 @@ SELECT a.degree_code, m.academic_year, COUNT(*) AS enrollments FROM enrollments 
 
 {{query:C18 · Enrollments per degree and academic year}}
 
-##### C19 · Subjects with distinctions
+###### C19 · Subjects with distinctions
 
 Grade filter and GROUP BY: Data Structures is the only one with two distinctions.
 
@@ -1257,7 +1259,7 @@ SELECT a.name AS subject, COUNT(*) AS outstanding FROM enrollments AS m INNER JO
 
 {{query:C19 · Subjects with distinctions}}
 
-##### C20 · Average per Computing student with two or more grades
+###### C20 · Average per Computing student with two or more grades
 
 Four tables, IS NOT NULL and HAVING COUNT >= 2: Ana and Sara go over 7.
 
@@ -1269,9 +1271,9 @@ SELECT st.id_student, st.last_name, ROUND(AVG(m.grade), 2) AS average_grade FROM
 
 {{query:C20 · Average per Computing student with two or more grades}}
 
-#### F · Subqueries
+##### F · Subqueries
 
-##### F01 · Students with an active enrollment (IN with a subquery)
+###### F01 · Students with an active enrollment (IN with a subquery)
 
 IN with a subquery: the students whose identifier shows up in the inner SELECT.
 
@@ -1283,7 +1285,7 @@ SELECT id_student, last_name FROM students WHERE id_student IN (SELECT id_studen
 
 {{query:F01 · Students with an active enrollment (IN with a subquery)}}
 
-##### F02 · Students with no enrollment (NOT IN with a subquery)
+###### F02 · Students with no enrollment (NOT IN with a subquery)
 
 NOT IN with a subquery: only the students nobody enrolled anywhere.
 
@@ -1295,7 +1297,7 @@ SELECT id_student, last_name FROM students WHERE id_student NOT IN (SELECT id_st
 
 {{query:F02 · Students with no enrollment (NOT IN with a subquery)}}
 
-##### F03 · Subjects with no enrollment (NOT IN with a subquery)
+###### F03 · Subjects with no enrollment (NOT IN with a subquery)
 
 The subjects that do not appear in any enrollment.
 
@@ -1307,7 +1309,7 @@ SELECT id_subject, name FROM subjects WHERE id_subject NOT IN (SELECT id_subject
 
 {{query:F03 · Subjects with no enrollment (NOT IN with a subquery)}}
 
-##### F04 · Campuses with a building of more than four floors (EXISTS)
+###### F04 · Campuses with a building of more than four floors (EXISTS)
 
 EXISTS with a correlated subquery: it is checked again for every campus.
 
@@ -1319,7 +1321,7 @@ SELECT c.id_campus, c.name FROM campuses AS c WHERE EXISTS (SELECT 1 FROM buildi
 
 {{query:F04 · Campuses with a building of more than four floors (EXISTS)}}
 
-##### F05 · Campuses with no building of more than four floors (NOT EXISTS)
+###### F05 · Campuses with no building of more than four floors (NOT EXISTS)
 
 The other side of the previous example: NOT EXISTS keeps the campuses with no match.
 
@@ -1331,7 +1333,7 @@ SELECT c.id_campus, c.name FROM campuses AS c WHERE NOT EXISTS (SELECT 1 FROM bu
 
 {{query:F05 · Campuses with no building of more than four floors (NOT EXISTS)}}
 
-##### F06 · Degrees with a scholarship student (EXISTS, correlated)
+###### F06 · Degrees with a scholarship student (EXISTS, correlated)
 
 The subquery points at the outer degree (d.code): a correlated EXISTS.
 
@@ -1343,7 +1345,7 @@ SELECT d.code, d.name FROM degrees AS d WHERE EXISTS (SELECT 1 FROM students AS 
 
 {{query:F06 · Degrees with a scholarship student (EXISTS, correlated)}}
 
-##### F07 · Databases enrollments better than some Data Structures grade (> ANY)
+###### F07 · Databases enrollments better than some Data Structures grade (> ANY)
 
 x > ANY (…) is true when the grade beats at least one of the inner values.
 
@@ -1355,7 +1357,7 @@ SELECT id_enrollment, grade FROM enrollments WHERE id_subject = 2 AND grade > AN
 
 {{query:F07 · Databases enrollments better than some Data Structures grade (> ANY)}}
 
-##### F08 · The highest credits of the first year (>= ALL)
+###### F08 · The highest credits of the first year (>= ALL)
 
 x >= ALL (…) needs the comparison to hold for every inner value: only the top credits pass.
 
@@ -1367,7 +1369,7 @@ SELECT id_subject, name, credits FROM subjects WHERE credits >= ALL (SELECT cred
 
 {{query:F08 · The highest credits of the first year (>= ALL)}}
 
-##### F09 · Subjects with no researcher teacher (<> ALL)
+###### F09 · Subjects with no researcher teacher (<> ALL)
 
 x <> ALL (…) is the same as x NOT IN (…): it keeps the values that differ from every one of them.
 
@@ -1379,7 +1381,7 @@ SELECT id_subject, name FROM subjects WHERE id_teacher <> ALL (SELECT id_teacher
 
 {{query:F09 · Subjects with no researcher teacher (<> ALL)}}
 
-##### F10 · Students with a scholarship
+###### F10 · Students with a scholarship
 
 This query is not a test by itself: it is the view the next examples read inside a subquery.
 
@@ -1391,7 +1393,7 @@ SELECT id_student, last_name, degree_code FROM students WHERE has_scholarship = 
 
 {{query:F10 · Students with a scholarship}}
 
-##### F11 · Scholarship students read from the view (subquery over a view)
+###### F11 · Scholarship students read from the view (subquery over a view)
 
 The subquery reads the view F10 as if it were a table: [F10 · …] inside the IN.
 
@@ -1403,7 +1405,7 @@ SELECT s.id_student, s.last_name FROM students AS s WHERE s.id_student IN (SELEC
 
 {{query:F11 · Scholarship students read from the view (subquery over a view)}}
 
-##### F12 · Average grade per subject of 8 or more (derived table)
+###### F12 · Average grade per subject of 8 or more (derived table)
 
 A subquery in the FROM with an alias (t) is a derived table: it is queried like any other table.
 
@@ -1415,7 +1417,7 @@ SELECT t.id_subject, t.avg_grade FROM (SELECT id_subject, AVG(grade) AS avg_grad
 
 {{query:F12 · Average grade per subject of 8 or more (derived table)}}
 
-##### F13 · Subjects with four or more enrollments (derived table and JOIN)
+###### F13 · Subjects with four or more enrollments (derived table and JOIN)
 
 The derived table is joined to the subjects table and its column total is filtered.
 
@@ -1427,7 +1429,7 @@ SELECT t.id_subject, a.name, t.total FROM (SELECT id_subject, COUNT(*) AS total 
 
 {{query:F13 · Subjects with four or more enrollments (derived table and JOIN)}}
 
-##### F14 · Enrollments of every student of a campus (scalar subquery in SELECT)
+###### F14 · Enrollments of every student of a campus (scalar subquery in SELECT)
 
 The subquery in the column list returns one value per row: the enrollments of that student.
 
@@ -1439,7 +1441,7 @@ SELECT s.id_student, s.last_name, (SELECT COUNT(*) FROM enrollments AS m WHERE m
 
 {{query:F14 · Enrollments of every student of a campus (scalar subquery in SELECT)}}
 
-##### F15 · Subjects above the average credits (scalar subquery in WHERE)
+###### F15 · Subjects above the average credits (scalar subquery in WHERE)
 
 The subquery returns a single value (the average) that the WHERE compares with.
 
@@ -1451,7 +1453,7 @@ SELECT id_subject, name, credits FROM subjects WHERE credits > (SELECT AVG(credi
 
 {{query:F15 · Subjects above the average credits (scalar subquery in WHERE)}}
 
-##### F16 · Degrees with five or more students
+###### F16 · Degrees with five or more students
 
 A query whose SQL carries a subquery also works as a view: this one uses a correlated EXISTS with HAVING.
 
@@ -1463,7 +1465,7 @@ SELECT d.code, d.name FROM degrees AS d WHERE EXISTS (SELECT 1 FROM students AS 
 
 {{query:F16 · Degrees with five or more students}}
 
-##### F17 · The previous view read as a table
+###### F17 · The previous view read as a table
 
 F16 is read from the FROM like a table, even though inside it there is a subquery.
 
@@ -1475,7 +1477,7 @@ SELECT code, name FROM [F16 · Degrees with five or more students] ORDER BY code
 
 {{query:F17 · The previous view read as a table}}
 
-##### F18 · Subjects of degrees with a scholarship student (nested subqueries)
+###### F18 · Subjects of degrees with a scholarship student (nested subqueries)
 
 One subquery inside another: the inner one picks the degrees and the outer one the subjects.
 
@@ -1487,7 +1489,7 @@ SELECT DISTINCT a.id_subject, a.name FROM subjects AS a WHERE a.degree_code IN (
 
 {{query:F18 · Subjects of degrees with a scholarship student (nested subqueries)}}
 
-##### F19 · Subjects that do not reach the top credits (NOT with ALL)
+###### F19 · Subjects that do not reach the top credits (NOT with ALL)
 
 NOT (… >= ALL (…)) is the negation of the ALL predicate: everything but the top ones.
 
@@ -1499,7 +1501,7 @@ SELECT id_subject, name FROM subjects WHERE NOT (credits >= ALL (SELECT credits 
 
 {{query:F19 · Subjects that do not reach the top credits (NOT with ALL)}}
 
-##### F20 · Buildings of the main campus (= ANY)
+###### F20 · Buildings of the main campus (= ANY)
 
 x = ANY (…) is the same as x IN (…): it is kept for completeness of the quantifiers.
 
@@ -1511,7 +1513,7 @@ SELECT DISTINCT b.id_campus FROM buildings AS b WHERE b.id_campus = ANY (SELECT 
 
 {{query:F20 · Buildings of the main campus (= ANY)}}
 
-##### F21 · Subjects with more credits than some Primary Education one (> SOME)
+###### F21 · Subjects with more credits than some Primary Education one (> SOME)
 
 SOME is a synonym of ANY: the comparison has to hold for at least one inner value.
 
@@ -1523,9 +1525,9 @@ SELECT id_subject, name FROM subjects WHERE credits > SOME (SELECT credits FROM 
 
 {{query:F21 · Subjects with more credits than some Primary Education one (> SOME)}}
 
-#### G · Set operations
+##### G · Set operations
 
-##### G01 · Campus and degree names, without repeats
+###### G01 · Campus and degree names, without repeats
 
 UNION of two tables with one column each: the campus names and the degree names, every one once and sorted by name.
 
@@ -1537,7 +1539,7 @@ SELECT name FROM campuses UNION SELECT name FROM degrees ORDER BY name
 
 {{query:G01 · Campus and degree names, without repeats}}
 
-##### G02 · The country of every campus, twice (UNION ALL)
+###### G02 · The country of every campus, twice (UNION ALL)
 
 The same SELECT on both sides of UNION ALL: the rows are stacked without removing repeats, so there are 8 of them.
 
@@ -1549,7 +1551,7 @@ SELECT country FROM campuses UNION ALL SELECT country FROM campuses ORDER BY cou
 
 {{query:G02 · The country of every campus, twice (UNION ALL)}}
 
-##### G03 · Every country once (UNION)
+###### G03 · Every country once (UNION)
 
 The same union without ALL: UNION removes the repeated rows, so each country comes out once.
 
@@ -1561,7 +1563,7 @@ SELECT country FROM campuses UNION SELECT country FROM campuses ORDER BY country
 
 {{query:G03 · Every country once (UNION)}}
 
-##### G04 · A union read as a table
+###### G04 · A union read as a table
 
 The union goes in the FROM with an alias (derived table): the subject identifiers of the catalogue and of the enrollments, without repeats, are counted.
 
@@ -1573,7 +1575,7 @@ SELECT COUNT(*) AS n FROM (SELECT id_subject FROM subjects UNION SELECT id_subje
 
 {{query:G04 · A union read as a table}}
 
-##### G05 · Union with output alias, ORDER BY and LIMIT
+###### G05 · Union with output alias, ORDER BY and LIMIT
 
 Both sides name their column item: the ORDER BY of the union sorts the combined result by that name and the LIMIT keeps the first 5.
 
@@ -1585,7 +1587,7 @@ SELECT name AS item FROM buildings UNION SELECT code AS item FROM classrooms ORD
 
 {{query:G05 · Union with output alias, ORDER BY and LIMIT}}
 
-##### G06 · Names shared by teachers and students (INTERSECT)
+###### G06 · Names shared by teachers and students (INTERSECT)
 
 INTERSECT of two name columns: the names that are both a teacher name and a student name, each one once and sorted by name.
 
@@ -1597,7 +1599,7 @@ SELECT name FROM teachers INTERSECT SELECT name FROM students ORDER BY name
 
 {{query:G06 · Names shared by teachers and students (INTERSECT)}}
 
-##### G07 · The country of the campuses, repeated as on one side (INTERSECT ALL)
+###### G07 · The country of the campuses, repeated as on one side (INTERSECT ALL)
 
 INTERSECT ALL against the Spanish campuses: Spain appears three times, the count of the smaller side. Plain INTERSECT would leave it once.
 
@@ -1609,7 +1611,7 @@ SELECT country FROM campuses INTERSECT ALL SELECT country FROM campuses WHERE co
 
 {{query:G07 · The country of the campuses, repeated as on one side (INTERSECT ALL)}}
 
-##### G08 · Teacher names that no student has (EXCEPT)
+###### G08 · Teacher names that no student has (EXCEPT)
 
 EXCEPT of two name columns: the teacher names that do not appear among the students, each one once and sorted by name.
 
@@ -1621,7 +1623,7 @@ SELECT name FROM teachers EXCEPT SELECT name FROM students ORDER BY name
 
 {{query:G08 · Teacher names that no student has (EXCEPT)}}
 
-##### G09 · Countries left after subtracting one campus (EXCEPT ALL)
+###### G09 · Countries left after subtracting one campus (EXCEPT ALL)
 
 EXCEPT ALL subtracts occurrences one by one: the four campuses minus the Spanish one leave Colombia and Spain twice, so Spain is not collapsed to one row.
 
@@ -1633,7 +1635,7 @@ SELECT country FROM campuses EXCEPT ALL SELECT country FROM campuses WHERE id_ca
 
 {{query:G09 · Countries left after subtracting one campus (EXCEPT ALL)}}
 
-##### G10 · INTERSECT before UNION
+###### G10 · INTERSECT before UNION
 
 INTERSECT binds tighter than UNION: the result is the six degree names plus the campus «North Campus», not just that campus (the left-associative reading).
 
@@ -1645,9 +1647,11 @@ SELECT name AS item FROM degrees UNION SELECT name FROM campuses INTERSECT SELEC
 
 {{query:G10 · INTERSECT before UNION}}
 
-#### J · PIVOT
+#### Calculations and expressions
 
-##### P01 · Enrollments by status and year
+##### J · PIVOT
+
+###### P01 · Enrollments by status and year
 
 PIVOT with status rows, academic-year columns and COUNT(*), plus row and column totals.
 
@@ -1664,7 +1668,7 @@ TOTALS ON ROWS GRAND
 
 {{query:P01 · Enrollments by status and year}}
 
-##### P02 · Seats and rooms by floor and projector
+###### P02 · Seats and rooms by floor and projector
 
 Two measures on columns (seats and rooms) by floor and projector, with totals.
 
@@ -1683,7 +1687,7 @@ TOTALS ON ROWS GRAND
 
 {{query:P02 · Seats and rooms by floor and projector}}
 
-##### P03 · Average grade by status and year
+###### P03 · Average grade by status and year
 
 AVG(grade) by status and year; an empty cell is filled with “–” and a null aggregate with “n/d”.
 
@@ -1701,7 +1705,7 @@ DEFAULT FILL NO_DATA '–' NULL_RESULT 'n/d';
 
 {{query:P03 · Average grade by status and year}}
 
-##### P04 · Teacher load by category and research
+###### P04 · Teacher load by category and research
 
 AVG(weekly_hours) and COUNT(*) of teachers by category and research profile.
 
@@ -1719,7 +1723,7 @@ TOTALS ON ROWS GRAND
 
 {{query:P04 · Teacher load by category and research}}
 
-##### P05 · Classrooms by floor, projector and board
+###### P05 · Classrooms by floor, projector and board
 
 Hierarchical columns (projector and board type) with a subtotal by the first column level.
 
@@ -1737,7 +1741,7 @@ TOTALS ON ROWS GRAND
 
 {{query:P05 · Classrooms by floor, projector and board}}
 
-##### P06 · A dimension with CASE
+###### P06 · A dimension with CASE
 
 Any scalar expression can be a dimension: here CASE turns the grade into a band. Dimensions cannot aggregate, but they can use CASE, arithmetic or text functions. The AS calificacion alias is the visible name of the row.
 
@@ -1762,7 +1766,7 @@ VALUES  COUNT(*) AS enrollments;
 
 {{query:P06 · A dimension with CASE}}
 
-##### P07 · Three column levels and subtotals
+###### P07 · Three column levels and subtotals
 
 The BY axis accepts several dimensions and TOTALS COLUMNS can ask for a SUBTOTAL BY at every level but the last. POSITION BEFORE puts the subtotal before its columns and AS accepts {value} and {dim} in the label.
 
@@ -1782,7 +1786,7 @@ TOTALS ON COLUMNS SUBTOTAL BY has_projector POSITION BEFORE AS 'Projector {value
 
 {{query:P07 · Three column levels and subtotals}}
 
-##### P08 · Labelled nulls on both axes
+###### P08 · Labelled nulls on both axes
 
 NULLS AS 'text' gives a readable name to the null member of a dimension. It can be used on rows and columns at once; without NULLS the member appears as (null).
 
@@ -1798,7 +1802,7 @@ VALUES  COUNT(*) AS classrooms;
 
 {{query:P08 · Labelled nulls on both axes}}
 
-##### P09 · Hide the null member
+###### P09 · Hide the null member
 
 NULLS HIDE hides the null member from the presentation. By default totals use COMPUTE FROM VISIBLE, so they add up only the visible members; with COMPUTE FROM SOURCE they would include the hidden ones. Compare the grand total with the sum of the visible rows.
 
@@ -1816,7 +1820,7 @@ TOTALS ON ROWS GRAND COMPUTE FROM SOURCE;
 
 {{query:P09 · Hide the null member}}
 
-##### P10 · Exclude null rows
+###### P10 · Exclude null rows
 
 To remove from the source the rows with NULL in a dimension, use WHERE expr IS NOT NULL. NULLS HIDE only hides the member. The WHERE is global, so it affects values, totals and members of both axes.
 
@@ -1837,7 +1841,7 @@ TOTALS ON ROWS GRAND
 
 {{query:P10 · Exclude null rows}}
 
-##### P11 · LIMIT with its own ranking
+###### P11 · LIMIT with its own ranking
 
 LIMIT n RANKED BY aggregate DESC keeps the n best members of the last dimension of its axis. The ORDER BY of the axis decides how the chosen members are displayed. The measures in VALUES may differ from the aggregate that ranks.
 
@@ -1857,7 +1861,7 @@ TOTALS ON ROWS GRAND COMPUTE FROM VISIBLE;
 
 {{query:P11 · LIMIT with its own ranking}}
 
-##### P12 · LIMIT without RANKED BY
+###### P12 · LIMIT without RANKED BY
 
 If LIMIT has no RANKED BY, the ORDER BY of the axis is used; with neither of them it is an error. Here RANKED BY COUNT(*) ASC picks the two boards with the fewest classrooms and the axis ORDER BY displays them by value.
 
@@ -1875,7 +1879,7 @@ VALUES  COUNT(*) AS classrooms,
 
 {{query:P12 · LIMIT without RANKED BY}}
 
-##### P13 · WITHIN PARENT: rank by group
+###### P13 · WITHIN PARENT: rank by group
 
 WITHIN PARENT runs LIMIT inside each group of the previous level. Here it asks for the two statuses with the most enrollments in each campus, not the two of the whole table.
 
@@ -1895,7 +1899,7 @@ VALUES  COUNT(*) AS enrollments;
 
 {{query:P13 · WITHIN PARENT: rank by group}}
 
-##### P14 · OTHERS AS on columns
+###### P14 · OTHERS AS on columns
 
 OTHERS AS 'text' groups every member left out of LIMIT into one synthetic member. That member goes last and its cells are computed from the source. It is how the rest of the data is kept.
 
@@ -1913,7 +1917,7 @@ VALUES  COUNT(*) AS classrooms,
 
 {{query:P14 · OTHERS AS on columns}}
 
-##### P15 · LIMIT without OTHERS on rows
+###### P15 · LIMIT without OTHERS on rows
 
 Without OTHERS, members outside LIMIT simply do not appear: OTHERS HIDE is no longer needed. With OTHERS AS they are shown grouped in a member at the end of the axis or of its parent.
 
@@ -1931,7 +1935,7 @@ VALUES  SUM(a.capacity) AS seats;
 
 {{query:P15 · LIMIT without OTHERS on rows}}
 
-##### P16 · ORDER BY on each axis
+###### P16 · ORDER BY on each axis
 
 Each axis has its own ORDER BY, applied after aggregation. It accepts measures, aliases and NULLS FIRST/LAST. Without ORDER BY the axis goes ascending with NULLS LAST; with LIMIT the ranking chooses and ORDER BY displays.
 
@@ -1951,7 +1955,7 @@ VALUES  SUM(a.capacity) AS seats,
 
 {{query:P16 · ORDER BY on each axis}}
 
-##### P17 · Global WHERE and per-axis KEEP
+###### P17 · Global WHERE and per-axis KEEP
 
 The WHERE of the PIVOT axis is the base filter: it removes source rows and affects values, totals and members of both axes. The WHERE of the BY axis only chooses which columns are shown and does not change the cells. KEEP filters row members after aggregating; a row can therefore pass KEEP and still show an empty cell in the chosen column.
 
@@ -1972,7 +1976,7 @@ VALUES  COUNT(*) AS graded,
 
 {{query:P17 · Global WHERE and per-axis KEEP}}
 
-##### P18 · Every aggregate function
+###### P18 · Every aggregate function
 
 VALUES accepts SUM, COUNT, AVG, MIN, MAX, MEDIAN and STDDEV, with COUNT(*) and with DISTINCT inside the aggregate. Each measure can have its alias; COUNT(*) counts rows and COUNT(expr) counts non-null values.
 
@@ -1997,7 +2001,7 @@ VALUES  COUNT(*) AS [rows],
 
 {{query:P18 · Every aggregate function}}
 
-##### P19 · Row, column and grand percentages
+###### P19 · Row, column and grand percentages
 
 SHOW PCT_OF_ROW_TOTAL, PCT_OF_COLUMN_TOTAL and PCT_OF_GRAND_TOTAL return a proportion between 0 and 1, not a text with %. Each percentage is an independent measure.
 
@@ -2016,7 +2020,7 @@ VALUES  COUNT(*) AS total,
 
 {{query:P19 · Row, column and grand percentages}}
 
-##### P20 · Percentages of the parent
+###### P20 · Percentages of the parent
 
 PCT_OF_ROW_PARENT divides each cell by the total of its parent group on the rows; PCT_OF_COLUMN_PARENT does the same on the columns. The parent is the SUBTOTAL BY configured in TOTALS for that axis, so it must be declared; without a subtotal the grand total is used.
 
@@ -2040,7 +2044,7 @@ TOTALS ON ROWS SUBTOTAL BY campus
 
 {{query:P20 · Percentages of the parent}}
 
-##### P21 · TOTALS ALL with options
+###### P21 · TOTALS ALL with options
 
 TOTALS ALL creates one subtotal per level and the grand total on both axes. POSITION and ONLY apply to all those totals; COMPUTE FROM VISIBLE|SOURCE decides whether totals are recomputed from the visible source rows or from the whole source.
 
@@ -2061,7 +2065,7 @@ TOTALS ALL POSITION BEFORE ONLY classrooms COMPUTE FROM VISIBLE;
 
 {{query:P21 · TOTALS ALL with options}}
 
-##### P22 · Per-axis totals with labels
+###### P22 · Per-axis totals with labels
 
 In the per-axis form you choose ROWS or COLUMNS and add GRAND or SUBTOTAL BY. Each total accepts POSITION, AS (with {value} and {dim}) and ONLY. Here the totals exclude hidden members.
 
@@ -2082,7 +2086,7 @@ TOTALS ON ROWS SUBTOTAL BY floor POSITION BEFORE AS 'Subtotal {value}' GRAND AS 
 
 {{query:P22 · Per-axis totals with labels}}
 
-##### P23 · No totals
+###### P23 · No totals
 
 To have no totals, omit TOTALS: no TOTALS and the empty TOTALS are gone.
 
@@ -2098,7 +2102,7 @@ VALUES  COUNT(*) AS enrollments;
 
 {{query:P23 · No totals}}
 
-##### P24 · Per-measure and global fill
+###### P24 · Per-measure and global fill
 
 NO_DATA fills a cell with no rows; NULL_RESULT fills a cell with rows but a null aggregate. A FILL inside a measure wins over DEFAULT FILL, and that wins over the default value. Here SUM and AVG show the difference between empty and null, COUNT(grade) has its own FILL 0 and SUM(1) has FILL NULL to leave the cell empty.
 
@@ -2118,7 +2122,7 @@ DEFAULT FILL NO_DATA '–' NULL_RESULT 'n/a';
 
 {{query:P24 · Per-measure and global fill}}
 
-##### P25 · A single fill value
+###### P25 · A single fill value
 
 DEFAULT FILL 'text' fills both no-data and null-result cells at once. It is the short form of DEFAULT FILL NO_DATA 'text' NULL_RESULT 'text'.
 
@@ -2135,7 +2139,7 @@ DEFAULT FILL 'no data';
 
 {{query:P25 · A single fill value}}
 
-##### P26 · MEASURES on the rows
+###### P26 · MEASURES on the rows
 
 MEASURES is a pseudo-dimension: ROWS ..., MEASURES puts it on the row axis and each measure takes a row. With several measures and no MEASURES, it goes in the innermost level of COLUMNS.
 
@@ -2155,7 +2159,7 @@ TOTALS ON ROWS GRAND
 
 {{query:P26 · MEASURES on the rows}}
 
-##### P27 · PIVOT from a derived table
+###### P27 · PIVOT from a derived table
 
 The FROM of a PIVOT is a normal FROM: it accepts a derived table with an alias. Here the source is filtered and prepared before pivoting, so the filter affects the whole PIVOT without repeating it.
 
@@ -2173,7 +2177,7 @@ VALUES  COUNT(*) AS enrollments;
 
 {{query:P27 · PIVOT from a derived table}}
 
-##### P28 · PIVOT from a saved query
+###### P28 · PIVOT from a saved query
 
 A saved query can be read as a table (a view). PIVOT uses its result as the source, just like a table: the query runs first and is materialised.
 
@@ -2190,7 +2194,7 @@ VALUES  COUNT(*) AS classrooms,
 
 {{query:P28 · PIVOT from a saved query}}
 
-##### P29 · Parameters inside PIVOT
+###### P29 · Parameters inside PIVOT
 
 The {{ … }} parameters are resolved on the PIVOT text before its internal SELECTs are generated. Each drop-down keeps its value even though the PIVOT runs as several queries; here there is a range and a list.
 
@@ -2209,7 +2213,7 @@ VALUES  COUNT(*) AS enrollments;
 
 {{query:P29 · Parameters inside PIVOT}}
 
-##### P30 · KEEP on a measure
+###### P30 · KEEP on a measure
 
 KEEP filters the members of the axis after aggregating: it does not remove source rows, it only hides the groups that fail the condition. Write the expressions (SUM(grade) > 100), not the measure aliases.
 
@@ -2228,9 +2232,9 @@ VALUES  COUNT(*) AS enrollments,
 
 {{query:P30 · KEEP on a measure}}
 
-#### K · CASE and IF
+##### K · CASE and IF
 
-##### K01 · Classrooms by size (searched CASE)
+###### K01 · Classrooms by size (searched CASE)
 
 Searched CASE with overlapping conditions: below 25 is small, 25–55 medium and the rest large. The boundary 55 is medium and 60 is large.
 
@@ -2242,7 +2246,7 @@ SELECT code, capacity, CASE WHEN capacity < 25 THEN 'Small' WHEN capacity BETWEE
 
 {{query:K01 · Classrooms by size (searched CASE)}}
 
-##### K02 · Degrees by cycle (simple CASE)
+###### K02 · Degrees by cycle (simple CASE)
 
 Simple CASE: compares the level with each WHEN using = and maps Bachelor and Master to a cycle.
 
@@ -2254,7 +2258,7 @@ SELECT code, CASE level WHEN 'Bachelor' THEN 'Undergraduate' WHEN 'Master' THEN 
 
 {{query:K02 · Degrees by cycle (simple CASE)}}
 
-##### K03 · Teachers without an office (CASE IS NULL)
+###### K03 · Teachers without an office (CASE IS NULL)
 
 The searched CASE catches the missing office with IS NULL, so it does not fall into ELSE silently.
 
@@ -2266,7 +2270,7 @@ SELECT name, last_name, CASE WHEN office IS NULL THEN 'No office' ELSE office EN
 
 {{query:K03 · Teachers without an office (CASE IS NULL)}}
 
-##### K04 · Large classrooms with IF
+###### K04 · Large classrooms with IF
 
 IF(condition, value, substitute) is the shorthand of CASE WHEN condition THEN value ELSE substitute END.
 
@@ -2278,7 +2282,7 @@ SELECT code, IF(capacity >= 55, 'Large', 'Small') AS size FROM classrooms WHERE 
 
 {{query:K04 · Large classrooms with IF}}
 
-##### K05 · Teachers by load (CASE in GROUP BY)
+###### K05 · Teachers by load (CASE in GROUP BY)
 
 The same CASE expression classifies the rows and is used again in GROUP BY: six teachers in each group.
 
@@ -2290,9 +2294,9 @@ SELECT CASE WHEN weekly_hours >= 15 THEN 'High load' ELSE 'Low load' END AS load
 
 {{query:K05 · Teachers by load (CASE in GROUP BY)}}
 
-#### L · Functions in SELECT and PIVOT
+##### L · Functions in SELECT and PIVOT
 
-##### L01 · Numeric functions: ABS and ROUND
+###### L01 · Numeric functions: ABS and ROUND
 
 Applies ABS and ROUND to classroom capacity: distance from 50 and one decimal of capacity / 3.
 
@@ -2304,7 +2308,7 @@ SELECT code, capacity, ABS(capacity - 50) AS distance, ROUND(capacity / 3.0, 1) 
 
 {{query:L01 · Numeric functions: ABS and ROUND}}
 
-##### L02 · Text functions: UPPER, LOWER, LENGTH, TRIM, SUBSTR and CONCAT
+###### L02 · Text functions: UPPER, LOWER, LENGTH, TRIM, SUBSTR and CONCAT
 
 Applies the six text functions to the first three teachers.
 
@@ -2316,7 +2320,7 @@ SELECT id_teacher, UPPER(name) AS upper_name, LOWER(last_name) AS lower_last_nam
 
 {{query:L02 · Text functions: UPPER, LOWER, LENGTH, TRIM, SUBSTR and CONCAT}}
 
-##### L03 · Regular expressions: REPLACE and INSTR
+###### L03 · Regular expressions: REPLACE and INSTR
 
 Uses REGEXPR_REPLACE to mask digits and REGEXPR_INSTR to locate the first digit in three classroom codes.
 
@@ -2328,7 +2332,7 @@ SELECT code, REGEXPR_REPLACE(code, '[0-9]', '#') AS masked, REGEXPR_INSTR(code, 
 
 {{query:L03 · Regular expressions: REPLACE and INSTR}}
 
-##### L04 · NULL functions: COALESCE, IFNULL and NULLIF
+###### L04 · NULL functions: COALESCE, IFNULL and NULLIF
 
 Uses COALESCE, IFNULL and NULLIF over office, email and category: missing values and the value equal to Associate are transformed.
 
@@ -2340,7 +2344,7 @@ SELECT id_teacher, COALESCE(office, 'No office') AS office, IFNULL(email, 'No em
 
 {{query:L04 · NULL functions: COALESCE, IFNULL and NULLIF}}
 
-##### L05 · Conditional functions: IF and CASE
+###### L05 · Conditional functions: IF and CASE
 
 Uses IF and both CASE forms to classify three classrooms by capacity.
 
@@ -2352,7 +2356,7 @@ SELECT code, IF(capacity >= 55, 'Large', 'Small') AS size, CASE WHEN capacity < 
 
 {{query:L05 · Conditional functions: IF and CASE}}
 
-##### L06 · Aggregate functions: COUNT, SUM, AVG, MIN and MAX
+###### L06 · Aggregate functions: COUNT, SUM, AVG, MIN and MAX
 
 Runs COUNT(*), COUNT(column), COUNT(DISTINCT), SUM, AVG, MIN and MAX over teachers.
 
@@ -2364,7 +2368,7 @@ SELECT COUNT(*) AS total, COUNT(office) AS with_office, COUNT(DISTINCT category)
 
 {{query:L06 · Aggregate functions: COUNT, SUM, AVG, MIN and MAX}}
 
-##### L07 · PIVOT with all aggregate functions
+###### L07 · PIVOT with all aggregate functions
 
 PIVOT with COUNT, SUM, AVG, MIN and MAX as measures, one measure per row, by floor and projector.
 
@@ -2386,7 +2390,7 @@ TOTALS ON ROWS GRAND
 
 {{query:L07 · PIVOT with all aggregate functions}}
 
-##### L08 · PIVOT with scalar functions in the row axis
+###### L08 · PIVOT with scalar functions in the row axis
 
 PIVOT with scalar functions in the row axis: UPPER and CASE create the load, REGEXPR_INSTR filters teachers with an e-mail, and COUNT/AVG aggregate.
 
@@ -2457,9 +2461,11 @@ SELECT UPPER(category) AS category_group, COUNT(*) AS teachers FROM teachers WHE
 
 ### Integrity and views
 
-#### D · Integrity
+#### Checks
 
-##### D01 · Enrollments with no student (integrity of the 1:M)
+##### D · Integrity
+
+###### D01 · Enrollments with no student (integrity of the 1:M)
 
 Anti-join enrollments → students: no enrollment points to a student that does not exist.
 
@@ -2471,7 +2477,7 @@ SELECT m.id_enrollment, m.id_student FROM enrollments AS m LEFT JOIN students AS
 
 {{query:D01 · Enrollments with no student (integrity of the 1:M)}}
 
-##### D02 · Enrollments with no subject (integrity of the other 1:M)
+###### D02 · Enrollments with no subject (integrity of the other 1:M)
 
 Anti-join enrollments → subjects: the M:M has no dangling references.
 
@@ -2483,7 +2489,7 @@ SELECT m.id_enrollment, m.id_subject FROM enrollments AS m LEFT JOIN subjects AS
 
 {{query:D02 · Enrollments with no subject (integrity of the other 1:M)}}
 
-##### D03 · Subjects with no degree (integrity of the text code)
+###### D03 · Subjects with no degree (integrity of the text code)
 
 Anti-join subjects → degrees by degree_code = code: the 16 subjects have a degree.
 
@@ -2495,7 +2501,7 @@ SELECT a.id_subject, a.degree_code FROM subjects AS a LEFT JOIN degrees AS e ON 
 
 {{query:D03 · Subjects with no degree (integrity of the text code)}}
 
-##### D04 · Subjects with no teacher
+###### D04 · Subjects with no teacher
 
 Anti-join subjects → teachers: every subject has a teacher.
 
@@ -2507,7 +2513,7 @@ SELECT a.id_subject, a.id_teacher FROM subjects AS a LEFT JOIN teachers AS d ON 
 
 {{query:D04 · Subjects with no teacher}}
 
-##### D05 · Classrooms with no building
+###### D05 · Classrooms with no building
 
 Anti-join classrooms → buildings: no classroom is left outside a building.
 
@@ -2519,7 +2525,7 @@ SELECT a.id_classroom, a.id_building FROM classrooms AS a LEFT JOIN buildings AS
 
 {{query:D05 · Classrooms with no building}}
 
-##### D06 · Buildings with no campus
+###### D06 · Buildings with no campus
 
 Anti-join buildings → campuses: the 8 buildings hang from an existing campus.
 
@@ -2531,7 +2537,7 @@ SELECT e.id_building, e.id_campus FROM buildings AS e LEFT JOIN campuses AS s ON
 
 {{query:D06 · Buildings with no campus}}
 
-##### D07 · Students with no campus or with no degree
+###### D07 · Students with no campus or with no degree
 
 Two anti-joins at once with OR: all the students have a valid campus and degree.
 
@@ -2543,7 +2549,7 @@ SELECT st.id_student FROM students AS st LEFT JOIN campuses AS s ON s.id_campus 
 
 {{query:D07 · Students with no campus or with no degree}}
 
-##### D08 · Repeated enrollments of the same student/subject pair
+###### D08 · Repeated enrollments of the same student/subject pair
 
 GROUP BY + HAVING over the M:M: there are no duplicated pairs, the natural key is unique.
 
@@ -2555,7 +2561,7 @@ SELECT m.id_student, m.id_subject, COUNT(*) AS times FROM enrollments AS m GROUP
 
 {{query:D08 · Repeated enrollments of the same student/subject pair}}
 
-##### D09 · Grades outside the 0–10 range
+###### D09 · Grades outside the 0–10 range
 
 Business rule over the grade range: none outside 0–10.
 
@@ -2567,7 +2573,7 @@ SELECT id_enrollment, grade FROM enrollments WHERE grade IS NOT NULL AND (grade 
 
 {{query:D09 · Grades outside the 0–10 range}}
 
-##### D10 · Invented enrollment statuses
+###### D10 · Invented enrollment statuses
 
 NOT IN against the list of allowed statuses: only active, passed and cancelled exist.
 
@@ -2579,7 +2585,7 @@ SELECT id_enrollment, status FROM enrollments WHERE status NOT IN ('active', 'pa
 
 {{query:D10 · Invented enrollment statuses}}
 
-##### D11 · Passed enrollments with no grade
+###### D11 · Passed enrollments with no grade
 
 The rule «passed ⇒ grade reported»: no passed enrollment is left without a grade.
 
@@ -2591,7 +2597,7 @@ SELECT id_enrollment, status, grade FROM enrollments WHERE status = 'passed' AND
 
 {{query:D11 · Passed enrollments with no grade}}
 
-##### D12 · Graded enrollments that are not passed
+###### D12 · Graded enrollments that are not passed
 
 The other way round: if there is a grade, the enrollment is passed (active and cancelled are not graded).
 
@@ -2603,7 +2609,7 @@ SELECT id_enrollment, status, grade FROM enrollments WHERE grade IS NOT NULL AND
 
 {{query:D12 · Graded enrollments that are not passed}}
 
-##### D13 · Classrooms with no seats
+###### D13 · Classrooms with no seats
 
 Business rule: every classroom offers at least one seat.
 
@@ -2615,9 +2621,11 @@ SELECT id_classroom, code, capacity FROM classrooms WHERE capacity <= 0 ORDER BY
 
 {{query:D13 · Classrooms with no seats}}
 
-#### E · Views
+#### Reuse
 
-##### E01 · Simple view: SELECT * of another query
+##### E · Views
+
+###### E01 · Simple view: SELECT * of another query
 
 The result of A03 is read as a table: the 5 large classrooms with their three columns (code, capacity, floor), sorted by capacity.
 
@@ -2629,7 +2637,7 @@ SELECT * FROM [A03 · Large classrooms (>= 55 seats)] ORDER BY capacity DESC, co
 
 {{query:E01 · Simple view: SELECT * of another query}}
 
-##### E02 · Arithmetic over the columns of a view
+###### E02 · Arithmetic over the columns of a view
 
 The capacity is still a number after going through view A03: it can be divided by 10 and the remainder computed.
 
@@ -2641,7 +2649,7 @@ SELECT code AS classroom, capacity, capacity / 10 AS tens, capacity % 10 AS rema
 
 {{query:E02 · Arithmetic over the columns of a view}}
 
-##### E03 · WHERE and DISTINCT over a view
+###### E03 · WHERE and DISTINCT over a view
 
 It filters view A03 by capacity >= 60 and leaves the distinct floors: floors 1 and 3 are left.
 
@@ -2653,7 +2661,7 @@ SELECT DISTINCT floor FROM [A03 · Large classrooms (>= 55 seats)] WHERE capacit
 
 {{query:E03 · WHERE and DISTINCT over a view}}
 
-##### E04 · Aggregates over a view
+###### E04 · Aggregates over a view
 
 Five aggregates in one row over the result of A03: 5 classrooms, 320 seats, from 55 to 80 and an average of 64.
 
@@ -2665,7 +2673,7 @@ SELECT COUNT(*) AS classrooms, SUM(capacity) AS seats, MIN(capacity) AS min_grad
 
 {{query:E04 · Aggregates over a view}}
 
-##### E05 · Floors with two or more large classrooms
+###### E05 · Floors with two or more large classrooms
 
 It groups view A03 by floor and keeps the floors with two or more classrooms: only floor 1 (4 classrooms, 240 seats).
 
@@ -2677,7 +2685,7 @@ SELECT floor, COUNT(*) AS classrooms, SUM(capacity) AS seats FROM [A03 · Large 
 
 {{query:E05 · Floors with two or more large classrooms}}
 
-##### E06 · View joined to a base table (INNER JOIN)
+###### E06 · View joined to a base table (INNER JOIN)
 
 View C02 joined to the subjects table by id_subject: the 8 subjects with four or more students, with their year and credits.
 
@@ -2689,7 +2697,7 @@ SELECT c.subject, c.students, a.year, a.credits FROM [C02 · Subjects with four 
 
 {{query:E06 · View joined to a base table (INNER JOIN)}}
 
-##### E07 · Two views joined by subject
+###### E07 · Two views joined by subject
 
 Views C02 and A31 joined by id_subject: the 6 large subjects that also have an average grade.
 
@@ -2701,7 +2709,7 @@ SELECT c.subject, c.students, n.average_grade FROM [C02 · Subjects with four or
 
 {{query:E07 · Two views joined by subject}}
 
-##### E08 · Table LEFT JOIN view with IS NULL
+###### E08 · Table LEFT JOIN view with IS NULL
 
 LEFT JOIN of the buildings table against view B08 plus IS NULL: the only building with no classrooms, the Sports Pavilion.
 
@@ -2713,7 +2721,7 @@ SELECT e.id_building, e.name AS building FROM buildings AS e LEFT JOIN [B08 · C
 
 {{query:E08 · Table LEFT JOIN view with IS NULL}}
 
-##### E09 · View of a view (two levels of query)
+###### E09 · View of a view (two levels of query)
 
 It reads view E05, which in turn reads view A03: three chained levels and a single row (floor 1, 240 seats).
 
@@ -2725,7 +2733,7 @@ SELECT floor, classrooms, seats FROM [E05 · Floors with two or more large class
 
 {{query:E09 · View of a view (two levels of query)}}
 
-##### E10 · The same view twice (self-join)
+###### E10 · The same view twice (self-join)
 
 View A03 appears twice with different aliases and joins itself by capacity: only P-101 and P-102 tie at 55 seats.
 
@@ -2737,7 +2745,7 @@ SELECT a.code AS classroom_1, b.code AS classroom_2, a.capacity FROM [A03 · Lar
 
 {{query:E10 · The same view twice (self-join)}}
 
-##### E11 · Implicit join with commas including a view
+###### E11 · Implicit join with commas including a view
 
 Cartesian product of view B06 with the campuses table, filtered by campus 1: the 6 degrees with their credits, from most to least.
 
@@ -2749,7 +2757,7 @@ SELECT c.code, c.degree, c.credits, s.name AS campus FROM [B06 · Subjects and c
 
 {{query:E11 · Implicit join with commas including a view}}
 
-##### E12 · ORDER BY by alias and LIMIT over a view
+###### E12 · ORDER BY by alias and LIMIT over a view
 
 It sorts by the alias subject and cuts view C02 to 3 rows: the three subjects with 5 students.
 
@@ -2761,7 +2769,7 @@ SELECT subject AS materia, students FROM [C02 · Subjects with four or more stud
 
 {{query:E12 · ORDER BY by alias and LIMIT over a view}}
 
-##### E13 · Boolean going through a view
+###### E13 · Boolean going through a view
 
 The boolean is_main travels untouched from the campuses table to view A01: only North Campus is the main one.
 
@@ -2773,7 +2781,7 @@ SELECT name AS campus, is_main FROM [A01 · All campuses] WHERE is_main = true O
 
 {{query:E13 · Boolean going through a view}}
 
-##### E14 · Nulls going through a view (COALESCE)
+###### E14 · Nulls going through a view (COALESCE)
 
 The missing phone of campus 3 is still null after reading view A01, and COALESCE replaces it with «no phone».
 
@@ -2785,7 +2793,7 @@ SELECT name AS campus, COALESCE(phone, 'no phone') AS contact FROM [A01 · All c
 
 {{query:E14 · Nulls going through a view (COALESCE)}}
 
-##### E15 · Aggregates over a view that is already aggregated
+###### E15 · Aggregates over a view that is already aggregated
 
 It summarises the already aggregated view A32 (one row per campus): 4 campuses, 24 students and between 3 and 9 per campus.
 
@@ -2797,7 +2805,7 @@ SELECT COUNT(*) AS campuses, SUM(students) AS students, MIN(students) AS minimum
 
 {{query:E15 · Aggregates over a view that is already aggregated}}
 
-##### E16 · A view that reads a query with LIMIT
+###### E16 · A view that reads a query with LIMIT
 
 View C13 carries LIMIT 5: reading it as a table brings only those 5 rows (23 enrollments in all).
 
@@ -2809,7 +2817,7 @@ SELECT COUNT(*) AS rows, SUM(enrollments) AS enrollments FROM [C13 · Subjects w
 
 {{query:E16 · A view that reads a query with LIMIT}}
 
-##### E17 · A view of an empty result
+###### E17 · A view of an empty result
 
 View C10 returns no rows: reading it as a table gives an empty table, and COUNT(*) returns 0 instead of an error.
 
@@ -2821,7 +2829,7 @@ SELECT COUNT(*) AS rows FROM [C10 · Nobody takes subjects of two degrees (only 
 
 {{query:E17 · A view of an empty result}}
 
-##### E18 · LIMIT and OFFSET over a view
+###### E18 · LIMIT and OFFSET over a view
 
 LIMIT 3 OFFSET 2 over the 5 rows of view A03: the third, fourth and fifth classrooms by capacity.
 
@@ -2833,7 +2841,7 @@ SELECT code, capacity FROM [A03 · Large classrooms (>= 55 seats)] ORDER BY capa
 
 {{query:E18 · LIMIT and OFFSET over a view}}
 
-##### E19 · LIKE filter over a view
+###### E19 · LIKE filter over a view
 
 LIKE over a column of view A03: the only large classroom whose code starts with K.
 
@@ -2845,7 +2853,7 @@ SELECT code, capacity FROM [A03 · Large classrooms (>= 55 seats)] WHERE code LI
 
 {{query:E19 · LIKE filter over a view}}
 
-##### E20 · A view of a view that joins two views
+###### E20 · A view of a view that joins two views
 
 It reads view E07 (which joins C02 and A31) and keeps the average grades of 7 or more: 4 subjects.
 
@@ -2857,7 +2865,7 @@ SELECT subject, students, average_grade FROM [E07 · Two views joined by subject
 
 {{query:E20 · A view of a view that joins two views}}
 
-##### E21 · LEFT JOIN between two views
+###### E21 · LEFT JOIN between two views
 
 C02 LEFT JOIN A31: the large subjects that do not reach the HAVING of A31 (Computer Networks and Public Health) come with a null average_grade, the first ones.
 
@@ -2869,7 +2877,7 @@ SELECT c.subject, c.students, n.average_grade FROM [C02 · Subjects with four or
 
 {{query:E21 · LEFT JOIN between two views}}
 
-##### E22 · Projection with an alias and an asterisk over a view
+###### E22 · Projection with an alias and an asterisk over a view
 
 The asterisk of the alias (v.*) over view A04: the 10 classrooms with a projector, with their two columns.
 
@@ -2881,7 +2889,7 @@ SELECT v.* FROM [A04 · Classrooms with a projector] AS v ORDER BY v.capacity DE
 
 {{query:E22 · Projection with an alias and an asterisk over a view}}
 
-##### E23 · A view that reads a query with three tables
+###### E23 · A view that reads a query with three tables
 
 View B02 joins three tables inside (campuses, buildings and classrooms): reading it as a table brings its 3 rows.
 
@@ -2893,7 +2901,7 @@ SELECT COUNT(*) AS rows FROM [B02 · Three tables: large classrooms of campus 1]
 
 {{query:E23 · A view that reads a query with three tables}}
 
-##### E24 · Group by a boolean of a view
+###### E24 · Group by a boolean of a view
 
 GROUP BY over a boolean that comes from view A15: how many level/officialness combinations there are of each kind.
 
@@ -3741,9 +3749,11 @@ return checks.map(([label, query]) => {
 
 ### Queries and analysis
 
-#### C · Related queries
+#### Relations and sets
 
-##### Use a saved query
+##### C · Related queries
+
+###### Use a saved query
 
 Calls query A19 (students with three or more enrollments) and shows its result.
 
@@ -3759,7 +3769,7 @@ return rows.map((row) => ({
 
 {{script:Use a saved query}}
 
-##### Report with forEach and resultado
+###### Report with forEach and resultado
 
 Builds a report per status with forEach, adds a TOTAL row and stores it in resultado.
 
@@ -3789,7 +3799,7 @@ resultado = rows;
 
 {{script:Report with forEach and resultado}}
 
-##### JavaScript · Student directory with Intl
+###### JavaScript · Student directory with Intl
 
 Directory sorted with Intl.Collator, with initials, e-mail parts and campus.
 
@@ -3817,7 +3827,7 @@ return students
 
 {{script:JavaScript · Student directory with Intl}}
 
-##### JavaScript · Degree scorecard
+###### JavaScript · Degree scorecard
 
 Degree totals from the tables joined to the per-subject averages of query A31.
 
@@ -3853,7 +3863,7 @@ return [...groups.values()]
 
 {{script:JavaScript · Degree scorecard}}
 
-##### JavaScript · Student leaderboard
+###### JavaScript · Student leaderboard
 
 Query C03 ranked with competition ranking and enriched with grades and scholarships.
 
@@ -3892,7 +3902,7 @@ return load.map((row, index) => {
 
 {{script:JavaScript · Student leaderboard}}
 
-##### JavaScript · Teacher workload balance
+###### JavaScript · Teacher workload balance
 
 Weekly hours against the project average, with the subjects each teacher gives.
 
@@ -3929,6 +3939,29 @@ return teachers
 
 {{script:JavaScript · Teacher workload balance}}
 
+##### F · Subqueries
+
+##### G · Set operations
+
+#### Calculations and expressions
+
+##### J · PIVOT
+
+##### K · CASE and IF
+
+##### L · Functions in SELECT and PIVOT
+
+### M · Aliases
+
+### Integrity and views
+
+#### Checks
+
+##### D · Integrity
+
+#### Reuse
+
+##### E · Views
 
 ### H · Scripts as tables
 

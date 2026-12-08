@@ -4,9 +4,10 @@
     /* =====================================================================
        9e · FOLDERS OF THE LISTS
        Groups the items of the sidebar (the tables and the queries) in folders
-       of one level, creates, renames and deletes them and moves an item into
-       one of them with the pointer. Each list keeps its own folders in the
-       project: the queries in `folders` and the tables in `tableFolders`.
+       nested at any depth, creates, renames and deletes them and moves an
+       item into one of them with the pointer. Each list keeps its own folders
+       in the project: the queries and scripts in `folders` and the tables in
+       `tableFolders`.
        ===================================================================== */
     const UiFolders = {
       /** The two lists that are grouped in folders, with the element of the
@@ -101,8 +102,10 @@
         }
         const folder = item.dataset.folder || "";
         const chain = [];
+        const seen = new Set();
         let current = folder;
-        while (current) {
+        while (current && !seen.has(current)) {
+          seen.add(current);
           chain.push(current);
           current = Model.parentOf(Store.project, current, kind);
         }
@@ -307,11 +310,13 @@
         const folded = new Set(Model.foldedOf(Store.project, kind));
         const parents = Model.folderParentsOf(Store.project, kind);
         const hiddenByAncestor = (name) => {
+          const seen = new Set();
           let parent = parents[name];
-          while (parent) {
+          while (parent && !seen.has(parent)) {
             if (folded.has(parent)) {
               return true;
             }
+            seen.add(parent);
             parent = parents[parent];
           }
           return false;
@@ -381,6 +386,7 @@
           items.forEach((item, index) => {
             const row = itemFactory(item, folder, { position: index, total: items.length });
             row.dataset.depth = String(depth);
+            row.style.setProperty("--folder-depth", String(depth));
             fragment.appendChild(row);
           });
         };
@@ -579,7 +585,7 @@
           option.value = node.name;
           option.textContent = node.depth === 0
             ? node.name
-            : `\u00A0\u00A0${Model.folderPath(Store.project, node.name, kind)}`;
+            : `${"\u00A0\u00A0".repeat(node.depth)}${Model.folderPath(Store.project, node.name, kind)}`;
           select.appendChild(option);
         });
         select.value = item && item.folder ? item.folder : "";
@@ -744,7 +750,8 @@
       },
 
       /** Destinations offered by the «move folder» dialog: the top level for
-       *  a subfolder and every other root that accepts the folder. */
+       *  a folder that is not a root and every other folder that accepts it,
+       *  at any depth. */
       moveTargets(kind, name) {
         const project = Store.project;
         const targets = [];
@@ -752,10 +759,7 @@
           targets.push({ value: "", label: I18n.t("folders.moveToTop") });
         }
         Model.foldersOf(project, kind).forEach((candidate) => {
-          if (candidate === name || Model.parentOf(project, candidate, kind)) {
-            return;
-          }
-          if (candidate === Model.parentOf(project, name, kind)) {
+          if (candidate === name || candidate === Model.parentOf(project, name, kind)) {
             return;
           }
           if (!Model.canSetFolderParent(project, name, candidate, kind).ok) {
@@ -766,7 +770,8 @@
         return targets;
       },
 
-      /** Creates a subfolder under a root folder with a free default name. */
+      /** Creates a subfolder under a folder of any depth with a free default
+       *  name. */
       addSubfolder(kind, parent) {
         const taken = new Set(Model.foldersOf(Store.project, kind));
         const base = I18n.t("folders.newSubfolder");
@@ -846,9 +851,10 @@
       header(kind, name, count, depth = 0, direct = count) {
         const spec = UiFolders.KIND[kind];
         const item = document.createElement("li");
-        item.className = depth === 1 ? "folder subfolder" : "folder";
+        item.className = depth > 0 ? "folder subfolder" : "folder";
         item.dataset.folder = name;
         item.dataset.depth = String(depth);
+        item.style.setProperty("--folder-depth", String(depth));
         item.setAttribute("aria-level", String(depth + 1));
         const parent = Model.parentOf(Store.project, name, kind);
         if (parent) {
@@ -877,7 +883,7 @@
           // first one cannot go up and the last one cannot go down.
           const siblings = Model.siblingFoldersOf(Store.project, name, kind);
           const position = siblings.indexOf(name);
-          if (depth === 0 && (kind === "queries" || kind === "scripts" || kind === "objects")) {
+          if (kind === "queries" || kind === "scripts" || kind === "objects") {
             const subfolder = document.createElement("button");
             subfolder.type = "button";
             subfolder.className = "panel-action add-subfolder";

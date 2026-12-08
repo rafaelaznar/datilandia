@@ -3100,6 +3100,34 @@
       }
     });
 
+    SelfTests.add("When_SampleProjects_Expect_MultilevelFolders", async () => {
+      const data = UiSamples.data();
+      assert(data !== null, "the page embeds the sample projects");
+      let checked = 0;
+      for (const language of ["es", "en"]) {
+        for (const domain of UiSamples.DOMAINS) {
+          const sample = data[language] && data[language][domain];
+          assert(sample, `the sample ${language}/${domain} is embedded`);
+          const text = await UiSamples.textOf(sample);
+          const parsed = Persistence.parseProject(text);
+          assert(parsed.ok, `${language}/${domain} is a valid project: ${JSON.stringify(parsed.errors || [])}`);
+          const project = parsed.project;
+          const depths = project.folders.map((name) => Model.folderDepth(project, name, "objects"));
+          assert(depths.some((depth) => depth >= 2), `${language}/${domain} has folders at three levels`);
+          const deep = project.folders.find((name) => Model.folderDepth(project, name, "objects") >= 2);
+          assert(Model.folderPath(project, deep, "objects").split(" / ").length >= 3, `${language}/${domain} builds the whole path`);
+          project.queries.forEach((query) => {
+            assertEqual(project.folders.includes(query.folder), true, `${language}/${domain}: the folder of «${query.name}» exists`);
+          });
+          (project.scripts || []).forEach((script) => {
+            assertEqual(project.folders.includes(script.folder), true, `${language}/${domain}: the folder of «${script.name}» exists`);
+          });
+          checked += 1;
+        }
+      }
+      assertEqual(checked, 6, "the six sample projects were checked");
+    });
+
     SelfTests.add("When_LoadSample_Expect_TestsOnlyOnButton", async () => {
       const before = {
         project: Utils.cloneJson(Store.project),
@@ -12980,7 +13008,7 @@ TOTALS ON ROWS GRAND;
     });
 
 
-    /* --- Cases T13: second level of folders ------------------------------ */
+    /* --- Cases T13: folders nested at any depth -------------------------- */
 
     /** Project used by the nested folder cases: a root with a subfolder, a
      *  second root and one object without a folder. */
@@ -13002,6 +13030,18 @@ TOTALS ON ROWS GRAND;
       };
     }
 
+    /** Project used by the deepest folder cases: the two-level project plus a
+     *  third level (Ventas / 2026 / Enero) with a query and a script in it. */
+    function deepFolderProject() {
+      const project = nestedFolderProject();
+      project.name = "deep";
+      project.folders = ["Ventas", "2026", "Enero", "Compras"];
+      project.folderParents = { "2026": "Ventas", "Enero": "2026" };
+      project.queries.push({ name: "q5", description: "", sql: "SELECT * FROM c", assert: null, folder: "Enero" });
+      project.scripts[0].folder = "Enero";
+      return project;
+    }
+
     SelfTests.add("When_AddSubfolder_Expect_ListedUnderItsParent", () => {
       const project = { folders: ["Ventas"], queries: [], scripts: [] };
       assertEqual(Model.addSubfolder(project, "Ventas", "2026", "objects").ok, true, "a subfolder is created");
@@ -13009,7 +13049,13 @@ TOTALS ON ROWS GRAND;
       assertEqual(project.folderParents, { "2026": "Ventas" }, "and the parent is written down");
       assertEqual(Model.parentOf(project, "2026", "objects"), "Ventas", "the parent answers");
       assertEqual(Model.folderDepth(project, "2026", "objects"), 1, "with depth one");
-      assertEqual(Model.addSubfolder(project, "2026", "2027", "objects").ok, false, "a third level is rejected");
+      assertEqual(Model.addSubfolder(project, "2026", "2027", "objects").ok, true, "a third level is accepted");
+      assertEqual(project.folders, ["Ventas", "2026", "2027"], "after the whole subtree of its parent");
+      assertEqual(project.folderParents, { "2026": "Ventas", "2027": "2026" }, "with its own parent");
+      assertEqual(Model.folderDepth(project, "2027", "objects"), 2, "with depth two");
+      assertEqual(Model.folderPath(project, "2027", "objects"), "Ventas / 2026 / 2027", "and its whole path");
+      assertEqual(Model.addSubfolder(project, "2027", "2028", "objects").ok, true, "the depth is not limited");
+      assertEqual(Model.folderDepth(project, "2028", "objects"), 3, "a fourth level works too");
       assertEqual(Model.addSubfolder(project, "Ventas", "2026", "objects").ok, false, "a repeated name is rejected");
       assertEqual(Model.addSubfolder(project, "Ventas", "  ", "objects").ok, false, "an empty name is rejected");
       assertEqual(Model.addSubfolder(project, "Nope", "X", "objects").ok, false, "an unknown parent is rejected");
@@ -13048,6 +13094,16 @@ TOTALS ON ROWS GRAND;
       assertEqual(Model.moveFolder(project, "2026", 1, "objects").ok, false, "a single child does not move");
     });
 
+    SelfTests.add("When_MoveDeepFolderAmongSiblings_Expect_WholeSubtreeFollows", () => {
+      const project = deepFolderProject();
+      assertEqual(Model.folderSubtreeOf(project, "Ventas", "objects"), ["Ventas", "2026", "Enero"], "the subtree has all its descendants");
+      assertEqual(Model.moveFolder(project, "Ventas", 1, "objects").ok, true, "a deep subtree moves down");
+      assertEqual(project.folders, ["Compras", "Ventas", "2026", "Enero"], "with every level in its block");
+      assertEqual(project.folderParents, { "2026": "Ventas", "Enero": "2026" }, "the hierarchy does not change");
+      assertEqual(Model.moveFolder(project, "Ventas", -1, "objects").ok, true, "and comes back up");
+      assertEqual(project.folders, ["Ventas", "2026", "Enero", "Compras"], "to its place");
+    });
+
     SelfTests.add("When_MoveFolderToParent_Expect_Reparented", () => {
       const project = nestedFolderProject();
       assertEqual(Model.setFolderParent(project, "Compras", "Ventas", "objects").ok, true, "a root goes inside another root");
@@ -13055,10 +13111,15 @@ TOTALS ON ROWS GRAND;
       assertEqual(project.folders, ["Ventas", "2026", "Compras"], "after the parent's children");
       assertEqual(Model.setFolderParent(project, "Compras", null, "objects").ok, true, "and is promoted again");
       assertEqual(Model.parentOf(project, "Compras", "objects"), null, "to the top level");
-      assertEqual(Model.setFolderParent(project, "Ventas", "Compras", "objects").ok, false, "a folder with children cannot be nested");
+      assertEqual(Model.setFolderParent(project, "Ventas", "Compras", "objects").ok, true, "a folder with children goes inside another folder");
+      assertEqual(Model.parentOf(project, "Ventas", "objects"), "Compras", "with its new parent");
+      assertEqual(project.folders, ["Compras", "Ventas", "2026"], "and its whole subtree follows");
+      assertEqual(project.folderParents, { "2026": "Ventas", "Ventas": "Compras" }, "the map keeps both levels");
       assertEqual(Model.setFolderParent(project, "Ventas", "Ventas", "objects").ok, false, "nor can it go inside itself");
-      assertEqual(Model.setFolderParent(project, "2026", "Compras", "objects").ok, true, "a child changes parent");
-      assertEqual(project.folderParents, { "2026": "Compras" }, "and the map follows");
+      assertEqual(Model.setFolderParent(project, "Compras", "Enero", "objects").ok, false, "an unknown destination is rejected");
+      assertEqual(Model.setFolderParent(project, "Compras", "2026", "objects").ok, false, "a folder cannot go inside its own descendant");
+      assertEqual(Model.setFolderParent(project, "2026", "Compras", "objects").ok, true, "a grandchild changes parent");
+      assertEqual(project.folderParents, { "Ventas": "Compras", "2026": "Compras" }, "and the map follows");
     });
 
     SelfTests.add("When_DuplicateParentFolder_Expect_SubtreeCopied", () => {
@@ -13076,39 +13137,61 @@ TOTALS ON ROWS GRAND;
       assertEqual(project.scripts[1].folder, "2026_2", "into the child copy");
     });
 
+    SelfTests.add("When_DuplicateDeepFolder_Expect_WholeSubtreeCopied", () => {
+      const project = deepFolderProject();
+      const result = Model.duplicateFolder(project, "Ventas", "objects");
+      assertEqual(result.ok, true, "the deep folder is duplicated");
+      assertEqual(result.folders, 3, "with every folder of its subtree");
+      assertEqual(result.count, 4, "and all the objects inside it");
+      assertEqual(project.folders, ["Ventas", "2026", "Enero", "Ventas_2", "2026_2", "Enero_2", "Compras"], "the copy block goes after the original subtree");
+      assertEqual(project.folderParents, {
+        "2026": "Ventas", "Enero": "2026", "2026_2": "Ventas_2", "Enero_2": "2026_2",
+      }, "the copied levels point at the copied parents");
+      assertEqual(project.queries.map((query) => query.name), ["q1", "q1_2", "q2", "q2_2", "q3", "q4", "q5", "q5_2"], "the query copies keep the order");
+      assertEqual(project.queries[3].folder, "2026_2", "the child copy owns its copy");
+      assertEqual(project.queries[7].folder, "Enero_2", "and the grandchild copy too");
+      assertEqual(project.scripts[1].folder, "Enero_2", "the script copy stays at the third level");
+    });
+
     SelfTests.add("When_FolderCountsWithSubfolders_Expect_DirectAndTotal", () => {
-      const project = nestedFolderProject();
+      const project = deepFolderProject();
       const counts = Model.folderCounts(project, "objects");
       const totals = Model.folderTotals(project, "objects");
       assertEqual(counts.counts.get("Ventas"), 1, "the parent counts its direct objects");
-      assertEqual(counts.counts.get("2026"), 2, "the child counts its own");
+      assertEqual(counts.counts.get("2026"), 1, "the child counts its own");
+      assertEqual(counts.counts.get("Enero"), 2, "the grandchild counts its own");
       assertEqual(counts.none, 1, "and the loose one is counted apart");
-      assertEqual(totals.get("Ventas"), 3, "the parent total adds its child");
-      assertEqual(totals.get("2026"), 2, "the child total is its own count");
+      assertEqual(totals.get("Ventas"), 4, "the parent total adds its whole subtree");
+      assertEqual(totals.get("2026"), 3, "the child adds its child");
+      assertEqual(totals.get("Enero"), 2, "the grandchild total is its own count");
       assertEqual(totals.get("Compras"), 1, "the other root does not change");
     });
 
     SelfTests.add("When_FolderPaths_Expect_ParentSlashChild", () => {
-      const project = nestedFolderProject();
+      const project = deepFolderProject();
       assertEqual(Model.folderPath(project, "Ventas", "objects"), "Ventas", "a root has no path prefix");
       assertEqual(Model.folderPath(project, "2026", "objects"), "Ventas / 2026", "a child shows its parent");
+      assertEqual(Model.folderPath(project, "Enero", "objects"), "Ventas / 2026 / Enero", "a grandchild shows its whole chain");
+      assertEqual(Model.folderDepth(project, "Enero", "objects"), 2, "with its depth");
       assertEqual(Model.foldersInDisplayOrder(project, "objects").map((node) => [node.name, node.depth]), [
-        ["Ventas", 0], ["2026", 1], ["Compras", 0],
-      ], "the tree is a parent followed by its child");
+        ["Ventas", 0], ["2026", 1], ["Enero", 2], ["Compras", 0],
+      ], "the tree is each folder followed by its descendants");
     });
 
     SelfTests.add("When_ProjectWithSubfolders_Expect_RoundTrip", () => {
-      const project = nestedFolderProject();
+      const project = deepFolderProject();
       const text = Persistence.serializeProject(project);
       assert(text.includes('"version": 2'), "a nested project is written in version 2");
       assert(text.includes('"folderParents"'), "with the parent map");
       assert(text.includes('"2026": "Ventas"'), "and the child-parent entry");
+      assert(text.includes('"Enero": "2026"'), "and the grandchild entry");
       const parsed = Persistence.parseProject(text);
       assert(parsed.ok, "the file loads again: " + JSON.stringify(parsed.errors || []));
-      assertEqual(parsed.project.folders, ["Ventas", "2026", "Compras"], "the folders keep their order");
-      assertEqual(parsed.project.folderParents, { "2026": "Ventas" }, "and their hierarchy");
-      assertEqual(parsed.project.queries[1].folder, "2026", "every object keeps its folder");
-      assertEqual(Model.folderPath(parsed.project, "2026", "objects"), "Ventas / 2026", "and its path is rebuilt");
+      assertEqual(parsed.project.folders, ["Ventas", "2026", "Enero", "Compras"], "the folders keep their order");
+      assertEqual(parsed.project.folderParents, { "2026": "Ventas", "Enero": "2026" }, "and their whole hierarchy");
+      assertEqual(parsed.project.queries[4].folder, "Enero", "every object keeps its folder");
+      assertEqual(parsed.project.scripts[0].folder, "Enero", "the scripts too");
+      assertEqual(Model.folderPath(parsed.project, "Enero", "objects"), "Ventas / 2026 / Enero", "and its path is rebuilt");
       assertEqual(Persistence.serializeProject(parsed.project), text, "the file does not change when it is written again");
     });
 
@@ -13120,44 +13203,49 @@ TOTALS ON ROWS GRAND;
     });
 
     SelfTests.add("When_FolderParentsInvalid_Expect_Rejected", () => {
-      const base = { format: Persistence.FORMAT, version: 2, name: "x", folders: ["A", "B", "C"], tables: [], queries: [], settings: {} };
+      const base = { format: Persistence.FORMAT, version: 2, name: "x", folders: ["A", "B", "C", "D"], tables: [], queries: [], settings: {} };
       const read = (parents) => Persistence.parseProject(JSON.stringify({ ...base, folderParents: parents }));
       assertEqual(read([]).ok, false, "a list is not a parent map");
       assertEqual(read({ "B": "A" }).ok, true, "a valid child-parent pair loads");
+      assertEqual(read({ "B": "A", "C": "B" }).ok, true, "a third level loads");
+      assertEqual(read({ "B": "A", "C": "B", "D": "C" }).ok, true, "and a fourth level too");
       assertEqual(read({ "Z": "A" }).ok, false, "an unknown child is rejected");
       assertEqual(read({ "B": "Z" }).ok, false, "an unknown parent is rejected");
       assertEqual(read({ "B": "B" }).ok, false, "a folder cannot be its own parent");
-      assertEqual(read({ "B": "A", "C": "B" }).ok, false, "a third level is rejected");
+      assertEqual(read({ "B": "C", "C": "B" }).ok, false, "a two-folder cycle is rejected");
+      assertEqual(read({ "B": "C", "C": "D", "D": "B" }).ok, false, "a longer cycle is rejected too");
       assertEqual(Persistence.parseProject(JSON.stringify({ ...base, version: 3 })).ok, false, "an unknown version is rejected");
       assertEqual(Persistence.parseProject(JSON.stringify({ ...base, version: 1, folderParents: { "B": "A" } })).ok, true, "a hand-written version 1 with a map is still read");
     });
 
     SelfTests.add("When_ObjectsPartialFileWithSubfolders_Expect_RoundTrip", () => {
-      const project = nestedFolderProject();
+      const project = deepFolderProject();
       const content = PartialProject.toJson(project, PartialProject.OBJECTS);
       assertEqual(content.version, 2, "the partial file uses version 2");
-      assertEqual(content.folderParents, { "2026": "Ventas" }, "and carries the hierarchy");
+      assertEqual(content.folderParents, { "2026": "Ventas", "Enero": "2026" }, "and carries the whole hierarchy");
       const parsed = PartialProject.parse(JSON.stringify(content), PartialProject.OBJECTS);
       assert(parsed.ok, "it parses: " + JSON.stringify(parsed.errors || []));
-      assertEqual(parsed.folderParents, { "2026": "Ventas" }, "with the parent map");
-      assertEqual(parsed.folders, ["Ventas", "2026", "Compras"], "and the folder order");
+      assertEqual(parsed.folderParents, { "2026": "Ventas", "Enero": "2026" }, "with the parent map");
+      assertEqual(parsed.folders, ["Ventas", "2026", "Enero", "Compras"], "and the folder order");
       const target = { name: "target", folders: [], tables: [], queries: [], scripts: [], settings: Utils.cloneJson(DEFAULT_SETTINGS) };
       PartialProject.merge(target, parsed, PartialProject.OBJECTS);
-      assertEqual(target.folderParents, { "2026": "Ventas" }, "the merge keeps the hierarchy");
-      assertEqual(target.folders, ["Ventas", "2026", "Compras"], "and the folders");
+      assertEqual(target.folderParents, { "2026": "Ventas", "Enero": "2026" }, "the merge keeps the whole hierarchy");
+      assertEqual(target.folders, ["Ventas", "2026", "Enero", "Compras"], "and the folders");
+      assertEqual(Model.folderPath(target, "Enero", "objects"), "Ventas / 2026 / Enero", "with the deep path");
     });
 
     SelfTests.add("When_ProjectWithSubfolders_Expect_IndentedTree", () => {
       const before = { project: Utils.cloneJson(Store.project), dirty: Store.dirty };
-      Store.replaceProject(nestedFolderProject());
+      Store.replaceProject(deepFolderProject());
       Ui.renderSidebarQueries();
       const headers = [...document.querySelectorAll("#list-queries li.folder")];
-      assertEqual(headers.map((item) => item.dataset.folder), ["Ventas", "2026", "Compras", ""], "the tree lists the parent, its child, the other root and the loose group");
-      assertEqual(headers.map((item) => item.dataset.depth), ["0", "1", "0", "0"], "with the depth of each one");
-      assertEqual(headers.map((item) => item.getAttribute("aria-level")), ["1", "2", "1", "1"], "and its accessible level");
-      assertEqual(headers.map((item) => item.querySelector(".count").textContent), ["3", "2", "1", "1"], "the parent counts its subtree");
+      assertEqual(headers.map((item) => item.dataset.folder), ["Ventas", "2026", "Enero", "Compras", ""], "the tree lists every folder at any depth and the loose group");
+      assertEqual(headers.map((item) => item.dataset.depth), ["0", "1", "2", "0", "0"], "with the depth of each one");
+      assertEqual(headers.map((item) => item.getAttribute("aria-level")), ["1", "2", "3", "1", "1"], "and its accessible level");
+      assertEqual(headers.map((item) => item.querySelector(".count").textContent), ["4", "3", "2", "1", "1"], "the parents count their whole subtree");
       assertEqual(queryItem("q2").dataset.depth, "1", "a nested query is marked as such");
-      assertEqual(queryItem("q2").hidden, false, "and is visible");
+      assertEqual(queryItem("q5").dataset.depth, "2", "and a query of the third level too");
+      assertEqual(queryItem("q5").hidden, false, "and is visible");
       Store.replaceProject(before.project);
       UiProject.showName();
       Ui.renderAll();
@@ -13165,16 +13253,17 @@ TOTALS ON ROWS GRAND;
       UiProject.updateDirtyIndicator();
     });
 
-    SelfTests.add("When_AddSubfolderButton_Expect_OnlyOnTopLevel", () => {
+    SelfTests.add("When_AddSubfolderButton_Expect_OnEveryFolder", () => {
       const before = { project: Utils.cloneJson(Store.project), dirty: Store.dirty };
       Store.replaceProject(nestedFolderProject());
       Ui.renderSidebarQueries();
       assertEqual(folderHeader("Ventas").querySelector("button.add-subfolder") !== null, true, "a root offers a subfolder");
-      assertEqual(folderHeader("2026").querySelector("button.add-subfolder"), null, "a child does not");
-      folderHeader("Ventas").querySelector("button.add-subfolder").click();
+      assertEqual(folderHeader("2026").querySelector("button.add-subfolder") !== null, true, "a nested folder offers one too");
+      folderHeader("2026").querySelector("button.add-subfolder").click();
       const name = I18n.t("folders.newSubfolder");
-      assertEqual(Store.project.folders.includes(name), true, "the button creates one under the root");
-      assertEqual(Model.parentOf(Store.project, name, "objects"), "Ventas", "with the root as parent");
+      assertEqual(Store.project.folders.includes(name), true, "the button creates one under the nested folder");
+      assertEqual(Model.parentOf(Store.project, name, "objects"), "2026", "with the nested folder as parent");
+      assertEqual(Model.folderDepth(Store.project, name, "objects"), 2, "so the tree has a third level");
       assertEqual(Store.dirty, true, "and the project is pending save");
       Store.replaceProject(before.project);
       UiProject.showName();
@@ -13192,7 +13281,7 @@ TOTALS ON ROWS GRAND;
       const dialog = document.getElementById("dlg-move-folder");
       assertEqual(dialog.open, true, "the move dialog opens");
       const select = document.getElementById("move-folder-target");
-      assertEqual([...select.options].map((option) => option.value), ["Ventas"], "only the other root is offered");
+      assertEqual([...select.options].map((option) => option.value), ["Ventas", "2026"], "every other folder is offered, at any depth");
       select.value = "Ventas";
       document.getElementById("btn-move-folder-ok").click();
       assertEqual(Model.parentOf(Store.project, "Compras", "objects"), "Ventas", "the folder is moved");

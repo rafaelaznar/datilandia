@@ -963,11 +963,11 @@
       border-left: 2px solid var(--hairline-2);
     }
 
-    .data-folder.data-depth-1 {
+    .data-folder:not(.data-depth-0) {
       background: var(--surface-5);
     }
 
-    .data-folder.data-depth-1 > summary {
+    .data-folder:not(.data-depth-0) > summary {
       padding-left: 8px;
       font-weight: normal;
     }
@@ -1952,9 +1952,8 @@
         "folders.moveToTip": "Move the folder “{name}” into another folder",
         "folders.movedTo": "Folder “{name}” moved into “{parent}”.",
         "folders.movedToTop": "Folder “{name}” moved to the top level.",
-        "folders.cannotMoveWithChildren": "The folder “{name}” has subfolders: only two levels are allowed.",
         "folders.cannotMoveIntoSelf": "A folder cannot be moved into itself.",
-        "folders.cannotMoveIntoChild": "A folder cannot be moved into a subfolder.",
+        "folders.cannotMoveIntoChild": "A folder cannot be moved into itself or into one of its own subfolders.",
         "folders.totalCount": "{total} in total · {direct} direct",
         "folders.subfoldersCount": {"one":"{count} subfolder","other":"{count} subfolders"},
         "folders.confirmDeleteParent": "Delete the folder “{name}”? Its {count} queries and scripts are left without a folder and its {folders} subfolders move to the top level.",
@@ -1975,7 +1974,7 @@
         "persistence.folderParentUnknownChild": "{label}: the folder “{name}” is not in “folders”.",
         "persistence.folderParentUnknownParent": "{label}: the parent folder “{name}” is not in “folders”.",
         "persistence.folderParentSelf": "{label}: the folder “{name}” cannot be its own parent.",
-        "persistence.folderParentTooDeep": "{label}: “{name}” is already a subfolder; three levels are not allowed.",
+        "persistence.folderParentCycle": "{label}: the folder “{name}” cannot hang from itself or from one of its own subfolders.",
         "persistence.queryColorInvalid": "{queryLabel}: the colour must be one of the pastel colours.",
         "persistence.queryFolderInvalid": "{queryLabel}: the folder must be a non-empty text.",
         "persistence.tableFolderInvalid": "{tableLabel}: the folder must be a non-empty text.",
@@ -3363,9 +3362,8 @@
         "folders.moveToTip": "Mover la carpeta «{name}» a otra carpeta",
         "folders.movedTo": "Carpeta «{name}» movida a «{parent}».",
         "folders.movedToTop": "Carpeta «{name}» movida al nivel superior.",
-        "folders.cannotMoveWithChildren": "La carpeta «{name}» tiene subcarpetas: solo se admiten dos niveles.",
         "folders.cannotMoveIntoSelf": "Una carpeta no puede moverse dentro de sí misma.",
-        "folders.cannotMoveIntoChild": "No se puede meter una carpeta dentro de una subcarpeta.",
+        "folders.cannotMoveIntoChild": "Una carpeta no puede moverse dentro de sí misma ni de una de sus propias subcarpetas.",
         "folders.totalCount": "{total} en total · {direct} directas",
         "folders.subfoldersCount": {"one":"{count} subcarpeta","other":"{count} subcarpetas"},
         "folders.confirmDeleteParent": "¿Borrar la carpeta «{name}»? Sus {count} consultas y scripts quedan sin carpeta y sus {folders} subcarpetas pasan al nivel superior.",
@@ -3386,7 +3384,7 @@
         "persistence.folderParentUnknownChild": "{label}: la carpeta «{name}» no está en «folders».",
         "persistence.folderParentUnknownParent": "{label}: la carpeta padre «{name}» no está en «folders».",
         "persistence.folderParentSelf": "{label}: la carpeta «{name}» no puede ser su propio padre.",
-        "persistence.folderParentTooDeep": "{label}: «{name}» ya es una subcarpeta; no se admiten tres niveles.",
+        "persistence.folderParentCycle": "{label}: la carpeta «{name}» no puede colgar de sí misma ni de una de sus propias subcarpetas.",
         "persistence.queryColorInvalid": "{queryLabel}: el color debe ser uno de los colores pastel.",
         "persistence.queryFolderInvalid": "{queryLabel}: la carpeta debe ser un texto no vacío.",
         "persistence.tableFolderInvalid": "{tableLabel}: la carpeta debe ser un texto no vacío.",
@@ -7811,8 +7809,8 @@ Object.assign(window.datilandia.messages.es, {
         return Array.isArray(raw) ? raw : [];
       },
 
-      /** Parents of the folders of a kind: { child: parent }. Only the lists
-       *  of queries and scripts have a second level; the tables answer {}. */
+      /** Parents of the folders of a kind: { child: parent }. Queries and
+       *  scripts keep a hierarchy of any depth; the tables answer {}. */
       folderParentsOf(project, kind) {
         const key = Model.groupOf(kind).parents;
         if (!key) {
@@ -7833,25 +7831,66 @@ Object.assign(window.datilandia.messages.es, {
         return Model.foldersOf(project, kind).filter((name) => parents[name] === parent);
       },
 
-      /** Depth of a folder of that kind: 0 for a root, 1 for a subfolder. */
-      folderDepth(project, name, kind) {
-        return Model.parentOf(project, name, kind) ? 1 : 0;
+      /** Every folder of the subtree of `name`, in display order: that folder
+       *  first and then all its descendants, at any depth. */
+      folderSubtreeOf(project, name, kind) {
+        const subtree = [];
+        const seen = new Set();
+        const add = (folder) => {
+          if (seen.has(folder)) {
+            return;
+          }
+          seen.add(folder);
+          subtree.push(folder);
+          Model.childFoldersOf(project, folder, kind).forEach(add);
+        };
+        add(name);
+        return subtree;
       },
 
-      /** Full path of a folder, for the menus and the summaries. */
+      /** Depth of a folder of that kind: 0 for a root, 1 for its child, 2 for
+       *  a grandchild and so on. */
+      folderDepth(project, name, kind) {
+        let depth = 0;
+        const seen = new Set([name]);
+        let parent = Model.parentOf(project, name, kind);
+        while (parent && !seen.has(parent)) {
+          depth += 1;
+          seen.add(parent);
+          parent = Model.parentOf(project, parent, kind);
+        }
+        return depth;
+      },
+
+      /** Full path of a folder, for the menus and the summaries: the chain of
+       *  its ancestors at any depth, joined with « / ». */
       folderPath(project, name, kind) {
-        const parent = Model.parentOf(project, name, kind);
-        return parent ? `${parent} / ${name}` : name;
+        const chain = [];
+        const seen = new Set();
+        let current = name;
+        while (current && !seen.has(current)) {
+          seen.add(current);
+          chain.unshift(current);
+          current = Model.parentOf(project, current, kind);
+        }
+        return chain.join(" / ");
       },
 
       /** Every folder of that kind in display order: the roots in their order,
-       *  each one followed by its child folders. A child whose parent is not in
-       *  the list is answered as a root, so a broken hand-written file cannot
-       *  make a folder disappear. */
+       *  each one followed by its descendants at any depth. A child whose
+       *  parent is not in the list is answered as a root, so a broken
+       *  hand-written file cannot make a folder disappear. */
       foldersInDisplayOrder(project, kind) {
         const folders = Model.foldersOf(project, kind);
         const parents = Model.folderParentsOf(project, kind);
         const known = new Set(folders);
+        const children = new Map(folders.map((name) => [name, []]));
+        folders.forEach((name) => {
+          const parent = parents[name];
+          if (parent && known.has(parent) && parent !== name) {
+            children.get(parent).push(name);
+          }
+        });
         const roots = folders.filter((name) => !parents[name] || !known.has(parents[name]));
         const ordered = [];
         const seen = new Set();
@@ -7861,12 +7900,10 @@ Object.assign(window.datilandia.messages.es, {
           }
           seen.add(name);
           ordered.push({ name: name, parent: depth === 0 ? null : parents[name], depth: depth });
-          if (depth === 0) {
-            folders.filter((child) => parents[child] === name).forEach((child) => add(child, 1));
-          }
+          children.get(name).forEach((child) => add(child, depth + 1));
         };
         roots.forEach((name) => add(name, 0));
-        folders.forEach((name) => add(name, Model.parentOf(project, name, kind) ? 1 : 0));
+        folders.forEach((name) => add(name, Model.folderDepth(project, name, kind)));
         return ordered;
       },
 
@@ -7881,9 +7918,11 @@ Object.assign(window.datilandia.messages.es, {
           .filter((candidate) => !Model.parentOf(project, candidate, kind));
       },
 
-      /** Keeps only the parent entries that point at existing folders, at most
-       *  one level deep. Used when a project is replaced in memory: the strict
-       *  validation of the file lives in Persistence. */
+      /** Keeps only the parent entries that point at existing folders and
+       *  breaks the cycles: a folder may hang from any other folder, at any
+       *  depth, but never from itself or from one of its descendants. Used
+       *  when a project is replaced in memory: the strict validation of the
+       *  file lives in Persistence. */
       normalizeFolderParents(folders, parents) {
         const known = new Set(folders);
         const clean = {};
@@ -7898,22 +7937,31 @@ Object.assign(window.datilandia.messages.es, {
           if (child === parent || !known.has(child) || !known.has(parent)) {
             return;
           }
-          // The parent must be a root: a third level is not allowed.
-          if (Object.hasOwn(parents, parent)) {
-            return;
-          }
           clean[child] = parent;
         });
+        // A folder cannot hang from itself or from one of its descendants: a
+        // cycle would never end and would make the tree impossible to paint.
         Object.keys(clean).forEach((child) => {
-          if (Object.hasOwn(clean, clean[child])) {
-            delete clean[child];
+          const seen = new Set();
+          let current = clean[child];
+          while (current) {
+            if (current === child) {
+              delete clean[child];
+              return;
+            }
+            if (seen.has(current)) {
+              // A cycle between other folders: another edge will break it.
+              return;
+            }
+            seen.add(current);
+            current = Object.hasOwn(clean, current) ? clean[current] : null;
           }
         });
         return clean;
       },
 
       /** Sorts a folder list in preorder: roots in their order, each one
-       *  followed by its children. */
+       *  followed by all its descendants, at any depth. */
       normalizeFolderOrder(folders, parents) {
         const known = new Set(folders);
         const roots = folders.filter((name) => !parents[name] || !known.has(parents[name]));
@@ -7938,15 +7986,19 @@ Object.assign(window.datilandia.messages.es, {
       },
 
       /** Recursive number of items of every folder of that kind: its own items
-       *  plus the ones of its child folders. */
+       *  plus the ones of all its descendants, at any depth. */
       folderTotals(project, kind) {
         const { counts } = Model.folderCounts(project, kind);
         const totals = new Map(counts);
         const parents = Model.folderParentsOf(project, kind);
         Model.foldersOf(project, kind).forEach((name) => {
-          const parent = parents[name];
-          if (parent && totals.has(parent)) {
-            totals.set(parent, totals.get(parent) + totals.get(name));
+          const count = counts.get(name) || 0;
+          const seen = new Set([name]);
+          let parent = parents[name];
+          while (parent && totals.has(parent) && !seen.has(parent)) {
+            totals.set(parent, totals.get(parent) + count);
+            seen.add(parent);
+            parent = parents[parent];
           }
         });
         return totals;
@@ -8097,8 +8149,8 @@ Object.assign(window.datilandia.messages.es, {
         return { ok: true, error: "" };
       },
 
-      /** Creates a subfolder of a root folder of queries or scripts. The parent
-       *  must be a root: two levels are the limit. */
+      /** Creates a subfolder of any folder of queries or scripts: the parent
+       *  may be a root or a subfolder, so the tree has any depth. */
       addSubfolder(project, parent, name, kind) {
         const spec = Model.groupOf(kind);
         if (!spec.parents) {
@@ -8108,9 +8160,6 @@ Object.assign(window.datilandia.messages.es, {
         if (!folders.includes(parent)) {
           return { ok: false, error: I18n.t("folders.unknown", { name: parent }) };
         }
-        if (Model.parentOf(project, parent, kind)) {
-          return { ok: false, error: I18n.t("folders.cannotMoveIntoChild") };
-        }
         const clean = String(name === undefined || name === null ? "" : name).trim();
         if (clean === "") {
           return { ok: false, error: I18n.t("folders.nameRequired") };
@@ -8118,11 +8167,10 @@ Object.assign(window.datilandia.messages.es, {
         if (folders.includes(clean)) {
           return { ok: false, error: I18n.t("folders.nameDuplicate", { name: clean }) };
         }
-        // The new folder goes after the last child of its parent, so the list
-        // keeps its preorder: parent and then its child folders.
-        const children = Model.childFoldersOf(project, parent, kind);
-        const last = children.length > 0 ? children[children.length - 1] : parent;
-        const at = folders.indexOf(last) + 1;
+        // The new folder goes after the whole subtree of its parent, so the
+        // list keeps its preorder: a folder and then all its descendants.
+        const subtree = Model.folderSubtreeOf(project, parent, kind);
+        const at = folders.indexOf(subtree[subtree.length - 1]) + 1;
         project[spec.folders] = folders.slice(0, at).concat([clean], folders.slice(at));
         const parents = { ...Model.folderParentsOf(project, kind) };
         parents[clean] = parent;
@@ -8131,7 +8179,9 @@ Object.assign(window.datilandia.messages.es, {
       },
 
       /** Can a folder be moved into `parent` (or to the top level when it is
-       *  null or "")? The rejection says why. */
+       *  null or "")? Any folder may be a parent, at any depth, as long as it
+       *  is neither the folder itself nor one of its descendants. The
+       *  rejection says why. */
       canSetFolderParent(project, name, parent, kind) {
         const spec = Model.groupOf(kind);
         if (!spec.parents) {
@@ -8149,14 +8199,16 @@ Object.assign(window.datilandia.messages.es, {
           if (target === name) {
             return { ok: false, error: I18n.t("folders.cannotMoveIntoSelf") };
           }
-          if (Model.parentOf(project, target, kind)) {
-            return { ok: false, error: I18n.t("folders.cannotMoveIntoChild") };
-          }
-          if (Model.childFoldersOf(project, name, kind).length > 0) {
-            return { ok: false, error: I18n.t("folders.cannotMoveWithChildren", { name: name }) };
-          }
-          if (Model.parentOf(project, name, kind) === target) {
-            return { ok: true, error: "" };
+          // The target cannot be one of the descendants of the folder: that
+          // would close a cycle.
+          const seen = new Set();
+          let current = target;
+          while (current && !seen.has(current)) {
+            if (current === name) {
+              return { ok: false, error: I18n.t("folders.cannotMoveIntoChild") };
+            }
+            seen.add(current);
+            current = Model.parentOf(project, current, kind);
           }
         }
         return { ok: true, error: "" };
@@ -8329,8 +8381,8 @@ Object.assign(window.datilandia.messages.es, {
       },
 
       /** Moves a folder of that kind one place up (-1) or down (1) among its
-       *  siblings, taking its child folders with it. In a flat list this is the
-       *  old swap with the neighbour. */
+       *  siblings, taking its whole subtree with it. In a flat list this is
+       *  the old swap with the neighbour. */
       moveFolder(project, name, step, kind) {
         const spec = Model.groupOf(kind);
         const folders = Model.foldersOf(project, kind);
@@ -8343,9 +8395,9 @@ Object.assign(window.datilandia.messages.es, {
         if (!target) {
           return { ok: false, error: "" };
         }
-        const block = [name].concat(Model.childFoldersOf(project, name, kind));
+        const block = Model.folderSubtreeOf(project, name, kind);
+        const targetBlock = Model.folderSubtreeOf(project, target, kind);
         const without = folders.filter((candidate) => !block.includes(candidate));
-        const targetBlock = [target].concat(Model.childFoldersOf(project, target, kind));
         let index = without.indexOf(target);
         if (step > 0) {
           index += targetBlock.length;
@@ -8525,10 +8577,10 @@ Object.assign(window.datilandia.messages.es, {
         return result.ok ? { ok: true, query: result.item } : result;
       },
 
-      /** Duplicates a folder of a kind of list with all its items. A root
-       *  folder takes its child folders and their items with it; a subfolder
-       *  stays under the same parent. The copies go right after the original
-       *  block and take free names. */
+      /** Duplicates a folder of a kind of list with all its items. A folder
+       *  takes its descendants at any depth and their items with it; the copy
+       *  root stays under the same parent. The copies go right after the
+       *  original subtree and take free names. */
       duplicateFolder(project, name, kind) {
         const spec = Model.groupOf(kind);
         const folders = Model.foldersOf(project, kind);
@@ -8536,21 +8588,17 @@ Object.assign(window.datilandia.messages.es, {
           return { ok: false, error: I18n.t("folders.unknown", { name: name }) };
         }
         const parents = Model.folderParentsOf(project, kind);
-        const children = Model.childFoldersOf(project, name, kind);
+        const subtree = Model.folderSubtreeOf(project, name, kind);
         const takenFolders = new Set(folders);
-        const copyName = Model.freeName(takenFolders, name);
-        takenFolders.add(copyName);
-        const mapping = new Map([[name, copyName]]);
-        const childCopies = [];
-        children.forEach((child) => {
-          const childCopy = Model.freeName(takenFolders, child);
-          takenFolders.add(childCopy);
-          mapping.set(child, childCopy);
-          childCopies.push(childCopy);
+        const mapping = new Map();
+        const newBlock = subtree.map((folder) => {
+          const copy = Model.freeName(takenFolders, folder);
+          takenFolders.add(copy);
+          mapping.set(folder, copy);
+          return copy;
         });
-        const block = [name].concat(children);
-        const at = folders.indexOf(block[block.length - 1]) + 1;
-        const newBlock = [copyName].concat(childCopies);
+        const copyName = mapping.get(name);
+        const at = folders.indexOf(subtree[subtree.length - 1]) + 1;
         project[spec.folders] = folders.slice(0, at).concat(newBlock, folders.slice(at));
         if (spec.parents) {
           const parentMap = { ...parents };
@@ -8560,8 +8608,8 @@ Object.assign(window.datilandia.messages.es, {
           } else {
             delete parentMap[copyName];
           }
-          children.forEach((child, index) => {
-            parentMap[childCopies[index]] = copyName;
+          subtree.slice(1).forEach((folder) => {
+            parentMap[mapping.get(folder)] = mapping.get(parents[folder]);
           });
           if (Object.keys(parentMap).length === 0) {
             delete project[spec.parents];
@@ -9581,7 +9629,8 @@ Object.assign(window.datilandia.messages.es, {
     const Persistence = {
       /** Identifier and version of the project file format. A project without
        *  nested folders keeps using version 1, so an older datilandia can still
-       *  read it; version 2 is written as soon as `folderParents` appears. */
+       *  read it; version 2 is written as soon as `folderParents` appears, at
+       *  any depth. */
       FORMAT: "datilandia",
       VERSION: 1,
       NESTED_VERSION: 2,
@@ -9591,8 +9640,8 @@ Object.assign(window.datilandia.messages.es, {
         return version === Persistence.VERSION || version === Persistence.NESTED_VERSION;
       },
 
-      /** Version to write for a file content: 2 when it carries nested folders,
-       *  the flat 1 otherwise. */
+      /** Version to write for a file content: 2 when it carries nested folders
+       *  of any depth, the flat 1 otherwise. */
       versionFor(content) {
         return content && content.folderParents && Object.keys(content.folderParents).length > 0
           ? Persistence.NESTED_VERSION
@@ -10156,7 +10205,8 @@ Object.assign(window.datilandia.messages.es, {
 
       /** Validates the parent map of the folders of queries and scripts:
        *  { child: parent }. Both names must exist, no folder is its own parent
-       *  and a parent cannot be a child itself (that would be a third level). */
+       *  and the parent cannot be one of its descendants: the hierarchy has
+       *  any depth but no cycles. */
       parseFolderParents(raw, folders, key, errors) {
         if (raw === undefined) {
           return {};
@@ -10189,10 +10239,23 @@ Object.assign(window.datilandia.messages.es, {
           }
           parents[child] = parent;
         });
+        // A folder cannot hang from one of its descendants: the chain would
+        // never reach a root. Every edge that closes a cycle is dropped.
         Object.keys(parents).forEach((child) => {
-          if (Object.hasOwn(parents, parents[child])) {
-            errors.push(I18n.t("persistence.folderParentTooDeep", { label: `${key}.${child}`, name: child }));
-            delete parents[child];
+          const seen = new Set();
+          let current = parents[child];
+          while (current) {
+            if (current === child) {
+              errors.push(I18n.t("persistence.folderParentCycle", { label: `${key}.${child}`, name: child }));
+              delete parents[child];
+              return;
+            }
+            if (seen.has(current)) {
+              // A cycle between other folders: another edge breaks it.
+              return;
+            }
+            seen.add(current);
+            current = Object.hasOwn(parents, current) ? parents[current] : null;
           }
         });
         return parents;
@@ -11040,9 +11103,10 @@ Object.assign(window.datilandia.messages.es, {
             folders.push(item.folder);
           }
         });
-        // The folders that were already in the project keep their structure:
-        // a new subfolder adopts the parent of the file when that parent exists
-        // and is a root after the merge.
+        // The folders that were already in the project keep their structure.
+        // A new folder adopts the parent it brings in the file when that
+        // parent exists after the merge; the hierarchy may have any depth and
+        // normalizeFolderParents breaks any cycle the merge could close.
         const mergedParents = { ...Model.folderParentsOf(project, "queries") };
         const parsedParents = parsed.folderParents || {};
         Object.keys(parsedParents).forEach((child) => {
@@ -11050,17 +11114,18 @@ Object.assign(window.datilandia.messages.es, {
             return;
           }
           const parent = parsedParents[child];
-          if (!folders.includes(parent) || mergedParents[child] || mergedParents[parent]) {
+          if (!folders.includes(parent) || mergedParents[child]) {
             return;
           }
           mergedParents[child] = parent;
         });
-        const orderedFolders = Model.normalizeFolderOrder(folders, mergedParents);
+        const cleanParents = Model.normalizeFolderParents(folders, mergedParents);
+        const orderedFolders = Model.normalizeFolderOrder(folders, cleanParents);
         // Queries and scripts share the folder list.
         project.folders = orderedFolders;
         project.scriptFolders = orderedFolders.slice();
-        if (Object.keys(mergedParents).length > 0) {
-          project.folderParents = mergedParents;
+        if (Object.keys(cleanParents).length > 0) {
+          project.folderParents = cleanParents;
         } else {
           delete project.folderParents;
         }
@@ -23855,6 +23920,24 @@ markilandia.
       assert(document.querySelectorAll('.data-folder').length === 3, 'two roots and their child are painted');
       assert(document.querySelector('.data-folder.data-depth-1') !== null, 'the child has its depth class');
       assert(document.querySelector('[data-insert-name="q2"]') !== null, 'the nested query is in the panel');
+    });
+    check('When_ThreeLevelProject_Expect_AllLevels', () => {
+      const deep = {
+        ...nested,
+        name: 'deep',
+        folders: ['Ventas', '2026', 'Enero', 'Compras'],
+        folderParents: { '2026': 'Ventas', 'Enero': '2026' },
+        queries: nested.queries.concat([
+          { name: 'q4', description: '', sql: 'SELECT 1 AS one', folder: 'Enero' },
+        ]),
+      };
+      const result = loadProjectText(JSON.stringify(deep), 'deep.json');
+      assert(result.ok, 'the three-level project loads: ' + JSON.stringify(result.errors || []));
+      assert(ENGINE.Model.folderPath(state.project, 'Enero', 'objects') === 'Ventas / 2026 / Enero', 'the third-level path is rebuilt');
+      renderDataGroups();
+      assert(document.querySelectorAll('.data-folder').length === 4, 'every folder of the tree is painted');
+      assert(document.querySelector('.data-folder.data-depth-2') !== null, 'the third level has its depth class');
+      assert(document.querySelector('[data-insert-name="q4"]') !== null, 'the third-level query is in the panel');
     });
     check('When_SearchChildPath_Expect_ParentKept', () => {
       loadProjectText(JSON.stringify(nested), 'nested.json');

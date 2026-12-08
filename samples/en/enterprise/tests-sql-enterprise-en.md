@@ -3060,9 +3060,11 @@ SELECT CONCAT('a', 'b') AS both, CONCAT('a', NULL) AS with_null, 'a' || NULL AS 
 
 ### Business analysis
 
-#### K · Business indicators
+#### Indicators
 
-##### K01 · Top products by revenue
+##### K · Business indicators
+
+###### K01 · Top products by revenue
 
 Ranks products by the revenue of their sale lines.
 
@@ -3074,7 +3076,7 @@ SELECT p.id_product, p.name AS product, ROUND(SUM(sl.quantity * sl.unit_price * 
 
 {{query:K01 · Top products by revenue}}
 
-##### K02 · Top products by units
+###### K02 · Top products by units
 
 Ranks products by sold units.
 
@@ -3086,7 +3088,7 @@ SELECT p.id_product, p.name AS product, SUM(sl.quantity) AS units FROM products 
 
 {{query:K02 · Top products by units}}
 
-##### K03 · Top customers by revenue
+###### K03 · Top customers by revenue
 
 Ranks customers by the revenue of their sales.
 
@@ -3098,7 +3100,7 @@ SELECT c.id_customer, c.name AS customer, ROUND(SUM(sl.quantity * sl.unit_price 
 
 {{query:K03 · Top customers by revenue}}
 
-##### K04 · Top customers by orders
+###### K04 · Top customers by orders
 
 Ranks customers by number of customer orders.
 
@@ -3110,7 +3112,7 @@ SELECT c.id_customer, c.name AS customer, COUNT(co.id_customer_order) AS orders 
 
 {{query:K04 · Top customers by orders}}
 
-##### K05 · Revenue by product line
+###### K05 · Revenue by product line
 
 Groups the revenue by product line.
 
@@ -3122,7 +3124,7 @@ SELECT l.name AS line, ROUND(SUM(sl.quantity * sl.unit_price * (1 - sl.discount_
 
 {{query:K05 · Revenue by product line}}
 
-##### K06 · Revenue by warehouse
+###### K06 · Revenue by warehouse
 
 Groups the revenue by the sale warehouse.
 
@@ -3134,7 +3136,7 @@ SELECT w.name AS warehouse, ROUND(SUM(sl.quantity * sl.unit_price * (1 - sl.disc
 
 {{query:K06 · Revenue by warehouse}}
 
-##### K07 · Revenue by city
+###### K07 · Revenue by city
 
 Groups revenue by the customer city.
 
@@ -3146,7 +3148,7 @@ SELECT ci.name AS city, ROUND(SUM(sl.quantity * sl.unit_price * (1 - sl.discount
 
 {{query:K07 · Revenue by city}}
 
-##### K08 · Revenue by country
+###### K08 · Revenue by country
 
 Groups revenue by the customer country.
 
@@ -3158,7 +3160,7 @@ SELECT co.name AS country, ROUND(SUM(sl.quantity * sl.unit_price * (1 - sl.disco
 
 {{query:K08 · Revenue by country}}
 
-##### K09 · Revenue by month
+###### K09 · Revenue by month
 
 Groups revenue by sale month.
 
@@ -3170,7 +3172,7 @@ SELECT SUBSTR(s.sale_date, 1, 7) AS month, ROUND(SUM(sl.quantity * sl.unit_price
 
 {{query:K09 · Revenue by month}}
 
-##### K10 · Revenue by year
+###### K10 · Revenue by year
 
 Groups revenue by sale year.
 
@@ -3182,7 +3184,7 @@ SELECT SUBSTR(s.sale_date, 1, 4) AS year, ROUND(SUM(sl.quantity * sl.unit_price 
 
 {{query:K10 · Revenue by year}}
 
-##### K11 · Revenue by sale status
+###### K11 · Revenue by sale status
 
 Groups revenue by sale status.
 
@@ -3194,7 +3196,7 @@ SELECT s.status, ROUND(SUM(sl.quantity * sl.unit_price * (1 - sl.discount_pct / 
 
 {{query:K11 · Revenue by sale status}}
 
-##### K12 · Revenue by payment method
+###### K12 · Revenue by payment method
 
 Groups revenue by payment method.
 
@@ -3206,7 +3208,7 @@ SELECT s.payment_method, COUNT(*) AS sales, ROUND(SUM(sl.quantity * sl.unit_pric
 
 {{query:K12 · Revenue by payment method}}
 
-##### K13 · Average order value
+###### K13 · Average order value
 
 Revenue divided by the number of sales.
 
@@ -3218,7 +3220,7 @@ SELECT COUNT(DISTINCT s.id_sale) AS sales, ROUND(SUM(sl.quantity * sl.unit_price
 
 {{query:K13 · Average order value}}
 
-##### K14 · Customer lifetime value
+###### K14 · Customer lifetime value
 
 Revenue, orders and average order value per customer.
 
@@ -3230,7 +3232,7 @@ SELECT c.id_customer, c.name AS customer, COUNT(DISTINCT co.id_customer_order) A
 
 {{query:K14 · Customer lifetime value}}
 
-##### K15 · Product unit margin
+###### K15 · Product unit margin
 
 Difference between list price and standard cost.
 
@@ -3242,7 +3244,7 @@ SELECT id_product, name AS product, unit_price, unit_cost, ROUND(unit_price - un
 
 {{query:K15 · Product unit margin}}
 
-##### K16 · Product margin percentage
+###### K16 · Product margin percentage
 
 Margin as a percentage of the list price.
 
@@ -3254,7 +3256,7 @@ SELECT id_product, name AS product, ROUND((unit_price - unit_cost) * 100.0 / uni
 
 {{query:K16 · Product margin percentage}}
 
-##### K17 · Spend by supplier
+###### K17 · Spend by supplier
 
 Groups purchase spend by supplier.
 
@@ -3266,7 +3268,7 @@ SELECT s.name AS supplier, ROUND(SUM(pl.quantity * pl.unit_cost * (1 - pl.discou
 
 {{query:K17 · Spend by supplier}}
 
-##### K18 · Top suppliers by spend
+###### K18 · Top suppliers by spend
 
 Top five suppliers by purchase spend.
 
@@ -3278,7 +3280,7 @@ SELECT s.id_supplier, s.name AS supplier, ROUND(SUM(pl.quantity * pl.unit_cost *
 
 {{query:K18 · Top suppliers by spend}}
 
-##### K19 · Average supplier lead time
+###### K19 · Average supplier lead time
 
 Average lead time from the supplier catalogue.
 
@@ -3290,7 +3292,7 @@ SELECT s.name AS supplier, COUNT(*) AS products, ROUND(AVG(sp.lead_time_days), 1
 
 {{query:K19 · Average supplier lead time}}
 
-##### K20 · Inventory value by warehouse
+###### K20 · Inventory value by warehouse
 
 Units on hand multiplied by the product list price.
 
@@ -3302,7 +3304,7 @@ SELECT w.name AS warehouse, SUM(i.quantity) AS units, ROUND(SUM(i.quantity * p.u
 
 {{query:K20 · Inventory value by warehouse}}
 
-##### K21 · Low stock ratio
+###### K21 · Low stock ratio
 
 Percentage of stock rows below their reorder level.
 
@@ -3314,7 +3316,7 @@ SELECT COUNT(*) AS rows, SUM(CASE WHEN quantity < reorder_level THEN 1 ELSE 0 EN
 
 {{query:K21 · Low stock ratio}}
 
-##### K22 · Out of stock products
+###### K22 · Out of stock products
 
 Products whose total stock is zero.
 
@@ -3326,7 +3328,7 @@ SELECT p.id_product, p.name AS product, COALESCE(SUM(i.quantity), 0) AS units FR
 
 {{query:K22 · Out of stock products}}
 
-##### K23 · Stock coverage
+###### K23 · Stock coverage
 
 Stock units divided by the units sold.
 
@@ -3338,7 +3340,7 @@ SELECT p.id_product, p.name AS product, COALESCE(SUM(DISTINCT i.quantity), 0) AS
 
 {{query:K23 · Stock coverage}}
 
-##### K24 · Customer credit usage
+###### K24 · Customer credit usage
 
 Revenue compared with the credit limit.
 
@@ -3350,7 +3352,7 @@ SELECT c.id_customer, c.name AS customer, c.credit_limit, ROUND(COALESCE(SUM(sl.
 
 {{query:K24 · Customer credit usage}}
 
-##### K25 · Overdue invoices
+###### K25 · Overdue invoices
 
 Invoices whose status is overdue, with their due date.
 
@@ -3362,7 +3364,7 @@ SELECT i.id_invoice, i.invoice_number, c.name AS customer, i.due_date, i.status 
 
 {{query:K25 · Overdue invoices}}
 
-##### K26 · Invoice aging
+###### K26 · Invoice aging
 
 Days between the due date and a fixed reference date.
 
@@ -3374,7 +3376,7 @@ SELECT i.id_invoice, i.invoice_number, i.due_date, SUBSTR(i.due_date, 1, 4) AS y
 
 {{query:K26 · Invoice aging}}
 
-##### K27 · Payments against invoice totals
+###### K27 · Payments against invoice totals
 
 Compares the billed amount with the payments received.
 
@@ -3386,7 +3388,7 @@ SELECT i.id_invoice, i.invoice_number, ROUND(SUM(sl.quantity * sl.unit_price * (
 
 {{query:K27 · Payments against invoice totals}}
 
-##### K28 · Late deliveries
+###### K28 · Late deliveries
 
 Delivery notes later than the required date of their order.
 
@@ -3398,7 +3400,7 @@ SELECT dn.delivery_number, dn.delivery_date, co.required_date FROM delivery_note
 
 {{query:K28 · Late deliveries}}
 
-##### K29 · Order fulfillment
+###### K29 · Order fulfillment
 
 Ordered units compared with sold units per customer order.
 
@@ -3410,7 +3412,7 @@ SELECT co.id_customer_order, co.order_number, SUM(col.quantity) AS ordered, COAL
 
 {{query:K29 · Order fulfillment}}
 
-##### K30 · Sales representative performance
+###### K30 · Sales representative performance
 
 Revenue and sales per sales representative.
 
@@ -3422,7 +3424,7 @@ SELECT e.name AS employee, COUNT(DISTINCT s.id_sale) AS sales, ROUND(SUM(sl.quan
 
 {{query:K30 · Sales representative performance}}
 
-##### K31 · Basket pairs
+###### K31 · Basket pairs
 
 Products that appear together in the same sale.
 
@@ -3434,7 +3436,7 @@ SELECT a.id_product AS first_product, b.id_product AS second_product, COUNT(*) A
 
 {{query:K31 · Basket pairs}}
 
-##### K32 · Monthly growth
+###### K32 · Monthly growth
 
 Compares each month with the previous one using a self-join.
 
@@ -3446,7 +3448,7 @@ SELECT month, sales, previous, ROUND((sales - previous) * 100.0 / previous, 2) A
 
 {{query:K32 · Monthly growth}}
 
-##### K33 · Revenue by segment
+###### K33 · Revenue by segment
 
 Revenue grouped by customer segment.
 
@@ -3458,7 +3460,7 @@ SELECT c.segment, ROUND(SUM(sl.quantity * sl.unit_price * (1 - sl.discount_pct /
 
 {{query:K33 · Revenue by segment}}
 
-##### K34 · Credit by segment
+###### K34 · Credit by segment
 
 Average and maximum credit limit per segment.
 
@@ -3470,7 +3472,7 @@ SELECT segment, COUNT(*) AS customers, ROUND(AVG(credit_limit), 2) AS avg_credit
 
 {{query:K34 · Credit by segment}}
 
-##### K35 · Product line share
+###### K35 · Product line share
 
 Each line's revenue as a percentage of the total.
 
@@ -3482,7 +3484,7 @@ SELECT l.name AS line, ROUND(SUM(sl.quantity * sl.unit_price * (1 - sl.discount_
 
 {{query:K35 · Product line share}}
 
-##### K36 · Warehouse utilization
+###### K36 · Warehouse utilization
 
 Stock units compared with warehouse capacity.
 
@@ -3494,7 +3496,7 @@ SELECT w.name AS warehouse, w.capacity, COALESCE(SUM(i.quantity), 0) AS units, R
 
 {{query:K36 · Warehouse utilization}}
 
-##### K37 · Cancelled sales rate
+###### K37 · Cancelled sales rate
 
 Percentage of sales with cancelled status.
 
@@ -3506,7 +3508,7 @@ SELECT COUNT(*) AS sales, SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) 
 
 {{query:K37 · Cancelled sales rate}}
 
-##### K38 · Refunded sales rate
+###### K38 · Refunded sales rate
 
 Percentage of sales with refunded status.
 
@@ -3518,7 +3520,7 @@ SELECT COUNT(*) AS sales, SUM(CASE WHEN status = 'refunded' THEN 1 ELSE 0 END) A
 
 {{query:K38 · Refunded sales rate}}
 
-##### K39 · Discount bands
+###### K39 · Discount bands
 
 Sale line count and revenue by discount band.
 
@@ -3530,7 +3532,7 @@ SELECT CASE WHEN discount_pct = 0 THEN 'none' WHEN discount_pct <= 5 THEN 'low' 
 
 {{query:K39 · Discount bands}}
 
-##### K40 · Tax collected
+###### K40 · Tax collected
 
 Tax amount grouped by tax rate.
 
@@ -3542,7 +3544,7 @@ SELECT tax_rate, COUNT(*) AS lines, ROUND(SUM(quantity * unit_price * (1 - disco
 
 {{query:K40 · Tax collected}}
 
-##### K41 · Average discount by line
+###### K41 · Average discount by line
 
 Average sale discount per product line.
 
@@ -3554,7 +3556,7 @@ SELECT l.name AS line, ROUND(AVG(sl.discount_pct), 2) AS avg_discount, COUNT(*) 
 
 {{query:K41 · Average discount by line}}
 
-##### K42 · Customers by margin
+###### K42 · Customers by margin
 
 Revenue minus standard cost per customer.
 
@@ -3566,7 +3568,7 @@ SELECT c.name AS customer, ROUND(SUM(sl.quantity * (sl.unit_price * (1 - sl.disc
 
 {{query:K42 · Customers by margin}}
 
-##### K43 · Monthly order count
+###### K43 · Monthly order count
 
 Customer orders grouped by month.
 
@@ -3578,7 +3580,7 @@ SELECT SUBSTR(order_date, 1, 7) AS month, COUNT(*) AS orders, COUNT(DISTINCT id_
 
 {{query:K43 · Monthly order count}}
 
-##### K44 · Supplier lead time and spend
+###### K44 · Supplier lead time and spend
 
 Average lead time compared with purchase spend.
 
@@ -3590,7 +3592,7 @@ SELECT s.name AS supplier, ROUND(AVG(sp.lead_time_days), 1) AS avg_lead, ROUND(C
 
 {{query:K44 · Supplier lead time and spend}}
 
-##### K45 · Product price and sales
+###### K45 · Product price and sales
 
 Compares unit price with units sold.
 
@@ -3602,7 +3604,7 @@ SELECT p.name AS product, p.unit_price, COALESCE(SUM(sl.quantity), 0) AS units F
 
 {{query:K45 · Product price and sales}}
 
-##### K46 · Daily sales
+###### K46 · Daily sales
 
 Sales count per day.
 
@@ -3614,7 +3616,7 @@ SELECT sale_date, COUNT(*) AS sales FROM sales GROUP BY sale_date ORDER BY sale_
 
 {{query:K46 · Daily sales}}
 
-##### K47 · Best month
+###### K47 · Best month
 
 The month with the highest revenue.
 
@@ -3626,7 +3628,7 @@ SELECT SUBSTR(s.sale_date, 1, 7) AS month, ROUND(SUM(sl.quantity * sl.unit_price
 
 {{query:K47 · Best month}}
 
-##### K48 · Worst month
+###### K48 · Worst month
 
 The month with the lowest revenue.
 
@@ -3638,7 +3640,7 @@ SELECT SUBSTR(s.sale_date, 1, 7) AS month, ROUND(SUM(sl.quantity * sl.unit_price
 
 {{query:K48 · Worst month}}
 
-##### K49 · Customers by city
+###### K49 · Customers by city
 
 Customer count by city.
 
@@ -3650,7 +3652,7 @@ SELECT ci.name AS city, COUNT(*) AS customers FROM customers AS c INNER JOIN cit
 
 {{query:K49 · Customers by city}}
 
-##### K50 · Supplier concentration
+###### K50 · Supplier concentration
 
 Each supplier's spend as a percentage of total purchases.
 
@@ -3662,7 +3664,7 @@ SELECT s.name AS supplier, ROUND(SUM(pl.quantity * pl.unit_cost * (1 - pl.discou
 
 {{query:K50 · Supplier concentration}}
 
-##### K51 · Sales billed to another customer
+###### K51 · Sales billed to another customer
 
 Sales whose billed customer differs from the customer of the source order.
 
@@ -3674,7 +3676,7 @@ SELECT s.id_sale, s.sale_number, co.order_number, oc.name AS order_customer, sc.
 
 {{query:K51 · Sales billed to another customer}}
 
-##### K52 · Sales fulfilled from another warehouse
+###### K52 · Sales fulfilled from another warehouse
 
 Sales whose fulfilling warehouse differs from the warehouse of the source order.
 
@@ -3686,7 +3688,7 @@ SELECT s.id_sale, s.sale_number, co.order_number, ow.name AS order_warehouse, sw
 
 {{query:K52 · Sales fulfilled from another warehouse}}
 
-##### K53 · Purchases received elsewhere
+###### K53 · Purchases received elsewhere
 
 Purchases whose receiving warehouse differs from the warehouse of the source order.
 
@@ -3700,9 +3702,11 @@ SELECT pu.id_purchase, pu.purchase_number, so.order_number, ow.name AS order_war
 
 ### Integrity and quality
 
-#### J · Integrity checks
+#### Controls
 
-##### J01 · Cities with an unknown country
+##### J · Integrity checks
+
+###### J01 · Cities with an unknown country
 
 Counts cities whose country does not exist.
 
@@ -3714,7 +3718,7 @@ SELECT COUNT(*) AS orphans FROM cities AS c LEFT JOIN countries AS co ON co.id_c
 
 {{query:J01 · Cities with an unknown country}}
 
-##### J02 · Products with an unknown line
+###### J02 · Products with an unknown line
 
 Counts products whose line does not exist.
 
@@ -3726,7 +3730,7 @@ SELECT COUNT(*) AS orphans FROM products AS p LEFT JOIN product_lines AS l ON l.
 
 {{query:J02 · Products with an unknown line}}
 
-##### J03 · Suppliers with an unknown city
+###### J03 · Suppliers with an unknown city
 
 Counts suppliers whose city does not exist.
 
@@ -3738,7 +3742,7 @@ SELECT COUNT(*) AS orphans FROM suppliers AS s LEFT JOIN cities AS c ON c.id_cit
 
 {{query:J03 · Suppliers with an unknown city}}
 
-##### J04 · Customers with an unknown city
+###### J04 · Customers with an unknown city
 
 Counts customers whose city does not exist.
 
@@ -3750,7 +3754,7 @@ SELECT COUNT(*) AS orphans FROM customers AS c LEFT JOIN cities AS ci ON ci.id_c
 
 {{query:J04 · Customers with an unknown city}}
 
-##### J05 · Warehouses with an unknown manager
+###### J05 · Warehouses with an unknown manager
 
 Counts warehouses whose manager does not exist.
 
@@ -3762,7 +3766,7 @@ SELECT COUNT(*) AS orphans FROM warehouses AS w LEFT JOIN employees AS e ON e.id
 
 {{query:J05 · Warehouses with an unknown manager}}
 
-##### J06 · Supplier links with an unknown side
+###### J06 · Supplier links with an unknown side
 
 Counts supplier_product rows whose supplier or product is missing.
 
@@ -3774,7 +3778,7 @@ SELECT COUNT(*) AS orphans FROM supplier_products AS sp LEFT JOIN suppliers AS s
 
 {{query:J06 · Supplier links with an unknown side}}
 
-##### J07 · Inventory with an unknown side
+###### J07 · Inventory with an unknown side
 
 Counts inventory rows whose warehouse or product is missing.
 
@@ -3786,7 +3790,7 @@ SELECT COUNT(*) AS orphans FROM inventory AS i LEFT JOIN warehouses AS w ON w.id
 
 {{query:J07 · Inventory with an unknown side}}
 
-##### J08 · Purchase orders with an unknown supplier
+###### J08 · Purchase orders with an unknown supplier
 
 Counts supplier_orders whose supplier or warehouse is missing.
 
@@ -3798,7 +3802,7 @@ SELECT COUNT(*) AS orphans FROM supplier_orders AS so LEFT JOIN suppliers AS s O
 
 {{query:J08 · Purchase orders with an unknown supplier}}
 
-##### J09 · Purchase order lines with an unknown side
+###### J09 · Purchase order lines with an unknown side
 
 Counts supplier_order_lines whose header or product is missing.
 
@@ -3810,7 +3814,7 @@ SELECT COUNT(*) AS orphans FROM supplier_order_lines AS sol LEFT JOIN supplier_o
 
 {{query:J09 · Purchase order lines with an unknown side}}
 
-##### J10 · Purchases with an unknown side
+###### J10 · Purchases with an unknown side
 
 Counts purchases whose supplier or warehouse is missing.
 
@@ -3822,7 +3826,7 @@ SELECT COUNT(*) AS orphans FROM purchases AS pu LEFT JOIN suppliers AS s ON s.id
 
 {{query:J10 · Purchases with an unknown side}}
 
-##### J11 · Purchase lines with an unknown side
+###### J11 · Purchase lines with an unknown side
 
 Counts purchase_lines whose header or product is missing.
 
@@ -3834,7 +3838,7 @@ SELECT COUNT(*) AS orphans FROM purchase_lines AS pl LEFT JOIN purchases AS pu O
 
 {{query:J11 · Purchase lines with an unknown side}}
 
-##### J12 · Customer orders with an unknown side
+###### J12 · Customer orders with an unknown side
 
 Counts customer_orders whose customer or warehouse is missing.
 
@@ -3846,7 +3850,7 @@ SELECT COUNT(*) AS orphans FROM customer_orders AS co LEFT JOIN customers AS c O
 
 {{query:J12 · Customer orders with an unknown side}}
 
-##### J13 · Customer order lines with an unknown side
+###### J13 · Customer order lines with an unknown side
 
 Counts customer_order_lines whose header or product is missing.
 
@@ -3858,7 +3862,7 @@ SELECT COUNT(*) AS orphans FROM customer_order_lines AS col LEFT JOIN customer_o
 
 {{query:J13 · Customer order lines with an unknown side}}
 
-##### J14 · Sales with an unknown side
+###### J14 · Sales with an unknown side
 
 Counts sales whose customer or warehouse is missing.
 
@@ -3870,7 +3874,7 @@ SELECT COUNT(*) AS orphans FROM sales AS s LEFT JOIN customers AS c ON c.id_cust
 
 {{query:J14 · Sales with an unknown side}}
 
-##### J15 · Sale lines with an unknown side
+###### J15 · Sale lines with an unknown side
 
 Counts sale_lines whose sale or product is missing.
 
@@ -3882,7 +3886,7 @@ SELECT COUNT(*) AS orphans FROM sale_lines AS sl LEFT JOIN sales AS s ON s.id_sa
 
 {{query:J15 · Sale lines with an unknown side}}
 
-##### J16 · Invoices with an unknown side
+###### J16 · Invoices with an unknown side
 
 Counts invoices whose sale or customer is missing.
 
@@ -3894,7 +3898,7 @@ SELECT COUNT(*) AS orphans FROM invoices AS i LEFT JOIN sales AS s ON s.id_sale 
 
 {{query:J16 · Invoices with an unknown side}}
 
-##### J17 · Invoice lines with an unknown side
+###### J17 · Invoice lines with an unknown side
 
 Counts invoice_lines whose invoice or sale line is missing.
 
@@ -3906,7 +3910,7 @@ SELECT COUNT(*) AS orphans FROM invoice_lines AS il LEFT JOIN invoices AS i ON i
 
 {{query:J17 · Invoice lines with an unknown side}}
 
-##### J18 · Delivery notes with an unknown side
+###### J18 · Delivery notes with an unknown side
 
 Counts delivery_notes whose sale or customer is missing.
 
@@ -3918,7 +3922,7 @@ SELECT COUNT(*) AS orphans FROM delivery_notes AS dn LEFT JOIN sales AS s ON s.i
 
 {{query:J18 · Delivery notes with an unknown side}}
 
-##### J19 · Delivery lines with an unknown side
+###### J19 · Delivery lines with an unknown side
 
 Counts delivery_note_lines whose delivery note or sale line is missing.
 
@@ -3930,7 +3934,7 @@ SELECT COUNT(*) AS orphans FROM delivery_note_lines AS dnl LEFT JOIN delivery_no
 
 {{query:J19 · Delivery lines with an unknown side}}
 
-##### J20 · Payments with an unknown invoice
+###### J20 · Payments with an unknown invoice
 
 Counts payments whose invoice is missing.
 
@@ -3942,7 +3946,7 @@ SELECT COUNT(*) AS orphans FROM payments AS p LEFT JOIN invoices AS i ON i.id_in
 
 {{query:J20 · Payments with an unknown invoice}}
 
-##### J21 · Duplicated SKUs
+###### J21 · Duplicated SKUs
 
 Lists product SKUs used more than once.
 
@@ -3954,7 +3958,7 @@ SELECT sku, COUNT(*) AS n FROM products GROUP BY sku HAVING COUNT(*) > 1 ORDER B
 
 {{query:J21 · Duplicated SKUs}}
 
-##### J22 · Duplicated supplier tax identifiers
+###### J22 · Duplicated supplier tax identifiers
 
 Lists supplier tax identifiers used more than once.
 
@@ -3966,7 +3970,7 @@ SELECT tax_id, COUNT(*) AS n FROM suppliers GROUP BY tax_id HAVING COUNT(*) > 1 
 
 {{query:J22 · Duplicated supplier tax identifiers}}
 
-##### J23 · Duplicated customer tax identifiers
+###### J23 · Duplicated customer tax identifiers
 
 Lists customer tax identifiers used more than once.
 
@@ -3978,7 +3982,7 @@ SELECT tax_id, COUNT(*) AS n FROM customers GROUP BY tax_id HAVING COUNT(*) > 1 
 
 {{query:J23 · Duplicated customer tax identifiers}}
 
-##### J24 · Duplicated order numbers
+###### J24 · Duplicated order numbers
 
 Lists customer order numbers used more than once.
 
@@ -3990,7 +3994,7 @@ SELECT order_number, COUNT(*) AS n FROM customer_orders GROUP BY order_number HA
 
 {{query:J24 · Duplicated order numbers}}
 
-##### J25 · Negative stock
+###### J25 · Negative stock
 
 Counts inventory rows with a negative quantity.
 
@@ -4002,7 +4006,7 @@ SELECT COUNT(*) AS bad_rows FROM inventory WHERE quantity < 0
 
 {{query:J25 · Negative stock}}
 
-##### J26 · Required names are present
+###### J26 · Required names are present
 
 Counts products, suppliers and customers with an empty name.
 
@@ -4014,7 +4018,7 @@ SELECT (SELECT COUNT(*) FROM products WHERE name IS NULL OR TRIM(name) = '') + (
 
 {{query:J26 · Required names are present}}
 
-##### J27 · Receipt before purchase
+###### J27 · Receipt before purchase
 
 Counts purchases received before their purchase date.
 
@@ -4026,7 +4030,7 @@ SELECT COUNT(*) AS bad_rows FROM purchases WHERE receipt_date IS NOT NULL AND re
 
 {{query:J27 · Receipt before purchase}}
 
-##### J28 · Invoice due before issue
+###### J28 · Invoice due before issue
 
 Counts invoices whose due date is before the invoice date.
 
@@ -4038,7 +4042,7 @@ SELECT COUNT(*) AS bad_rows FROM invoices WHERE due_date < invoice_date
 
 {{query:J28 · Invoice due before issue}}
 
-##### J29 · Delivery before sale
+###### J29 · Delivery before sale
 
 Counts deliveries whose delivery date is before the sale date.
 
@@ -4050,7 +4054,7 @@ SELECT COUNT(*) AS bad_rows FROM delivery_notes AS dn INNER JOIN sales AS s ON s
 
 {{query:J29 · Delivery before sale}}
 
-##### J30 · Delivered more than sold
+###### J30 · Delivered more than sold
 
 Counts delivery lines with more delivered units than sold.
 
@@ -4062,7 +4066,7 @@ SELECT COUNT(*) AS bad_rows FROM delivery_note_lines AS dnl INNER JOIN sale_line
 
 {{query:J30 · Delivered more than sold}}
 
-##### J31 · Payments above invoice total
+###### J31 · Payments above invoice total
 
 Counts invoices whose payments exceed the billed amount.
 
@@ -4074,7 +4078,7 @@ SELECT COUNT(*) AS bad_rows FROM (SELECT i.id_invoice, SUM(sl.quantity * sl.unit
 
 {{query:J31 · Payments above invoice total}}
 
-##### J32 · Invoice line from another sale
+###### J32 · Invoice line from another sale
 
 Counts invoice lines whose sale line does not belong to the invoice sale.
 
@@ -4086,7 +4090,7 @@ SELECT COUNT(*) AS bad_rows FROM invoice_lines AS il INNER JOIN invoices AS i ON
 
 {{query:J32 · Invoice line from another sale}}
 
-##### J33 · Inactive products sold
+###### J33 · Inactive products sold
 
 Lists inactive products that appear in a sale line.
 
@@ -4098,7 +4102,7 @@ SELECT DISTINCT p.id_product, p.name FROM products AS p INNER JOIN sale_lines AS
 
 {{query:J33 · Inactive products sold}}
 
-##### J34 · Inactive suppliers purchased
+###### J34 · Inactive suppliers purchased
 
 Lists inactive suppliers with purchases.
 
@@ -4110,7 +4114,7 @@ SELECT DISTINCT s.id_supplier, s.name FROM suppliers AS s INNER JOIN purchases A
 
 {{query:J34 · Inactive suppliers purchased}}
 
-##### J35 · Inactive customers with orders
+###### J35 · Inactive customers with orders
 
 Lists inactive customers with customer orders.
 
@@ -4122,7 +4126,7 @@ SELECT DISTINCT c.id_customer, c.name FROM customers AS c INNER JOIN customer_or
 
 {{query:J35 · Inactive customers with orders}}
 
-##### J36 · Sales without invoice
+###### J36 · Sales without invoice
 
 Counts sales that have no invoice.
 
@@ -4134,7 +4138,7 @@ SELECT COUNT(*) AS sales_without_invoice FROM sales AS s LEFT JOIN invoices AS i
 
 {{query:J36 · Sales without invoice}}
 
-##### J37 · Invoices without payments
+###### J37 · Invoices without payments
 
 Counts invoices that have no payment.
 
@@ -4146,7 +4150,7 @@ SELECT COUNT(*) AS invoices_without_payment FROM invoices AS i LEFT JOIN payment
 
 {{query:J37 · Invoices without payments}}
 
-##### J38 · Inventory without a count date
+###### J38 · Inventory without a count date
 
 Counts inventory rows with no last count date.
 
@@ -4158,7 +4162,7 @@ SELECT COUNT(*) AS without_date FROM inventory WHERE last_count_date IS NULL
 
 {{query:J38 · Inventory without a count date}}
 
-##### J39 · Products without supplier
+###### J39 · Products without supplier
 
 Lists products with no supplier-product link.
 
@@ -4170,7 +4174,7 @@ SELECT p.id_product, p.name FROM products AS p LEFT JOIN supplier_products AS sp
 
 {{query:J39 · Products without supplier}}
 
-##### J40 · Suppliers without catalogue
+###### J40 · Suppliers without catalogue
 
 Lists suppliers with no supplier-product link.
 
@@ -4182,7 +4186,7 @@ SELECT s.id_supplier, s.name FROM suppliers AS s LEFT JOIN supplier_products AS 
 
 {{query:J40 · Suppliers without catalogue}}
 
-##### J41 · Required date before order
+###### J41 · Required date before order
 
 Counts customer orders whose required date is before the order date.
 
@@ -4194,7 +4198,7 @@ SELECT COUNT(*) AS bad_rows FROM customer_orders WHERE required_date < order_dat
 
 {{query:J41 · Required date before order}}
 
-##### J42 · Expected date before order
+###### J42 · Expected date before order
 
 Counts supplier orders whose expected date is before the order date.
 
@@ -4206,7 +4210,7 @@ SELECT COUNT(*) AS bad_rows FROM supplier_orders WHERE expected_date < order_dat
 
 {{query:J42 · Expected date before order}}
 
-##### J43 · Tax rates outside 0 to 21
+###### J43 · Tax rates outside 0 to 21
 
 Counts purchase and sale lines with an invalid tax rate.
 
@@ -4218,7 +4222,7 @@ SELECT (SELECT COUNT(*) FROM purchase_lines WHERE tax_rate < 0 OR tax_rate > 21)
 
 {{query:J43 · Tax rates outside 0 to 21}}
 
-##### J44 · Discounts outside 0 to 100
+###### J44 · Discounts outside 0 to 100
 
 Counts order and sale lines with an invalid discount.
 
@@ -4230,7 +4234,7 @@ SELECT (SELECT COUNT(*) FROM customer_order_lines WHERE discount_pct < 0 OR disc
 
 {{query:J44 · Discounts outside 0 to 100}}
 
-##### J45 · Inventory below reorder level
+###### J45 · Inventory below reorder level
 
 Lists stock rows below their reorder level.
 
@@ -4242,7 +4246,7 @@ SELECT i.id_inventory, i.id_warehouse, i.id_product, i.quantity, i.reorder_level
 
 {{query:J45 · Inventory below reorder level}}
 
-##### J46 · Row count summary
+###### J46 · Row count summary
 
 One row with the row count of every table, built with scalar subqueries.
 
@@ -6134,6 +6138,8 @@ SELECT [p].[id_product] AS [product id], [p].[name] AS [product name] FROM [prod
 
 {{query:L25 · Fully bracketed query}}
 
+### M · Scripts as tables
+
 ### N · EBNF limit cases
 
 #### N01 · VALUES derived table with columns
@@ -6377,6 +6383,38 @@ SELECT (SELECT COUNT(*) FROM products) AS products, (SELECT MAX(unit_price) FROM
 {{query:N20 · Scalar aggregate subquery}}
 
 ## Scripts
+
+### A · Basics and filtering
+
+### B · Aggregation and grouping
+
+### C · Joins
+
+### D · Subqueries
+
+### E · Set operations
+
+### F · CASE, functions and expressions
+
+### Business analysis
+
+#### Indicators
+
+##### K · Business indicators
+
+### Integrity and quality
+
+#### Controls
+
+##### J · Integrity checks
+
+### G · Views and queries as tables
+
+### H · Parameters
+
+### I · PIVOT
+
+### L · Lexer and aliases
 
 ### M · Scripts as tables
 
@@ -7621,15 +7659,42 @@ return out;
 
 {{script:Sibyl · Joins, terminals and utilities tour}}
 
+### N · EBNF limit cases
+
 ## Coverage beyond the health and education samples
 
-This project deliberately adds cases that the `health` and `education` samples do not exercise, or exercise less:
+### A · Basics and filtering
 
-- **PIVOT in depth:** both axes with two dimensions, `KEEP`, `LIMIT` with `RANKED BY` and `WITHIN PARENT`, `OTHERS AS`, `NULLS AS/HIDE`, the global `WHERE`, axes `ORDER BY`, `TOTALS ALL` and `ON ROWS`/`ON COLUMNS`, `GRAND`, `SUBTOTAL BY`, `POSITION BEFORE/AFTER`, `COMPUTE FROM VISIBLE/SOURCE`, `ONLY`, global and per-measure `FILL` (`NO_DATA`/`NULL_RESULT`), derived measures, `FILTER`, `SHOW PCT_OF_*`, `MEDIAN`, `STDDEV`, `MEASURES` on rows or columns, joins, derived tables and parameters.
-- **Parameter edge cases:** ranges, subqueries, references to tables, queries and scripts, labels, several parameters, `IN`/`NOT IN` with "All", parameters in `SELECT`, `WHERE`, `HAVING`, `ORDER BY`, `JOIN ON`, `VALUES`, `CASE`, `PIVOT` and JavaScript code, and the `||` concatenation that must not be confused with the label separator.
-- **EBNF corners:** `VALUES` as a query, as a derived table and as a set operand; `IN`/`EXISTS`/`ANY`/`ALL` over `VALUES`; `INTERSECT ALL` and `EXCEPT ALL`; chained comparisons; concatenation precedence; numeric-text comparison; boolean vs number; bracket identifiers, reserved-word aliases, Unicode aliases, comments, semicolons and lowercase keywords.
-- **Views and scripts as tables:** view of a view, view with `LIMIT`, double aggregation, duplicate column names in a view, empty views, parameterised views, scripts that read queries, scripts that read scripts, and a query that joins a script.
-- **JavaScript:** `flatMap`, `find`, `some`, `every`, `Map`, `Set`, `Object.fromEntries`, destructuring, spread, optional chaining, nullish coalescing, `try/catch`, recursion, `for...of`, `while`, `switch`, `JSON.parse/stringify`, date arithmetic and parameters in code.
-- **Sibyl:** `filter`, `group`, `joinBy`, `derive`, `project`, `orderBy`, `take` and `pivot` chained with the functional library, with `count`, `sum` and `avg` aggregates.
-- **Integrity and business analysis:** orphan checks for every foreign key, duplicate natural keys, date consistency, delivered quantity vs sold quantity, payment vs invoice total, credit usage, late deliveries, stock coverage, basket pairs and monthly growth.
+### B · Aggregation and grouping
 
+### C · Joins
+
+### D · Subqueries
+
+### E · Set operations
+
+### F · CASE, functions and expressions
+
+### Business analysis
+
+#### Indicators
+
+##### K · Business indicators
+
+### Integrity and quality
+
+#### Controls
+
+##### J · Integrity checks
+
+### G · Views and queries as tables
+
+### H · Parameters
+
+### I · PIVOT
+
+### L · Lexer and aliases
+
+### M · Scripts as tables
+
+### N · EBNF limit cases

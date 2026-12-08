@@ -624,6 +624,7 @@
               ? Ui.queryItem(entry.item, usage, shape, folder, grafo, placement, validation, tipInputs)
               : Ui.scriptItem(entry.item, folder, grafo, placement);
             row.dataset.depth = String(depth);
+            row.style.setProperty("--folder-depth", String(depth));
             fragment.appendChild(row);
           });
         };

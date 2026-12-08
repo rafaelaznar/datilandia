@@ -361,8 +361,8 @@
         return Array.isArray(raw) ? raw : [];
       },
 
-      /** Parents of the folders of a kind: { child: parent }. Only the lists
-       *  of queries and scripts have a second level; the tables answer {}. */
+      /** Parents of the folders of a kind: { child: parent }. Queries and
+       *  scripts keep a hierarchy of any depth; the tables answer {}. */
       folderParentsOf(project, kind) {
         const key = Model.groupOf(kind).parents;
         if (!key) {
@@ -383,25 +383,66 @@
         return Model.foldersOf(project, kind).filter((name) => parents[name] === parent);
       },
 
-      /** Depth of a folder of that kind: 0 for a root, 1 for a subfolder. */
-      folderDepth(project, name, kind) {
-        return Model.parentOf(project, name, kind) ? 1 : 0;
+      /** Every folder of the subtree of `name`, in display order: that folder
+       *  first and then all its descendants, at any depth. */
+      folderSubtreeOf(project, name, kind) {
+        const subtree = [];
+        const seen = new Set();
+        const add = (folder) => {
+          if (seen.has(folder)) {
+            return;
+          }
+          seen.add(folder);
+          subtree.push(folder);
+          Model.childFoldersOf(project, folder, kind).forEach(add);
+        };
+        add(name);
+        return subtree;
       },
 
-      /** Full path of a folder, for the menus and the summaries. */
+      /** Depth of a folder of that kind: 0 for a root, 1 for its child, 2 for
+       *  a grandchild and so on. */
+      folderDepth(project, name, kind) {
+        let depth = 0;
+        const seen = new Set([name]);
+        let parent = Model.parentOf(project, name, kind);
+        while (parent && !seen.has(parent)) {
+          depth += 1;
+          seen.add(parent);
+          parent = Model.parentOf(project, parent, kind);
+        }
+        return depth;
+      },
+
+      /** Full path of a folder, for the menus and the summaries: the chain of
+       *  its ancestors at any depth, joined with « / ». */
       folderPath(project, name, kind) {
-        const parent = Model.parentOf(project, name, kind);
-        return parent ? `${parent} / ${name}` : name;
+        const chain = [];
+        const seen = new Set();
+        let current = name;
+        while (current && !seen.has(current)) {
+          seen.add(current);
+          chain.unshift(current);
+          current = Model.parentOf(project, current, kind);
+        }
+        return chain.join(" / ");
       },
 
       /** Every folder of that kind in display order: the roots in their order,
-       *  each one followed by its child folders. A child whose parent is not in
-       *  the list is answered as a root, so a broken hand-written file cannot
-       *  make a folder disappear. */
+       *  each one followed by its descendants at any depth. A child whose
+       *  parent is not in the list is answered as a root, so a broken
+       *  hand-written file cannot make a folder disappear. */
       foldersInDisplayOrder(project, kind) {
         const folders = Model.foldersOf(project, kind);
         const parents = Model.folderParentsOf(project, kind);
         const known = new Set(folders);
+        const children = new Map(folders.map((name) => [name, []]));
+        folders.forEach((name) => {
+          const parent = parents[name];
+          if (parent && known.has(parent) && parent !== name) {
+            children.get(parent).push(name);
+          }
+        });
         const roots = folders.filter((name) => !parents[name] || !known.has(parents[name]));
         const ordered = [];
         const seen = new Set();
@@ -411,12 +452,10 @@
           }
           seen.add(name);
           ordered.push({ name: name, parent: depth === 0 ? null : parents[name], depth: depth });
-          if (depth === 0) {
-            folders.filter((child) => parents[child] === name).forEach((child) => add(child, 1));
-          }
+          children.get(name).forEach((child) => add(child, depth + 1));
         };
         roots.forEach((name) => add(name, 0));
-        folders.forEach((name) => add(name, Model.parentOf(project, name, kind) ? 1 : 0));
+        folders.forEach((name) => add(name, Model.folderDepth(project, name, kind)));
         return ordered;
       },
 
@@ -431,9 +470,11 @@
           .filter((candidate) => !Model.parentOf(project, candidate, kind));
       },
 
-      /** Keeps only the parent entries that point at existing folders, at most
-       *  one level deep. Used when a project is replaced in memory: the strict
-       *  validation of the file lives in Persistence. */
+      /** Keeps only the parent entries that point at existing folders and
+       *  breaks the cycles: a folder may hang from any other folder, at any
+       *  depth, but never from itself or from one of its descendants. Used
+       *  when a project is replaced in memory: the strict validation of the
+       *  file lives in Persistence. */
       normalizeFolderParents(folders, parents) {
         const known = new Set(folders);
         const clean = {};
@@ -448,22 +489,31 @@
           if (child === parent || !known.has(child) || !known.has(parent)) {
             return;
           }
-          // The parent must be a root: a third level is not allowed.
-          if (Object.hasOwn(parents, parent)) {
-            return;
-          }
           clean[child] = parent;
         });
+        // A folder cannot hang from itself or from one of its descendants: a
+        // cycle would never end and would make the tree impossible to paint.
         Object.keys(clean).forEach((child) => {
-          if (Object.hasOwn(clean, clean[child])) {
-            delete clean[child];
+          const seen = new Set();
+          let current = clean[child];
+          while (current) {
+            if (current === child) {
+              delete clean[child];
+              return;
+            }
+            if (seen.has(current)) {
+              // A cycle between other folders: another edge will break it.
+              return;
+            }
+            seen.add(current);
+            current = Object.hasOwn(clean, current) ? clean[current] : null;
           }
         });
         return clean;
       },
 
       /** Sorts a folder list in preorder: roots in their order, each one
-       *  followed by its children. */
+       *  followed by all its descendants, at any depth. */
       normalizeFolderOrder(folders, parents) {
         const known = new Set(folders);
         const roots = folders.filter((name) => !parents[name] || !known.has(parents[name]));
@@ -488,15 +538,19 @@
       },
 
       /** Recursive number of items of every folder of that kind: its own items
-       *  plus the ones of its child folders. */
+       *  plus the ones of all its descendants, at any depth. */
       folderTotals(project, kind) {
         const { counts } = Model.folderCounts(project, kind);
         const totals = new Map(counts);
         const parents = Model.folderParentsOf(project, kind);
         Model.foldersOf(project, kind).forEach((name) => {
-          const parent = parents[name];
-          if (parent && totals.has(parent)) {
-            totals.set(parent, totals.get(parent) + totals.get(name));
+          const count = counts.get(name) || 0;
+          const seen = new Set([name]);
+          let parent = parents[name];
+          while (parent && totals.has(parent) && !seen.has(parent)) {
+            totals.set(parent, totals.get(parent) + count);
+            seen.add(parent);
+            parent = parents[parent];
           }
         });
         return totals;
@@ -647,8 +701,8 @@
         return { ok: true, error: "" };
       },
 
-      /** Creates a subfolder of a root folder of queries or scripts. The parent
-       *  must be a root: two levels are the limit. */
+      /** Creates a subfolder of any folder of queries or scripts: the parent
+       *  may be a root or a subfolder, so the tree has any depth. */
       addSubfolder(project, parent, name, kind) {
         const spec = Model.groupOf(kind);
         if (!spec.parents) {
@@ -658,9 +712,6 @@
         if (!folders.includes(parent)) {
           return { ok: false, error: I18n.t("folders.unknown", { name: parent }) };
         }
-        if (Model.parentOf(project, parent, kind)) {
-          return { ok: false, error: I18n.t("folders.cannotMoveIntoChild") };
-        }
         const clean = String(name === undefined || name === null ? "" : name).trim();
         if (clean === "") {
           return { ok: false, error: I18n.t("folders.nameRequired") };
@@ -668,11 +719,10 @@
         if (folders.includes(clean)) {
           return { ok: false, error: I18n.t("folders.nameDuplicate", { name: clean }) };
         }
-        // The new folder goes after the last child of its parent, so the list
-        // keeps its preorder: parent and then its child folders.
-        const children = Model.childFoldersOf(project, parent, kind);
-        const last = children.length > 0 ? children[children.length - 1] : parent;
-        const at = folders.indexOf(last) + 1;
+        // The new folder goes after the whole subtree of its parent, so the
+        // list keeps its preorder: a folder and then all its descendants.
+        const subtree = Model.folderSubtreeOf(project, parent, kind);
+        const at = folders.indexOf(subtree[subtree.length - 1]) + 1;
         project[spec.folders] = folders.slice(0, at).concat([clean], folders.slice(at));
         const parents = { ...Model.folderParentsOf(project, kind) };
         parents[clean] = parent;
@@ -681,7 +731,9 @@
       },
 
       /** Can a folder be moved into `parent` (or to the top level when it is
-       *  null or "")? The rejection says why. */
+       *  null or "")? Any folder may be a parent, at any depth, as long as it
+       *  is neither the folder itself nor one of its descendants. The
+       *  rejection says why. */
       canSetFolderParent(project, name, parent, kind) {
         const spec = Model.groupOf(kind);
         if (!spec.parents) {
@@ -699,14 +751,16 @@
           if (target === name) {
             return { ok: false, error: I18n.t("folders.cannotMoveIntoSelf") };
           }
-          if (Model.parentOf(project, target, kind)) {
-            return { ok: false, error: I18n.t("folders.cannotMoveIntoChild") };
-          }
-          if (Model.childFoldersOf(project, name, kind).length > 0) {
-            return { ok: false, error: I18n.t("folders.cannotMoveWithChildren", { name: name }) };
-          }
-          if (Model.parentOf(project, name, kind) === target) {
-            return { ok: true, error: "" };
+          // The target cannot be one of the descendants of the folder: that
+          // would close a cycle.
+          const seen = new Set();
+          let current = target;
+          while (current && !seen.has(current)) {
+            if (current === name) {
+              return { ok: false, error: I18n.t("folders.cannotMoveIntoChild") };
+            }
+            seen.add(current);
+            current = Model.parentOf(project, current, kind);
           }
         }
         return { ok: true, error: "" };
@@ -879,8 +933,8 @@
       },
 
       /** Moves a folder of that kind one place up (-1) or down (1) among its
-       *  siblings, taking its child folders with it. In a flat list this is the
-       *  old swap with the neighbour. */
+       *  siblings, taking its whole subtree with it. In a flat list this is
+       *  the old swap with the neighbour. */
       moveFolder(project, name, step, kind) {
         const spec = Model.groupOf(kind);
         const folders = Model.foldersOf(project, kind);
@@ -893,9 +947,9 @@
         if (!target) {
           return { ok: false, error: "" };
         }
-        const block = [name].concat(Model.childFoldersOf(project, name, kind));
+        const block = Model.folderSubtreeOf(project, name, kind);
+        const targetBlock = Model.folderSubtreeOf(project, target, kind);
         const without = folders.filter((candidate) => !block.includes(candidate));
-        const targetBlock = [target].concat(Model.childFoldersOf(project, target, kind));
         let index = without.indexOf(target);
         if (step > 0) {
           index += targetBlock.length;
@@ -1075,10 +1129,10 @@
         return result.ok ? { ok: true, query: result.item } : result;
       },
 
-      /** Duplicates a folder of a kind of list with all its items. A root
-       *  folder takes its child folders and their items with it; a subfolder
-       *  stays under the same parent. The copies go right after the original
-       *  block and take free names. */
+      /** Duplicates a folder of a kind of list with all its items. A folder
+       *  takes its descendants at any depth and their items with it; the copy
+       *  root stays under the same parent. The copies go right after the
+       *  original subtree and take free names. */
       duplicateFolder(project, name, kind) {
         const spec = Model.groupOf(kind);
         const folders = Model.foldersOf(project, kind);
@@ -1086,21 +1140,17 @@
           return { ok: false, error: I18n.t("folders.unknown", { name: name }) };
         }
         const parents = Model.folderParentsOf(project, kind);
-        const children = Model.childFoldersOf(project, name, kind);
+        const subtree = Model.folderSubtreeOf(project, name, kind);
         const takenFolders = new Set(folders);
-        const copyName = Model.freeName(takenFolders, name);
-        takenFolders.add(copyName);
-        const mapping = new Map([[name, copyName]]);
-        const childCopies = [];
-        children.forEach((child) => {
-          const childCopy = Model.freeName(takenFolders, child);
-          takenFolders.add(childCopy);
-          mapping.set(child, childCopy);
-          childCopies.push(childCopy);
+        const mapping = new Map();
+        const newBlock = subtree.map((folder) => {
+          const copy = Model.freeName(takenFolders, folder);
+          takenFolders.add(copy);
+          mapping.set(folder, copy);
+          return copy;
         });
-        const block = [name].concat(children);
-        const at = folders.indexOf(block[block.length - 1]) + 1;
-        const newBlock = [copyName].concat(childCopies);
+        const copyName = mapping.get(name);
+        const at = folders.indexOf(subtree[subtree.length - 1]) + 1;
         project[spec.folders] = folders.slice(0, at).concat(newBlock, folders.slice(at));
         if (spec.parents) {
           const parentMap = { ...parents };
@@ -1110,8 +1160,8 @@
           } else {
             delete parentMap[copyName];
           }
-          children.forEach((child, index) => {
-            parentMap[childCopies[index]] = copyName;
+          subtree.slice(1).forEach((folder) => {
+            parentMap[mapping.get(folder)] = mapping.get(parents[folder]);
           });
           if (Object.keys(parentMap).length === 0) {
             delete project[spec.parents];

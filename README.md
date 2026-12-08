@@ -59,6 +59,11 @@ Publish the repository root, including `src/`. The server serves `index.html` by
 
 For a single-file distribution, use `build/datilandia.html`, `build/planilandia.html` or `build/markilandia.html`. They contain everything inline, have no external references and work from `file://`. Planilandia and markilandia always use datilandia's engine, never a copy.
 
+## Tests
+
+* The **Tests** window of datilandia runs the in-browser battery (model, persistence, SQL, scripts and interface). Every change must add cases there.
+* `node tests/samples.test.js` checks, without a browser, that the six sample projects have a valid multilevel folder tree and that their Markdown documents follow the same hierarchy.
+
 ## License
 
 * This project uses marked v12.0.2 Copyright (c) 2011-2024, Christopher Jeffrey. (MIT Licensed)
