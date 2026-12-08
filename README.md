@@ -63,6 +63,7 @@ For a single-file distribution, use `build/datilandia.html`, `build/planilandia.
 
 * The **Tests** window of datilandia runs the in-browser battery (model, persistence, SQL, scripts and interface). Every change must add cases there.
 * `node tests/samples.test.js` checks, without a browser, that the six sample projects have a valid multilevel folder tree and that their Markdown documents follow the same hierarchy.
+* `node tests/format.test.js` checks, without a browser, that the SQL and JavaScript formatters keep every token, are idempotent, format the six sample projects and that the Format button and its messages are wired.
 
 ## License
 

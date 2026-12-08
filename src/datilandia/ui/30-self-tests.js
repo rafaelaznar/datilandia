@@ -14057,3 +14057,108 @@ TOTALS ON ROWS GRAND;
       assertEqual(document.getElementById("status").textContent, "custom status test", "setStatus updates #status");
     });
 
+
+    /* --- Cases T19: Format button (SQL and JavaScript) --- */
+
+    SelfTests.add("When_SqlFormatterFormatsQuery_Expect_VerticalStructureAndParsable", () => {
+      const sql = "SELECT a.id, b.name FROM a INNER JOIN b ON b.id = a.id "
+        + "WHERE a.x = 1 AND b.y BETWEEN 1 AND 2 ORDER BY b.name DESC, a.id LIMIT 5";
+      const formatted = SqlFormatter.format(sql);
+      assertEqual(
+        formatted,
+        "SELECT\n  a.id,\n  b.name\nFROM\n  a\n  INNER JOIN b\n    ON b.id = a.id\n"
+          + "WHERE\n  a.x = 1\n  AND b.y BETWEEN 1 AND 2\nORDER BY\n  b.name DESC,\n  a.id\nLIMIT\n  5",
+        "one clause per line, its content indented and BETWEEN kept on one line",
+      );
+      assertEqual(SqlFormatter.format(formatted), formatted, "formatting twice does not change the text");
+      const ast = new SqlParser(formatted).parse();
+      assert(ast, "the formatted SQL still parses");
+    });
+
+    SelfTests.add("When_SqlFormatterFormatsPivotAndComments_Expect_ClausesAndCommentsKept", () => {
+      const sql = "PIVOT FROM ventas AS v -- origen\nROWS v.estado COLUMNS v.metodo VALUES COUNT(*) AS n TOTALS ALL";
+      const formatted = SqlFormatter.format(sql);
+      assertEqual(
+        formatted,
+        "PIVOT\nFROM\n  ventas AS v -- origen\nROWS\n  v.estado\nCOLUMNS\n  v.metodo\n"
+          + "VALUES\n  COUNT(*) AS n\nTOTALS\n  ALL",
+        "the PIVOT clauses are vertical and the line comment stays",
+      );
+      assertEqual(SqlFormatter.format(formatted), formatted, "formatting twice does not change the PIVOT");
+      const ast = new PivotParser(formatted).parse();
+      assert(ast, "the formatted PIVOT still parses");
+    });
+
+    SelfTests.add("When_JsFormatterFormatsScript_Expect_IndentedBlocksAndSameCode", () => {
+      const code = "const rows=tables[\"t\"];return rows.map((row)=>{if(row.x>1){return {x:row.x};}return null;}).filter(Boolean);";
+      const formatted = JsFormatter.format(code);
+      assertEqual(
+        formatted,
+        "const rows = tables[\"t\"];\nreturn rows\n  .map((row) => {\n    if (row.x > 1) {\n"
+          + "      return {\n        x: row.x\n      };\n    }\n    return null;\n  })\n  .filter(Boolean);",
+        "one statement per line, one block per line and the call chain vertical",
+      );
+      assertEqual(JsFormatter.format(formatted), formatted, "formatting twice does not change the script");
+      assertEqual(
+        JsFormatter.tokenize(formatted).filter((token) => token.type !== "comment")
+          .map((token) => token.raw).join("\u0000"),
+        JsFormatter.tokenize(code).filter((token) => token.type !== "comment")
+          .map((token) => token.raw).join("\u0000"),
+        "the tokens are the same, so the script does the same",
+      );
+      new Function(formatted); // throws if the formatted script is not valid JavaScript
+    });
+
+    SelfTests.add("When_FormatQueryAndScriptButtonsClicked_Expect_FormattedAndSaved", () => {
+      const before = {
+        project: Utils.cloneJson(Store.project),
+        dirty: Store.dirty,
+        view: Ui.state.view,
+        table: Ui.state.activeTable,
+        query: Ui.state.activeQuery,
+        script: Ui.state.activeScript,
+      };
+      Store.replaceProject({
+        name: "format",
+        tables: [],
+        queries: [{ name: "compact", description: "", sql: "SELECT a, b FROM t WHERE x = 1 AND y = 2" }],
+        scripts: [{ name: "compact-script", description: "", code: "const x=1;if(x){return x;}" }],
+        settings: Utils.cloneJson(DEFAULT_SETTINGS),
+      });
+
+      UiQueries.select("compact");
+      const queryEditor = document.getElementById("query-sql");
+      queryEditor.value = "SELECT a, b FROM t WHERE x = 1 AND y = 2";
+      document.getElementById("btn-format-query").click();
+      const expectedSql = SqlFormatter.format("SELECT a, b FROM t WHERE x = 1 AND y = 2");
+      assertEqual(queryEditor.value, expectedSql, "the query editor shows the formatted SQL");
+      assertEqual(Store.project.queries[0].sql, expectedSql, "the project keeps the formatted SQL");
+      assertEqual(
+        document.getElementById("status").textContent,
+        I18n.t("format.queryDone", { name: "compact" }),
+        "the status bar says which query was formatted",
+      );
+      assertEqual(Store.dirty, true, "formatting marks the project as changed");
+
+      UiScripts.select("compact-script");
+      const scriptEditor = document.getElementById("script-code");
+      scriptEditor.value = "const x=1;if(x){return x;}";
+      document.getElementById("btn-format-script").click();
+      const expectedCode = JsFormatter.format("const x=1;if(x){return x;}");
+      assertEqual(scriptEditor.value, expectedCode, "the script editor shows the formatted code");
+      assertEqual(Store.project.scripts[0].code, expectedCode, "the project keeps the formatted code");
+      assertEqual(
+        document.getElementById("status").textContent,
+        I18n.t("format.scriptDone", { name: "compact-script" }),
+        "the status bar says which script was formatted",
+      );
+
+      Store.replaceProject(before.project);
+      Ui.state.activeTable = before.table;
+      Ui.state.activeQuery = before.query;
+      Ui.state.activeScript = before.script;
+      Ui.showView(before.view);
+      Ui.renderAll();
+      Store.dirty = before.dirty;
+      UiProject.updateDirtyIndicator();
+    });

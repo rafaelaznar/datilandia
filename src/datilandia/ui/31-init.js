@@ -22,6 +22,7 @@
         UiDescriptionPreview.bind();
         UiQueries.bind();
         UiScripts.bind();
+        UiFormat.bind();
         UiQueryInsert.bind();
         UiDataLinks.bind();
         UiDependencies.bind();
@@ -76,6 +77,8 @@
       PivotParser,
       SqlParams,
       SqlRename,
+      SqlFormatter,
+      JsFormatter,
       ProjectGraph,
       ProjectTests,
       ScriptRunner,
@@ -84,6 +87,7 @@
       SibylTests: globalThis.SibylTests,
       runSibylTests: globalThis.runSibylTests,
       UiSibylTests,
+      UiFormat,
       UiScripts,
       UiDataLinks,
       UiDependencies,

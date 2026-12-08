@@ -26,6 +26,7 @@ ENGINE_FILES=(
   src/datilandia/engine/11-pivot.js
   src/datilandia/engine/12-script-runner.js
   src/datilandia/engine/13-project-tests.js
+  src/datilandia/engine/14-format.js
 )
 
 # Engine subset for planilandia: everything except the partial-file support,
@@ -87,6 +88,7 @@ DATILANDIA_UI_FILES=(
   src/datilandia/ui/16-merge-tables.js
   src/datilandia/ui/17-project.js
   src/datilandia/ui/18-busy.js
+  src/datilandia/ui/19-format.js
   src/datilandia/ui/19-query-insert.js
   src/datilandia/ui/20-partial-files.js
   src/datilandia/ui/21-settings.js
