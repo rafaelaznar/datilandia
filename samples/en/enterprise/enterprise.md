@@ -124,7 +124,7 @@ Payments against invoices:
 
 ## 4. Parameters
 
-Queries and scripts can carry `{{ … }}` parameters. The report shows the default value (the first option). Open the query or script in datilandia to see the drop-downs.
+Queries and scripts can carry `{{ … }}` parameters. The report shows the default value (the first option). Open the query or script in sibyljson to see the drop-downs.
 
 {{query:H02 · Two ranges in BETWEEN|rows:5|title:Two ranges in BETWEEN}}
 
@@ -148,5 +148,5 @@ The PIVOT section of the project covers every clause of the grammar: axes, measu
 
 The expected results are stored as tests in the project. They were also checked with SQLite: 408 of the 418 SQLite-compatible queries match exactly, the 40 original scripts match and the 7 new Sibyl examples are checked against their asserted result; the remaining 10 differences are documented dialect details (numeric text, boolean vs number, INTERSECT precedence and duplicate column names). The other 81 queries use PIVOT or syntax that SQLite does not implement. See `verification-sqlite.md`.
 
-The project has 546 asserted tests (499 queries and 47 scripts). Open it in datilandia or markilandia and use the **Tests** button to run the whole battery.
+The project has 546 asserted tests (499 queries and 47 scripts). Open it in sibyljson or markilandia and use the **Tests** button to run the whole battery.
 

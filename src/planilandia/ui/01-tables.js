@@ -1905,7 +1905,7 @@
           return;
         }
         try {
-          // Same order as datilandia: the SQL follows the new name before the
+          // Same order as sibyljson: the SQL follows the new name before the
           // field takes it, and an unusable name is rejected before changing.
           Model.validateFieldName(table, name);
           const changed = SqlRename.renameColumnInProject(Store.project, table, oldName, name);

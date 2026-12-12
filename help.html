@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>datilandia · Ayuda</title>
+<title>sibyljson · Ayuda</title>
 <style>
 * { box-sizing: border-box; }
 html { font: 14px/1.6 system-ui, "Segoe UI", Roboto, Arial, sans-serif; scroll-behavior: smooth; }
@@ -127,14 +127,14 @@ h1, h2, h3, h4 { line-height: 1.25; }
 <body>
 <span id="top"></span>
 <header id="cabecera">
-<a href="index.html" id="marca" title="Volver a datilandia">DATILANDIA</a>
+<a href="index.html" id="marca" title="Volver a sibyljson">SIBYLJSON</a>
 <strong id="help-title">Ayuda</strong><button aria-controls="es-sidebar" aria-expanded="false" class="help-menu-toggle" id="help-menu-toggle" title="Mostrar u ocultar el índice" type="button">☰ <span id="help-menu-label">Índice</span></button>
 <span class="derecha">
 <label class="idioma">
 <span class="muted" id="help-language-label">Idioma</span>
 <select id="help-language"></select>
 </label>
-<a class="volver" href="index.html" id="help-back">← Volver a datilandia</a>
+<a class="volver" href="index.html" id="help-back">← Volver a sibyljson</a>
 </span>
 </header>
 <div id="cuerpo">
@@ -146,15 +146,15 @@ h1, h2, h3, h4 { line-height: 1.25; }
 </nav></aside><main class="help-main">
 <div class="help-doc">
 <header class="help-hero">
-<h1>Ayuda de datilandia</h1>
-<p class="help-lead">Manual de uso de datilandia: importa datos, relaciónalos, consúltalos con SQL o JavaScript y comprueba los resultados con tests. Todo se ejecuta en tu navegador y el proyecto se guarda en un fichero JSON.</p>
+<h1>Ayuda de sibyljson</h1>
+<p class="help-lead">Manual de uso de sibyljson: importa datos, relaciónalos, consúltalos con SQL o JavaScript y comprueba los resultados con tests. Todo se ejecuta en tu navegador y el proyecto se guarda en un fichero JSON.</p>
 <p>La ayuda está organizada en secciones lineales. Lee de arriba abajo o salta desde el índice.</p>
 </header>
 
 <h2 class="help-part">Empezar</h2>
 <section class="help-bloque" id="es-primeros-pasos">
 <h3>Primeros pasos</h3>
-<p class="help-lead">datilandia es una aplicación que se ejecuta <b>en tu navegador</b> para importar, explorar y analizar datos sin instalar nada. Los datos y el proyecto se quedan en tu equipo: no hay servidor y no se envía nada a internet.</p>
+<p class="help-lead">sibyljson es una aplicación que se ejecuta <b>en tu navegador</b> para importar, explorar y analizar datos sin instalar nada. Los datos y el proyecto se quedan en tu equipo: no hay servidor y no se envía nada a internet.</p>
 <p>Esta ayuda está pensada para leerse <b>de principio a fin</b>, como un manual: cada apartado supone lo explicado antes. También puedes saltar desde el índice o buscar con <b>Ctrl+F</b>. Los ejemplos usan tablas genéricas (<code>alumnos</code>, <code>ventas</code>, <code>sedes</code>…): cámbialas por las tuyas.</p>
 <h4>El flujo de trabajo en cinco pasos</h4>
 <ol>
@@ -177,7 +177,7 @@ ORDER BY alumnos DESC;</pre>
 <section class="help-bloque" id="es-home">
 <h3>Inicio y salpicadero</h3>
 <ul>
-<li>La <b>página de inicio</b> se abre al arrancar y al pulsar <b>DATILANDIA</b> en la barra del proyecto. Sobre el título hay un <b>salpicadero</b> con las cifras del proyecto abierto; si no hay proyecto cargado, todas valen 0.</li>
+<li>La <b>página de inicio</b> se abre al arrancar y al pulsar <b>SIBYLJSON</b> en la barra del proyecto. Sobre el título hay un <b>salpicadero</b> con las cifras del proyecto abierto; si no hay proyecto cargado, todas valen 0.</li>
 <li><b>Tarjetas</b>: tablas, filas, campos, celdas, carpetas, claves ajenas, consultas, consultas con test, scripts, scripts con test, <b>sentencias parametrizadas</b> (consultas y scripts con <code>{{ … }}</code>), <b>consultas PIVOT</b>, vistas (consultas y scripts que otro objeto usa como tabla), parejas relacionadas, dependencias (enlaces de consultas y scripts con las tablas, consultas o scripts que leen), profundidad máxima, objetos sin test o sin uso, tablas vacías o aisladas, claves huérfanas, celdas y campos vacíos, y <b>cobertura de pruebas</b> (porcentaje de consultas y scripts con resultado asertado). El salpicadero muestra además la <b>versión</b> del programa y los <b>metadatos del fichero cargado</b>: nombre, tamaño, fecha de modificación, formato, idioma y tiempo de carga.</li>
 <li><b>Tablas por filas</b>: las seis tablas con más filas, con una barra comparativa y su número de filas; la pista del número recuerda el recuento completo.</li>
 <li><b>Cobertura de pruebas</b>: barra verde con el porcentaje y una nota con cuántas consultas y scripts llevan <code>assert</code> sobre el total.</li>
@@ -239,7 +239,7 @@ ORDER BY alumnos DESC;</pre>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Volver arriba</a></div></section>
 <section class="help-bloque" id="es-export">
 <h3>Exportar datos</h3>
-<p>Todo lo que se ve en datilandia se puede sacar en un formato abierto. Hay tres destinos: <b>tablas</b>, <b>resultados de consultas y scripts</b> y el <b>proyecto completo</b>.</p>
+<p>Todo lo que se ve en sibyljson se puede sacar en un formato abierto. Hay tres destinos: <b>tablas</b>, <b>resultados de consultas y scripts</b> y el <b>proyecto completo</b>.</p>
 <dl class="help-list">
 <dt>Exportar CSV…</dt>
 <dd>En una tabla o en un resultado: abre una ventana con la previsualización del texto, <b>Copiar</b> y <b>Descargar CSV</b>. Las opciones son separador (coma, punto y coma, tabulador, espacio u otro carácter), cabecera sí o no y coma decimal. El fichero se escribe con <b>BOM</b> para que Excel lo abra bien.</dd>
@@ -384,7 +384,7 @@ return summary.map((row, index) =&gt; {
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Volver arriba</a></div></section>
 <section class="help-bloque" id="es-sibyl">
 <h3>Sibyl (biblioteca funcional)</h3>
-<p><b>Sibyl</b> es la biblioteca funcional que datilandia incorpora para los scripts. Trabaja con filas (objetos o cualquier iterable) y ofrece una tubería fluida, perezosa e inmutable, además de fábricas de funciones, agregados y utilidades de valor. No hay parser, <code>eval</code>, <code>new Function</code>, compilador ni intérprete: cada operación es una función JavaScript normal.</p>
+<p><b>Sibyl</b> es la biblioteca funcional que sibyljson incorpora para los scripts. Trabaja con filas (objetos o cualquier iterable) y ofrece una tubería fluida, perezosa e inmutable, además de fábricas de funciones, agregados y utilidades de valor. No hay parser, <code>eval</code>, <code>new Function</code>, compilador ni intérprete: cada operación es una función JavaScript normal.</p>
 <ul>
 <li>Se carga antes que el motor, así que <code>sibyl</code>, <code>Sibyl</code> y <code>from</code> están disponibles dentro de cualquier script.</li>
 <li>Los pasos devuelven un <code>Flow</code> nuevo y no modifican la fuente. Son perezosos: no se ejecutan hasta que un terminal recorre el flujo.</li>
@@ -501,7 +501,7 @@ sibyl(tables["productos"])
 <li><code>sample</code> y <code>random</code> son aleatorios; no conviene asertar su valor exacto. <code>??</code> no se puede mezclar con <code>||</code> o <code>&&</code> sin paréntesis, igual que en JavaScript.</li>
 </ul>
 <h4>Tests</h4>
-<p>La suite de Sibyl cubre el núcleo y los ejemplos: <code>node src/sibyl/sibyl.node.js</code> la ejecuta en Node y <code>src/sibyl/sibyl.test.html</code> en el navegador. El runner admite <code>--quiet</code>, <code>--json</code> y <code>--filter=texto</code>. En datilandia, el botón <b>Tests Sibyl</b> de la ventana <b>Ejemplos y pruebas</b> de la barra superior ejecuta esta misma suite y muestra el informe con el total, la categoría y los fallos.</p>
+<p>La suite de Sibyl cubre el núcleo y los ejemplos: <code>node src/sibyl/sibyl.node.js</code> la ejecuta en Node y <code>src/sibyl/sibyl.test.html</code> en el navegador. El runner admite <code>--quiet</code>, <code>--json</code> y <code>--filter=texto</code>. En sibyljson, el botón <b>Tests Sibyl</b> de la ventana <b>Ejemplos y pruebas</b> de la barra superior ejecuta esta misma suite y muestra el informe con el total, la categoría y los fallos.</p>
 <h4>Gramática EBNF</h4>
 <p>La gramática formal completa, con todas las producciones y restricciones semánticas, está en la <a href="#es-sibyl-ebnf">Gramática EBNF de Sibyl</a>.</p>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Volver arriba</a></div></section>
@@ -941,11 +941,11 @@ digit          = &quot;0&quot; | ... | &quot;9&quot; ;
 <li><b>Cargar consultas y scripts</b> y <b>Guardar consultas y scripts</b>: un JSON con las consultas, los scripts y sus carpetas, sin tablas ni ajustes.</li>
 </ul>
 <p>Al guardar se crea un fichero cuyo nombre sale del proyecto y del tipo: <code>mi_proyecto_tablas.json</code>, <code>mi_proyecto_consultas.json</code>, <code>mi_proyecto_scripts.json</code> o <code>mi_proyecto_consultas_y_scripts.json</code>. Los ficheros de solo consultas y de solo scripts guardan el mismo formato de objetos: se pueden cargar con su botón propio (<b>Cargar consultas</b> o <b>Cargar scripts</b>) o con <b>Cargar consultas y scripts</b>, que en ese caso carga solo la parte que trae el fichero.</p>
-<p><b>Cargar</b> no sustituye el proyecto entero: <b>mezcla</b> el contenido del fichero con el proyecto abierto. Las tablas (o las consultas y scripts) que ya existan <b>con el mismo nombre se machacan</b>: se sustituyen por las del fichero. Las demás se añaden al final y lo que no esté en el fichero se conserva. Antes de cargar, datilandia avisa y enumera los nombres que va a sustituir; si cancelas, no cambia nada. Los cambios quedan pendientes de guardar en el proyecto.</p>
+<p><b>Cargar</b> no sustituye el proyecto entero: <b>mezcla</b> el contenido del fichero con el proyecto abierto. Las tablas (o las consultas y scripts) que ya existan <b>con el mismo nombre se machacan</b>: se sustituyen por las del fichero. Las demás se añaden al final y lo que no esté en el fichero se conserva. Antes de cargar, sibyljson avisa y enumera los nombres que va a sustituir; si cancelas, no cambia nada. Los cambios quedan pendientes de guardar en el proyecto.</p>
 <p>Al sustituir una tabla se reemplazan también sus campos y filas: si la definición nueva no tiene algún campo, las claves ajenas o las consultas que lo usaban dejarán de cuadrar (lo verás en <b>Relaciones</b> y <b>Dependencias</b>).</p>
 <p>El fichero de tablas tiene esta forma; el de consultas y scripts es igual, con <code>"kind": "objects"</code>, <code>"folders"</code>, <code>"folderParents"</code> (si hay subcarpetas), <code>"queries"</code>, <code>"scripts"</code> y <code>"objectOrder"</code>:</p>
 <pre class="sql-ejemplo mono">{
-  "format": "datilandia",
+  "format": "sibyljson",
   "version": 1,
   "kind": "tables",
   "name": "Mi proyecto",
@@ -959,7 +959,7 @@ digit          = &quot;0&quot; | ... | &quot;9&quot; ;
 <h3>Formato del fichero de proyecto</h3>
 <p>El proyecto es un fichero JSON legible. La aplicación lo escribe y lo lee; no hace falta editarlo a mano, pero conocer su forma ayuda a entender qué se guarda y a preparar datos o proyectos por lotes.</p>
 <pre class="sql-ejemplo mono">{
-  "format": "datilandia",
+  "format": "sibyljson",
   "version": 2,
   "name": "Mi proyecto",
   "folders": ["Ventas", "2026", "Compras"],
@@ -999,7 +999,7 @@ digit          = &quot;0&quot; | ... | &quot;9&quot; ;
 <section class="help-bloque" id="es-test">
 <h3>Modo test: consultas con resultado asertado</h3>
 <ul>
-<li>Un proyecto está en <b>modo test</b> cuando <b>alguna de sus consultas comprueba un resultado</b> (tiene <code>assert</code>): al <b>abrirlo</b>, datilandia ejecuta <b>todas las consultas</b> y compara cada resultado con el <code>"assert"</code> de esa consulta. Si ninguna consulta comprueba nada, el proyecto no es de test y no se ejecuta nada solo. No hay nada que declarar: la propiedad <code>"testing"</code> de los ficheros antiguos ya no hace falta.</li>
+<li>Un proyecto está en <b>modo test</b> cuando <b>alguna de sus consultas comprueba un resultado</b> (tiene <code>assert</code>): al <b>abrirlo</b>, sibyljson ejecuta <b>todas las consultas</b> y compara cada resultado con el <code>"assert"</code> de esa consulta. Si ninguna consulta comprueba nada, el proyecto no es de test y no se ejecuta nada solo. No hay nada que declarar: la propiedad <code>"testing"</code> de los ficheros antiguos ya no hace falta.</li>
 <li>Los <b>scripts</b> también pueden llevar su <code>assert</code> y se ejecutan en la misma batería: al abrir el proyecto, el informe incluye consultas y scripts, cada uno con su carpeta.</li>
 <li>El <code>"assert"</code> es el resultado esperado de esa consulta: <code>columns</code> (nombres y orden de las columnas), <code>rows</code> (las filas esperadas, valor a valor), <code>rowCount</code> (solo cuántas filas) e <code>ignoreOrder: true</code> (mismo conjunto de filas, sin importar el orden). Basta con uno de los tres primeros para que la consulta se compruebe.</li>
 <li>La comparación de los tests es <b>estricta</b>: <code>null</code> solo cuadra con <code>null</code>, un número no es un texto y <code>1</code> no es <code>true</code> (es independiente de la conversión de tipos del SQL). Renombrar una tabla o un campo ajusta también los nombres asertados, pero <b>nunca los valores</b>.</li>
@@ -1007,11 +1007,11 @@ digit          = &quot;0&quot; | ... | &quot;9&quot; ;
 <li>El botón <b>Convertir en test</b> del editor de consultas ejecuta esa consulta, guarda su resultado como su <code>assert</code> (columnas y filas, valor a valor) y pone el <b>proyecto en modo test</b>. Si la consulta ya comprobaba un resultado, te pregunta antes de sustituirlo; con <b>Quitar test</b> (activo solo si la consulta comprueba algo) vuelve a dejarla sin comprobar, sin sacar al proyecto del modo test.</li>
 <li>El <b>modo test</b> del proyecto se ve en la <b>barra del proyecto</b>, bajo la cabecera (<b>modo test</b> o <b>sin test</b>), y en la barra lateral cada consulta lleva su <b>marca</b>: <b>test</b> si tiene resultado asertado y <b>sin test</b> si no. El resumen de consultas lo detalla en su columna <b>Assert</b>.</li>
 <li>Pulsa una fila del informe para abrir esa consulta en el editor; <b>Re-ejecutar</b> lanza otra vez la batería y <b>Copiar informe</b> lo deja como texto (si el navegador no deja copiar, queda seleccionado para Ctrl+C).</li>
-<li>El botón <b>Pruebas</b> de la ventana <b>Ejemplos y pruebas</b> de la barra superior lanza la batería cuando quieras, pero <b>solo aparece si el proyecto tiene algún test</b> (alguna consulta o script con <code>assert</code>). Sin abrir ventanas: <code>window.datilandia.runProjectTests()</code>.</li>
+<li>El botón <b>Pruebas</b> de la ventana <b>Ejemplos y pruebas</b> de la barra superior lanza la batería cuando quieras, pero <b>solo aparece si el proyecto tiene algún test</b> (alguna consulta o script con <code>assert</code>). Sin abrir ventanas: <code>window.sibyljson.runProjectTests()</code>.</li>
 <li>El botón <b>Auto-tests</b> de la ventana <b>Ejemplos y pruebas</b> comprueba <b>el propio programa</b> (motor SQL, utilidades, ficheros e interfaz), no tus datos: ejecuta la batería interna y abre el <b>Informe de auto-tests</b>.</li>
 <li>La misma ventana <b>Ejemplos y pruebas</b> ofrece tres botones, <b>Educación</b>, <b>Empresa</b> y <b>Salud</b>, que cargan el proyecto de ejemplo correspondiente en el idioma de la interfaz; su batería se ejecuta al pulsar <b>Pruebas</b>.</li>
 <li>Ese informe lleva el <b>recuento</b>, una fila por caso —número, caso, resultado y detalle— y el bloque <b>Casos que fallan</b> con el motivo de cada uno. <b>Re-ejecutar</b> la lanza otra vez, <b>Copiar informe</b> lo deja como texto y <b>Esc</b> cierra la ventana.</li>
-<li>La batería <b>no toca tu proyecto</b>: cada caso se ejecuta sobre datos de prueba y lo deja todo como estaba. Se ejecuta <b>sin ningún proyecto cargado</b>: con un proyecto abierto avisa y lo cierra (los cambios sin guardar se pierden). Sin ventana: <code>window.datilandia.selfTest()</code> devuelve el informe con el total, los aciertos, los fallos y el detalle de cada caso.</li>
+<li>La batería <b>no toca tu proyecto</b>: cada caso se ejecuta sobre datos de prueba y lo deja todo como estaba. Se ejecuta <b>sin ningún proyecto cargado</b>: con un proyecto abierto avisa y lo cierra (los cambios sin guardar se pierden). Sin ventana: <code>window.sibyljson.selfTest()</code> devuelve el informe con el total, los aciertos, los fallos y el detalle de cada caso.</li>
 <li>El formato completo del assert y un ejemplo, en los apartados de <b>Ayuda SQL</b> de esta página.</li>
 <li>Para ver ejemplos completos y practicar, abre cualquiera de los <a href="#es-test-files">ficheros de prueba</a>: todas sus consultas y scripts llevan assert.</li>
 </ul>
@@ -1762,10 +1762,10 @@ TOTALS  ON ROWS GRAND
 <h4>Consultas de prueba (modo test)</h4>
 <p>Un proyecto es de <b>test</b> cuando alguna de sus consultas comprueba un resultado: al abrirlo se ejecutan todas las consultas y se comparan con su <code>"assert"</code>, y el informe se abre solo. La propiedad <code>"testing"</code> de los ficheros antiguos ya no hace falta (se ignora): el modo test se deduce de las consultas. Cada <code>assert</code> admite <code>columns</code> (nombres y orden de las columnas), <code>rows</code> (las filas esperadas, valor a valor), <code>rowCount</code> (solo cuántas filas) e <code>ignoreOrder</code> (comparar sin importar el orden).</p>
 <p>La comparación de los tests es estricta: <code>null</code> solo cuadra con <code>null</code>, un número no es un texto y <code>1</code> no es <code>true</code> (es independiente de la conversión de tipos del SQL). Las consultas sin <code>assert</code> se ejecutan y se marcan como <b>sin comprobar</b>; las que no compilan, como <b>fallidas</b> con su error.</p>
-<p>El botón <b>Pruebas</b> de la ventana <b>Ejemplos y pruebas</b> de la barra superior lanza la batería cuando quieras, pero <b>solo se muestra si el proyecto tiene algún test</b>. Para lanzarla sin abrir ventanas, con cualquier proyecto: <code>window.datilandia.runProjectTests()</code> devuelve el informe completo.</p>
+<p>El botón <b>Pruebas</b> de la ventana <b>Ejemplos y pruebas</b> de la barra superior lanza la batería cuando quieras, pero <b>solo se muestra si el proyecto tiene algún test</b>. Para lanzarla sin abrir ventanas, con cualquier proyecto: <code>window.sibyljson.runProjectTests()</code> devuelve el informe completo.</p>
 <p>El botón <b>Convertir en test</b> del editor guarda el resultado actual de esa consulta como su <code>assert</code> (las columnas y todas las filas, valor a valor; <code>rowCount: 0</code> si no devuelve ninguna) y pone el proyecto en modo test. En el fichero se escribe en forma compacta: <code>columns</code>, <code>rows</code> y, solo cuando aportan algo, <code>rowCount</code> e <code>ignoreOrder</code>. El modo test del proyecto y la marca de cada consulta se ven en la barra del proyecto y en la barra lateral.</p>
 <p>El botón <b>Quitar test</b> del editor hace lo contrario con esa consulta: le quita el <code>assert</code> (te pregunta antes) y deja de comprobarse, aunque el <b>proyecto siga en modo test</b>. La consulta se sigue ejecutando a mano con <b>▶ Ejecutar</b>.</p>
-<p>El botón <b>Auto-tests</b> de la ventana <b>Ejemplos y pruebas</b> lanza la batería interna del programa y abre su informe; sin ventana, <code>window.datilandia.selfTest()</code> devuelve el recuento y el detalle de cada caso.</p>
+<p>El botón <b>Auto-tests</b> de la ventana <b>Ejemplos y pruebas</b> lanza la batería interna del programa y abre su informe; sin ventana, <code>window.sibyljson.selfTest()</code> devuelve el recuento y el detalle de cada caso.</p>
 </section>
 </div>
 <div class="help-sql-code">
@@ -1996,7 +1996,7 @@ fill_item   = ( "NO_DATA" | "NULL_RESULT" ) fill_value ;
 fill_value  = number | string | "NULL" | param_ref ;
 int_value   = integer | param_ref ;
 param_ref   = "{{" identifier "}}" ;</pre>
-<p class="muted">La gramática completa, con el detalle léxico y las restricciones semánticas, está disponible como fichero EBNF en <code>src/datilandia/sql.ebnf</code>.</p>
+<p class="muted">La gramática completa, con el detalle léxico y las restricciones semánticas, está disponible como fichero EBNF en <code>src/sibyljson/sql.ebnf</code>.</p>
 <ul>
 <li>Una consulta es <b>PIVOT</b> cuando su primer token es <code>PIVOT</code>. <code>FROM</code> va primero y se escribe una sola vez; alimenta los dos ejes y las medidas. El origen termina en el primer <code>WHERE</code> o <code>ROWS</code> de nivel superior, así que una tabla llamada <code>values</code> se escribe como cualquier otra.</li>
 <li>El <code>WHERE</code> global, antes de los ejes, es el <b>filtro base</b>. <code>KEEP</code> es un filtro de miembros <b>por eje</b>; cada eje tiene el suyo y no depende del otro. <code>NULLS HIDE</code> oculta el miembro nulo y <code>NULLS AS 'x'</code> le pone etiqueta.</li>
@@ -2159,7 +2159,7 @@ param_ref   = "{{" identifier "}}" ;</pre>
 </ul>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Volver arriba</a></div>
 </section>
-<footer class="help-footer"><a href="#top">↑ Volver arriba</a> · <a href="index.html">Volver a datilandia</a></footer>
+<footer class="help-footer"><a href="#top">↑ Volver arriba</a> · <a href="index.html">Volver a sibyljson</a></footer>
 </div>
 </main></div></div>
 <div class="lang-block" data-lang="en" hidden="">
@@ -2170,15 +2170,15 @@ param_ref   = "{{" identifier "}}" ;</pre>
 </nav></aside><main class="help-main">
 <div class="help-doc">
 <header class="help-hero">
-<h1>datilandia help</h1>
-<p class="help-lead">User manual for datilandia: import data, relate it, query it with SQL or JavaScript and check the results with tests. Everything runs in your browser and the project is saved as a JSON file.</p>
+<h1>sibyljson help</h1>
+<p class="help-lead">User manual for sibyljson: import data, relate it, query it with SQL or JavaScript and check the results with tests. Everything runs in your browser and the project is saved as a JSON file.</p>
 <p>This help is organised in linear sections. Read from top to bottom or jump from the contents.</p>
 </header>
 
 <h2 class="help-part">Start</h2>
 <section class="help-bloque" id="en-primeros-pasos">
 <h3>Getting started</h3>
-<p class="help-lead">datilandia is an application that runs <b>in your browser</b> to import, explore and analyse data without installing anything. The data and the project stay on your machine: there is no server and nothing is sent to the internet.</p>
+<p class="help-lead">sibyljson is an application that runs <b>in your browser</b> to import, explore and analyse data without installing anything. The data and the project stay on your machine: there is no server and nothing is sent to the internet.</p>
 <p>This help is meant to be read <b>from start to finish</b>, like a manual: every section assumes what came before. You can also jump from the contents or search with <b>Ctrl+F</b>. The examples use generic tables (<code>students</code>, <code>sales</code>, <code>campuses</code>…): replace them with yours.</p>
 <h4>The workflow in five steps</h4>
 <ol>
@@ -2201,7 +2201,7 @@ ORDER BY students DESC;</pre>
 <section class="help-bloque" id="en-home">
 <h3>Home and dashboard</h3>
 <ul>
-<li>The <b>home page</b> opens on start-up and when you press <b>DATILANDIA</b> in the project bar. Above the title there is a <b>dashboard</b> with the figures of the open project; with no project loaded every figure is 0.</li>
+<li>The <b>home page</b> opens on start-up and when you press <b>SIBYLJSON</b> in the project bar. Above the title there is a <b>dashboard</b> with the figures of the open project; with no project loaded every figure is 0.</li>
 <li><b>Cards</b>: tables, rows, fields, cells, folders, foreign keys, queries, queries with a test, scripts, scripts with a test, <b>parameterised statements</b> (queries and scripts with <code>{{ … }}</code>), <b>PIVOT queries</b>, views (queries and scripts another object reads as a table), related pairs, dependencies (links from queries and scripts to the tables, queries or scripts they read), maximum depth, objects without a test or without readers, empty or isolated tables, orphan keys, empty cells and fields, and <b>test coverage</b> (share of queries and scripts with an asserted result). The dashboard also shows the program <b>version</b> and the <b>metadata of the loaded file</b>: name, size, modification date, format, language and load time.</li>
 <li><b>Tables by rows</b>: the six tables with more rows, with a comparative bar and their row count; the tip of the number recalls the whole count.</li>
 <li><b>Test coverage</b>: green meter with the percentage and a note with how many queries and scripts carry an <code>assert</code> out of the total.</li>
@@ -2263,7 +2263,7 @@ ORDER BY students DESC;</pre>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Back to top</a></div></section>
 <section class="help-bloque" id="en-export">
 <h3>Exporting data</h3>
-<p>Everything shown in datilandia can be taken out in an open format. There are three destinations: <b>tables</b>, <b>query and script results</b>, and the <b>whole project</b>.</p>
+<p>Everything shown in sibyljson can be taken out in an open format. There are three destinations: <b>tables</b>, <b>query and script results</b>, and the <b>whole project</b>.</p>
 <dl class="help-list">
 <dt>Export CSV…</dt>
 <dd>On a table or a result: opens a window with a preview of the text, <b>Copy</b> and <b>Download CSV</b>. The options are delimiter (comma, semicolon, tab, space or another character), header yes or no, and decimal comma. The file is written with a <b>BOM</b> so Excel opens it correctly.</dd>
@@ -2408,7 +2408,7 @@ return summary.map((row, index) =&gt; {
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Back to top</a></div></section>
 <section class="help-bloque" id="en-sibyl">
 <h3>Sibyl (functional library)</h3>
-<p><b>Sibyl</b> is the functional library bundled with DATILANDIA for scripts. It works on rows (objects or any iterable) and offers a fluent, lazy and immutable pipeline, plus function factories, aggregations and small value utilities. There is no parser, <code>eval</code>, <code>new Function</code>, compiler or interpreter: every operation is a normal JavaScript function.</p>
+<p><b>Sibyl</b> is the functional library bundled with SIBYLJSON for scripts. It works on rows (objects or any iterable) and offers a fluent, lazy and immutable pipeline, plus function factories, aggregations and small value utilities. There is no parser, <code>eval</code>, <code>new Function</code>, compiler or interpreter: every operation is a normal JavaScript function.</p>
 <ul>
 <li>It loads before the engine, so <code>sibyl</code>, <code>Sibyl</code> and <code>from</code> are available inside any script.</li>
 <li>Steps return a new <code>Flow</code> and never modify the source. They are lazy: nothing runs until a terminal consumes the flow.</li>
@@ -2525,7 +2525,7 @@ sibyl(tables["employees"])
 <li><code>sample</code> and <code>random</code> are random; do not assert their exact value. <code>??</code> cannot be mixed with <code>||</code> or <code>&&</code> without parentheses, as in JavaScript.</li>
 </ul>
 <h4>Tests</h4>
-<p>The Sibyl suite covers the core and the examples: <code>node src/sibyl/sibyl.node.js</code> runs it in Node and <code>src/sibyl/sibyl.test.html</code> runs it in the browser. The runner accepts <code>--quiet</code>, <code>--json</code> and <code>--filter=text</code>. In datilandia, the <b>Sibyl tests</b> button in the top bar runs the same suite and shows the report with the total, the category and the failures.</p>
+<p>The Sibyl suite covers the core and the examples: <code>node src/sibyl/sibyl.node.js</code> runs it in Node and <code>src/sibyl/sibyl.test.html</code> runs it in the browser. The runner accepts <code>--quiet</code>, <code>--json</code> and <code>--filter=text</code>. In sibyljson, the <b>Sibyl tests</b> button in the top bar runs the same suite and shows the report with the total, the category and the failures.</p>
 <h4>EBNF grammar</h4>
 <p>The complete formal grammar, with every production and semantic restriction, is in the <a href="#en-sibyl-ebnf">EBNF grammar of Sibyl</a>.</p>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Back to top</a></div></section>
@@ -2965,11 +2965,11 @@ digit          = &quot;0&quot; | ... | &quot;9&quot; ;
 <li><b>Load queries and scripts</b> and <b>Save queries and scripts</b>: a JSON file with the queries, the scripts and their folders, without tables or settings.</li>
 </ul>
 <p>When saving, a file is created whose name comes from the project and the kind: <code>my_project_tables.json</code>, <code>my_project_queries.json</code>, <code>my_project_scripts.json</code> or <code>my_project_queries_and_scripts.json</code>. The queries-only and scripts-only files keep the objects format: they can be loaded with their own button (<b>Load queries</b> or <b>Load scripts</b>) or with <b>Load queries and scripts</b>, which in that case loads only the part the file carries.</p>
-<p><b>Load</b> does not replace the whole project: it <b>merges</b> the content of the file into the open project. Tables (or queries and scripts) that already exist <b>with the same name are overwritten</b> by the ones in the file. The rest are appended and whatever is not in the file is kept. Before loading, datilandia warns you and lists the names it is going to replace; if you cancel, nothing changes. The changes are then pending save in the project.</p>
+<p><b>Load</b> does not replace the whole project: it <b>merges</b> the content of the file into the open project. Tables (or queries and scripts) that already exist <b>with the same name are overwritten</b> by the ones in the file. The rest are appended and whatever is not in the file is kept. Before loading, sibyljson warns you and lists the names it is going to replace; if you cancel, nothing changes. The changes are then pending save in the project.</p>
 <p>Replacing a table also replaces its fields and rows: if the new definition lacks a field, the foreign keys or queries that used it will no longer add up (you will see it in <b>Relations</b> and <b>Dependencies</b>).</p>
 <p>The tables file looks like this; the queries and scripts one is the same, with <code>"kind": "objects"</code>, <code>"folders"</code>, <code>"folderParents"</code> (when there are subfolders), <code>"queries"</code>, <code>"scripts"</code> and <code>"objectOrder"</code>:</p>
 <pre class="sql-ejemplo mono">{
-  "format": "datilandia",
+  "format": "sibyljson",
   "version": 1,
   "kind": "tables",
   "name": "My project",
@@ -2983,7 +2983,7 @@ digit          = &quot;0&quot; | ... | &quot;9&quot; ;
 <h3>Project file format</h3>
 <p>A project is a readable JSON file. The application writes and reads it; you do not need to edit it by hand, but knowing its shape helps you understand what is stored and prepare data or projects in bulk.</p>
 <pre class="sql-ejemplo mono">{
-  "format": "datilandia",
+  "format": "sibyljson",
   "version": 2,
   "name": "My project",
   "folders": ["Sales", "2026", "Purchases"],
@@ -3023,7 +3023,7 @@ digit          = &quot;0&quot; | ... | &quot;9&quot; ;
 <section class="help-bloque" id="en-test">
 <h3>Test mode: queries with an asserted result</h3>
 <ul>
-<li>A project is in <b>test mode</b> when <b>some of its queries checks a result</b> (it has an <code>assert</code>): when it is <b>opened</b>, datilandia runs <b>every query</b> and compares each result with that query's <code>"assert"</code>. If no query checks anything, the project is not a test one and nothing runs on its own. There is nothing to declare: the <code>"testing"</code> property of old files is no longer needed.</li>
+<li>A project is in <b>test mode</b> when <b>some of its queries checks a result</b> (it has an <code>assert</code>): when it is <b>opened</b>, sibyljson runs <b>every query</b> and compares each result with that query's <code>"assert"</code>. If no query checks anything, the project is not a test one and nothing runs on its own. There is nothing to declare: the <code>"testing"</code> property of old files is no longer needed.</li>
 <li><b>Scripts</b> can also carry their <code>assert</code> and run in the same battery: when the project is opened, the report includes queries and scripts, each one with its folder.</li>
 <li>The <code>"assert"</code> is the expected result of that query: <code>columns</code> (names and order of the columns), <code>rows</code> (the expected rows, value by value), <code>rowCount</code> (only how many rows) and <code>ignoreOrder: true</code> (same set of rows, whatever the order). One of the first three is enough for the query to be checked.</li>
 <li>The test comparison is <b>strict</b>: <code>null</code> only matches <code>null</code>, a number is not a text and <code>1</code> is not <code>true</code> (it is independent of the SQL type conversion). Renaming a table or a field also adjusts the asserted names, but <b>never the values</b>.</li>
@@ -3031,11 +3031,11 @@ digit          = &quot;0&quot; | ... | &quot;9&quot; ;
 <li>The editor's <b>Turn into a test</b> button runs that query, saves its result as its <code>assert</code> (columns and rows, value by value) and puts the <b>project in test mode</b>. If the query already checked a result, it asks you before replacing it; with <b>Remove test</b> (only active if the query checks something) it goes back to checking nothing, without taking the project out of test mode.</li>
 <li>The project's <b>test mode</b> is shown in the <b>project bar</b>, under the header (<b>test mode</b> or <b>no tests</b>), and in the sidebar every query carries its <b>mark</b>: <b>test</b> if it has an asserted result and <b>no tests</b> if not. The query summary goes into detail in its <b>Assert</b> column.</li>
 <li>Press a row of the report to open that query in the editor; <b>Run again</b> launches the battery once more and <b>Copy report</b> leaves it as text (if the browser does not allow copying, it stays selected for Ctrl+C).</li>
-<li>The <b>Tests</b> button of the <b>Samples &amp; tests</b> window launches the battery whenever you want, but it <b>only appears if the project has some test</b> (some query or script with an <code>assert</code>). Without opening windows: <code>window.datilandia.runProjectTests()</code>.</li>
+<li>The <b>Tests</b> button of the <b>Samples &amp; tests</b> window launches the battery whenever you want, but it <b>only appears if the project has some test</b> (some query or script with an <code>assert</code>). Without opening windows: <code>window.sibyljson.runProjectTests()</code>.</li>
 <li>The same <b>Samples &amp; tests</b> window offers three buttons, <b>Education</b>, <b>Enterprise</b> and <b>Health</b>, which load the matching example project in the interface language; its battery runs when you press <b>Tests</b>.</li>
 <li>The <b>Self-tests</b> button of the <b>Samples &amp; tests</b> window checks <b>the program itself</b> (SQL engine, utilities, files and interface), not your data: it runs the internal battery and opens the <b>Self-test report</b>.</li>
 <li>That report carries the <b>count</b>, one row per case —number, case, result and detail— and the <b>Failing cases</b> block with the reason of each one. <b>Run again</b> launches it once more, <b>Copy report</b> leaves it as text and <b>Esc</b> closes the window.</li>
-<li>The battery <b>does not touch your project</b>: every case runs over test data and leaves everything as it was. It runs with <b>no project loaded</b>: with a project open it warns and closes it (unsaved changes are lost). Without a window: <code>window.datilandia.selfTest()</code> returns the report with the total, the passes, the failures and the detail of every case.</li>
+<li>The battery <b>does not touch your project</b>: every case runs over test data and leaves everything as it was. It runs with <b>no project loaded</b>: with a project open it warns and closes it (unsaved changes are lost). Without a window: <code>window.sibyljson.selfTest()</code> returns the report with the total, the passes, the failures and the detail of every case.</li>
 <li>The complete format of the assert and an example are in the <b>SQL help</b> sections of this page.</li>
 <li>To see complete examples and practise, open any of the <a href="#en-test-files">test files</a>: every query and script carries an assert.</li>
 </ul>
@@ -3786,10 +3786,10 @@ TOTALS  ON ROWS GRAND
 <h4>Test queries (test mode)</h4>
 <p>A project is a <b>test</b> one when some of its queries checks a result: when it is opened all the queries run and are compared with their <code>"assert"</code>, and the report opens on its own. The <code>"testing"</code> property of old files is no longer needed (it is ignored): test mode is worked out from the queries. Every <code>assert</code> takes <code>columns</code> (names and order of the columns), <code>rows</code> (the expected rows, value by value), <code>rowCount</code> (only how many rows) and <code>ignoreOrder</code> (compare whatever the order).</p>
 <p>The test comparison is strict: <code>null</code> only matches <code>null</code>, a number is not a text and <code>1</code> is not <code>true</code> (it is independent of the SQL type conversion). Queries without an <code>assert</code> run and are marked as <b>unchecked</b>; those that do not compile, as <b>failed</b> with their error.</p>
-<p>The <b>Tests</b> button of the <b>Samples &amp; tests</b> window launches the battery whenever you want, but it <b>is only shown if the project has some test</b>. To launch it without opening windows, with any project: <code>window.datilandia.runProjectTests()</code> returns the complete report.</p>
+<p>The <b>Tests</b> button of the <b>Samples &amp; tests</b> window launches the battery whenever you want, but it <b>is only shown if the project has some test</b>. To launch it without opening windows, with any project: <code>window.sibyljson.runProjectTests()</code> returns the complete report.</p>
 <p>The editor's <b>Turn into a test</b> button saves the current result of that query as its <code>assert</code> (the columns and every row, value by value; <code>rowCount: 0</code> if it returns none) and puts the project in test mode. In the file it is written in a compact form: <code>columns</code>, <code>rows</code> and, only when they add something, <code>rowCount</code> and <code>ignoreOrder</code>. The test mode of the project and the mark of every query are shown in the project bar and in the sidebar.</p>
 <p>The editor's <b>Remove test</b> button does the opposite with that query: it removes its <code>assert</code> (it asks you first) and it stops being checked, although the <b>project stays in test mode</b>. The query is still run by hand with <b>▶ Run</b>.</p>
-<p>The <b>Self-tests</b> button launches the program's internal battery and opens its report; without a window, <code>window.datilandia.selfTest()</code> returns the count and the detail of every case.</p>
+<p>The <b>Self-tests</b> button launches the program's internal battery and opens its report; without a window, <code>window.sibyljson.selfTest()</code> returns the count and the detail of every case.</p>
 </section>
 </div>
 <div class="help-sql-code">
@@ -4019,7 +4019,7 @@ fill_item   = ( "NO_DATA" | "NULL_RESULT" ) fill_value ;
 fill_value  = number | string | "NULL" | param_ref ;
 int_value   = integer | param_ref ;
 param_ref   = "{{" identifier "}}" ;</pre>
-<p class="muted">The complete grammar, with the lexical detail and the semantic constraints, is available as an EBNF file in <code>src/datilandia/sql.ebnf</code>.</p>
+<p class="muted">The complete grammar, with the lexical detail and the semantic constraints, is available as an EBNF file in <code>src/sibyljson/sql.ebnf</code>.</p>
 <ul>
 <li>A query is <b>PIVOT</b> when its first token is <code>PIVOT</code>. <code>FROM</code> comes first and is written once; it feeds both axes and the measures. The source ends at the first top-level <code>WHERE</code> or <code>ROWS</code>, so a table called <code>values</code> is written like any other.</li>
 <li>The global <code>WHERE</code>, before the axes, is the <b>base filter</b>. <code>KEEP</code> is a member filter <b>per axis</b>; each axis has its own independent KEEP. <code>NULLS HIDE</code> hides the null member and <code>NULLS AS 'x'</code> labels it.</li>
@@ -4182,7 +4182,7 @@ param_ref   = "{{" identifier "}}" ;</pre>
 </ul>
 <div class="help-top-wrap"><a class="help-top" href="#top">↑ Back to top</a></div>
 </section>
-<footer class="help-footer"><a href="#top">↑ Back to top</a> · <a href="index.html">Back to datilandia</a></footer>
+<footer class="help-footer"><a href="#top">↑ Back to top</a> · <a href="index.html">Back to sibyljson</a></footer>
 </div>
 </main></div></div>
 </div>
@@ -4190,24 +4190,24 @@ param_ref   = "{{" identifier "}}" ;</pre>
   (function () {
     "use strict";
 
-    var STORAGE_KEY = "datilandia.help.language";
+    var STORAGE_KEY = "sibyljson.help.language";
     var LANGUAGES = { en: "English", es: "Español" };
     var TEXT = {
       en: {
         title: "Help",
         language: "Language",
         menu: "Contents",
-        back: "← Back to datilandia",
-        brand: "Back to datilandia",
-        doc: "datilandia · Help"
+        back: "← Back to sibyljson",
+        brand: "Back to sibyljson",
+        doc: "sibyljson · Help"
       },
       es: {
         title: "Ayuda",
         language: "Idioma",
         menu: "Índice",
-        back: "← Volver a datilandia",
-        brand: "Volver a datilandia",
-        doc: "datilandia · Ayuda"
+        back: "← Volver a sibyljson",
+        brand: "Volver a sibyljson",
+        doc: "sibyljson · Ayuda"
       }
     };
     var blocks = Array.prototype.slice.call(document.querySelectorAll(".lang-block"));

@@ -1,5 +1,5 @@
 {
-  "format": "datilandia",
+  "format": "sibyljson",
   "version": 2,
   "name": "SQL tests · Business management (23 tables, 505 queries, 47 scripts)",
   "folders": [

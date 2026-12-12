@@ -37,7 +37,7 @@
         return Array.isArray(item && item.keywords) ? item.keywords : [];
       },
 
-      /** Is the object highlighted with a star in datilandia? */
+      /** Is the object highlighted with a star in sibyljson? */
       isStarred(item) {
         return Boolean(item && item.starred === true);
       },
@@ -446,7 +446,7 @@
     };
 
     /** Public API for self-tests and external automation. */
-    window.datilandia.api = {
+    window.sibyljson.api = {
       Utils,
       Model,
       Persistence,

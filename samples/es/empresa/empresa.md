@@ -124,7 +124,7 @@ Pagos contra facturas:
 
 ## 4. Parámetros
 
-Las consultas y los scripts pueden llevar parámetros `{{ … }}`. El informe muestra el valor por defecto (la primera opción). Abre la consulta o el script en datilandia para ver los desplegables.
+Las consultas y los scripts pueden llevar parámetros `{{ … }}`. El informe muestra el valor por defecto (la primera opción). Abre la consulta o el script en sibyljson para ver los desplegables.
 
 {{query:H02 · Dos rangos en BETWEEN|rows:5|title:Dos rangos en BETWEEN}}
 
@@ -148,5 +148,5 @@ La sección PIVOT del proyecto cubre todas las cláusulas de la gramática: ejes
 
 Los resultados esperados se guardan como pruebas en el proyecto. También se comprobaron con SQLite: 408 de las 418 consultas compatibles con SQLite coinciden exactamente, los 40 scripts originales coinciden y los 7 ejemplos nuevos de Sibyl se comprueban contra su resultado asertado; las 10 diferencias restantes son detalles documentados del dialecto (texto numérico, booleano frente a número, precedencia de INTERSECT y nombres de columna duplicados). Las otras 81 consultas usan PIVOT o sintaxis que SQLite no implementa. Véase `verification-sqlite.md`.
 
-El proyecto tiene 546 pruebas con resultado esperado (499 consultas y 47 scripts). Ábrelo en datilandia o markilandia y usa el botón **Pruebas** para ejecutar toda la batería.
+El proyecto tiene 546 pruebas con resultado esperado (499 consultas y 47 scripts). Ábrelo en sibyljson o markilandia y usa el botón **Pruebas** para ejecutar toda la batería.
 

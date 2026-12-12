@@ -117,7 +117,7 @@ abarquen todas las filas del resultado.
 
 Las consultas y los scripts pueden ser **parametrizados** con la notación
 `{{ … }}`: se escribe en el SQL (en el `WHERE`, el `HAVING` o cualquier otra
-expresión) o en el código de un script. Al ejecutarlos, **datilandia** y
+expresión) o en el código de un script. Al ejecutarlos, **sibyljson** y
 **planilandia** muestran una **barra de desplegables encima de los resultados**,
 justo después de la barra de paginación; cada desplegable lleva una **cabecera
 con el nombre del campo** que filtra o con la **etiqueta** escrita tras una barra

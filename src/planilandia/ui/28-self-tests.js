@@ -3,7 +3,7 @@
 
     /* =====================================================================
        11 · SELF-TESTS
-       Internal test battery, runnable with window.datilandia.selfTest().
+       Internal test battery, runnable with window.sibyljson.selfTest().
        Naming convention: When_<action>_Expect_<result>.
        ===================================================================== */
 
@@ -149,11 +149,11 @@
       },
     };
 
-    window.datilandia.selfTest = () => SelfTests.run();
+    window.sibyljson.selfTest = () => SelfTests.run();
 
     /** Runs the test battery of the project and returns the report (without
      *  opening any window): external automation. */
-    window.datilandia.runProjectTests = () => ProjectTests.run(Store.project);
+    window.sibyljson.runProjectTests = () => ProjectTests.run(Store.project);
 
     /* --- Cases T2: utilities and model ---------------------------------- */
 
@@ -417,11 +417,11 @@
       const ida = Persistence.parseProject(Persistence.serializeProject(project));
       assert(ida.ok, "valid project: " + JSON.stringify(ida.errors));
       assertEqual(ida.project.settings, project.settings, "the settings of the project go and come back");
-      const withoutSettings = Persistence.parseProject('{"format":"datilandia","version":1,"name":"p","tables":[],"queries":[]}');
+      const withoutSettings = Persistence.parseProject('{"format":"sibyljson","version":1,"name":"p","tables":[],"queries":[]}');
       assert(withoutSettings.ok, "valid project: " + JSON.stringify(withoutSettings.errors));
       assertEqual(withoutSettings.project.settings, DEFAULT_SETTINGS, "without settings → default values");
       const malos = Persistence.parseProject(JSON.stringify({
-        format: "datilandia",
+        format: "sibyljson",
         version: 1,
         name: "p",
         tables: [],
@@ -1861,7 +1861,7 @@
 
     SelfTests.add("When_LoadTableWithoutFields_Expect_ErrorWithTableName", () => {
       const text = JSON.stringify({
-        format: "datilandia",
+        format: "sibyljson",
         version: 1,
         name: "x",
         tables: [{ name: "employees", rows: [] }],
@@ -2147,7 +2147,7 @@
 
     SelfTests.add("When_ParseProjectFieldType_Expect_ValidatedAndRespected", () => {
       const malo = JSON.stringify({
-        format: "datilandia",
+        format: "sibyljson",
         version: 1,
         name: "p",
         tables: [{ name: "t", description: "", idField: null, nextId: 1, fields: [{ name: "a", description: null, type: "fecha" }], rows: [] }],
@@ -2156,7 +2156,7 @@
       const invalido = Persistence.parseProject(malo);
       assert(!invalido.ok && invalido.errors.some((e) => e.includes('"type"')), "type not supported: " + JSON.stringify(invalido.errors));
       const bueno = JSON.stringify({
-        format: "datilandia",
+        format: "sibyljson",
         version: 1,
         name: "p",
         tables: [{ name: "t", description: "", idField: null, nextId: 1, fields: [{ name: "a", description: null, type: "string" }], rows: [{ a: 1 }] }],
@@ -2166,7 +2166,7 @@
       assert(valido.ok, "valid project: " + JSON.stringify(valido.errors));
       assertEqual(valido.project.tables[0].fields[0].type, "string", "the type of the file is respected (the data does not overwrite it)");
       const viejo = JSON.stringify({
-        format: "datilandia",
+        format: "sibyljson",
         version: 1,
         name: "p",
         tables: [{ name: "t", description: "", idField: null, nextId: 1, fields: [{ name: "a", description: null }], rows: [] }],
@@ -2176,7 +2176,7 @@
       assert(antiguo.ok, "a project without type is still valid: " + JSON.stringify(antiguo.errors));
       assertEqual(antiguo.project.tables[0].fields[0].type, "string", "without values → string by default");
       const withNull = JSON.stringify({
-        format: "datilandia",
+        format: "sibyljson",
         version: 1,
         name: "p",
         tables: [{ name: "t", description: "", idField: null, nextId: 1, fields: [{ name: "a", description: null, type: "null" }], rows: [{ a: true }] }],
@@ -3787,7 +3787,7 @@
 
     SelfTests.add("When_ParseProjectWithAssert_Expect_Loaded", () => {
       const text = JSON.stringify({
-        format: "datilandia",
+        format: "sibyljson",
         version: 1,
         name: "tests",
         testing: true,
@@ -3811,7 +3811,7 @@
     });
 
     SelfTests.add("When_ParseProjectWithoutAsserts_Expect_NotTestProject", () => {
-      const text = '{"format":"datilandia","version":1,"name":"p","tables":[],"queries":[{"name":"q","sql":"SELECT a FROM t"}]}';
+      const text = '{"format":"sibyljson","version":1,"name":"p","tables":[],"queries":[{"name":"q","sql":"SELECT a FROM t"}]}';
       const result = Persistence.parseProject(text);
       assert(result.ok, "valid project: " + JSON.stringify(result.errors));
       assertEqual(result.project.queries[0].assert, null, "without assert → null");
@@ -3819,17 +3819,17 @@
     });
 
     SelfTests.add("When_ParseProjectWithOldTestingFlag_Expect_Ignored", () => {
-      const withFlag = '{"format":"datilandia","version":1,"name":"p","testing":true,"tables":[],"queries":[]}';
+      const withFlag = '{"format":"sibyljson","version":1,"name":"p","testing":true,"tables":[],"queries":[]}';
       const result = Persistence.parseProject(withFlag);
       assert(result.ok, "the old property does not make the file invalid: " + JSON.stringify(result.errors));
       assertEqual(Model.isTestProject(result.project), false, "and it is not enough to put the project in test mode");
-      const malTipada = '{"format":"datilandia","version":1,"name":"p","testing":"sí","tables":[],"queries":[]}';
+      const malTipada = '{"format":"sibyljson","version":1,"name":"p","testing":"sí","tables":[],"queries":[]}';
       assert(Persistence.parseProject(malTipada).ok, "even badly typed, it is ignored without making the project invalid");
     });
 
     SelfTests.add("When_ParseAssertWithoutExpectedResult_Expect_Error", () => {
       const text = JSON.stringify({
-        format: "datilandia",
+        format: "sibyljson",
         version: 1,
         name: "p",
         tables: [],
@@ -4099,7 +4099,7 @@
     SelfTests.add("When_OpenTestingProject_Expect_AutoReport", () => {
       const antes = { project: Utils.cloneJson(Store.project), dirty: Store.dirty };
       const text = JSON.stringify({
-        format: "datilandia",
+        format: "sibyljson",
         version: 1,
         name: "auto",
         testing: true,
@@ -4130,7 +4130,7 @@
      *  Test mode of the project is deduced from its queries. */
     function openMiniProject(withAssert) {
       const cuerpo = {
-        format: "datilandia",
+        format: "sibyljson",
         version: 1,
         name: "mini",
         tables: [{ name: "t", fields: [{ name: "a", type: "number" }], rows: [{ a: 1 }] }],
@@ -5635,7 +5635,7 @@
 
     SelfTests.add("When_InvalidFieldReferences_Expect_Error", () => {
       const text = JSON.stringify({
-        format: "datilandia",
+        format: "sibyljson",
         version: 1,
         name: "x",
         tables: [{ name: "t", fields: [{ name: "a", references: { table: 1, field: "b" } }], rows: [] }],
@@ -6505,7 +6505,7 @@
       assertEqual(Object.keys(row), ["constructor", "a"], "the row brings the two keys of its own");
       assert(row.constructor === null, "a field called constructor is null, not the function of the prototype");
       const cargado = Persistence.parseProject(JSON.stringify({
-        format: "datilandia",
+        format: "sibyljson",
         version: 1,
         tables: [{ name: "t", fields: [{ name: "constructor" }, { name: "a" }], rows: [{ a: 1 }] }],
       }));
@@ -6597,7 +6597,7 @@
       assertEqual([null, "a", 1, true].map((value) => Utils.nonScalarKind(value)), [null, null, null, null], "the valid cell values");
       assertEqual([[1], {}, undefined].map((value) => Utils.nonScalarKind(value)), ["array", "object", "undefined"], "the rest says what it is");
       const cargado = Persistence.parseProject(JSON.stringify({
-        format: "datilandia",
+        format: "sibyljson",
         version: 1,
         tables: [{ name: "t", fields: [{ name: "a" }], rows: [{ a: [1] }, { a: { x: 1 } }] }],
       }));
@@ -6777,7 +6777,7 @@
 
     SelfTests.add("When_QueryNamesRepeatInFile_Expect_LoadError", () => {
       const cargado = Persistence.parseProject(JSON.stringify({
-        format: "datilandia",
+        format: "sibyljson",
         version: 1,
         tables: [],
         queries: [{ name: "q", sql: "SELECT 1 FROM t" }, { name: "otra", sql: "SELECT 1 FROM t" }, { name: "q", sql: "SELECT 2 FROM t" }],
@@ -6789,7 +6789,7 @@
     SelfTests.add("When_OpenAnotherProject_Expect_PreviousReportAndResultDiscarded", () => {
       const antes = { project: Utils.cloneJson(Store.project), dirty: Store.dirty, view: Ui.state.view };
       const text = (withAssert) => JSON.stringify({
-        format: "datilandia",
+        format: "sibyljson",
         version: 1,
         name: "otro",
         tables: [{ name: "t", fields: [{ name: "a", type: "number" }], rows: [{ a: 7 }] }],
@@ -6861,9 +6861,9 @@
       const loaded = Persistence.parseProject(Persistence.serializeProject(project));
       assert(loaded.ok, "valid project: " + JSON.stringify(loaded.errors));
       assertEqual(loaded.project.settings.language, "es", "the language travels in the project file");
-      const withoutLanguage = Persistence.parseProject('{"format":"datilandia","version":1,"name":"p","tables":[],"queries":[],"settings":{}}');
+      const withoutLanguage = Persistence.parseProject('{"format":"sibyljson","version":1,"name":"p","tables":[],"queries":[],"settings":{}}');
       assertEqual(withoutLanguage.project.settings.language, "en", "a project without a language opens in English");
-      const invalid = Persistence.parseProject('{"format":"datilandia","version":1,"name":"p","tables":[],"queries":[],"settings":{"language":"fr"}}');
+      const invalid = Persistence.parseProject('{"format":"sibyljson","version":1,"name":"p","tables":[],"queries":[],"settings":{"language":"fr"}}');
       assert(!invalid.ok && invalid.errors.some((error) => error.includes("settings.language")), "an unsupported language is rejected: " + JSON.stringify(invalid.errors));
     });
 
@@ -7376,7 +7376,7 @@
           assert(document.getElementById(id).querySelector("svg.icon") !== null, "the icon of «" + id + "» survives the translation");
         });
         assertEqual(document.getElementById("btn-run").textContent, "Ejecutar", "and the run button reads without the old «▶»");
-        assertEqual(document.getElementById("mark").textContent, "DATILANDIA", "the brand keeps its name");
+        assertEqual(document.getElementById("mark").textContent, "SIBYLJSON", "the brand keeps its name");
       });
       SelfTests.inLanguage("en", () => assertEqual(document.getElementById("btn-run").textContent, "Run", "the run button names the action in English too"));
     });
@@ -7597,12 +7597,12 @@
     });
 
     SelfTests.add("When_FoldedFoldersInTheFile_Expect_Validated", () => {
-      const read = (folded) => Persistence.parseProject('{"format":"datilandia","version":1,"name":"p",'
+      const read = (folded) => Persistence.parseProject('{"format":"sibyljson","version":1,"name":"p",'
         + '"folders":["Sales","2026"],"foldedFolders":' + folded + ', "tables":[],"queries":[],"settings":{}}');
       const valid = read('["Sales","","Gone"]');
       assert(valid.ok, "a file with folded folders is read: " + JSON.stringify(valid.errors));
       assertEqual(Model.foldedOf(valid.project), ["Sales", ""], "the ones that exist are kept, the empty name is the «no folder» group and a folder that is gone is dropped");
-      const withoutKey = Persistence.parseProject('{"format":"datilandia","version":1,"name":"p","folders":["Sales"],"tables":[],"queries":[],"settings":{}}');
+      const withoutKey = Persistence.parseProject('{"format":"sibyljson","version":1,"name":"p","folders":["Sales"],"tables":[],"queries":[],"settings":{}}');
       assertEqual(Model.foldedOf(withoutKey.project), [], "without the key nothing is folded, and the file is still valid");
       assert(!read('"Sales"').ok, "a folded list that is not a list is rejected");
       assert(read('"Sales"').errors.some((error) => error.includes("foldedFolders")), "naming the key: " + JSON.stringify(read('"Sales"').errors));
@@ -7623,7 +7623,7 @@
 
     /** Project text used by the cases of folders of tables in the file. */
     function tableFoldersText() {
-      return '{"format":"datilandia","version":1,"name":"p","tableFolders":["Staff","Rooms"],'
+      return '{"format":"sibyljson","version":1,"name":"p","tableFolders":["Staff","Rooms"],'
         + '"tables":[{"name":"people","description":"","idField":null,"nextId":1,'
         + '"fields":[{"name":"code","description":null,"type":"string"}],"rows":[],"folder":"Staff"},'
         + '{"name":"rooms","description":"","idField":null,"nextId":1,'
@@ -7670,7 +7670,7 @@
     });
 
     SelfTests.add("When_FoldedTableFoldersInTheFile_Expect_Validated", () => {
-      const read = (folded) => Persistence.parseProject('{"format":"datilandia","version":1,"name":"p","tableFolders":["Staff","Rooms"],'
+      const read = (folded) => Persistence.parseProject('{"format":"sibyljson","version":1,"name":"p","tableFolders":["Staff","Rooms"],'
         + '"foldedTableFolders":' + folded + ',"tables":[],"queries":[],"settings":{}}');
       assertEqual(read('["Staff"]').project.foldedTableFolders, ["Staff"], "a folded folder of tables is read");
       assertEqual(read('["Staff",""]').project.foldedTableFolders, ["Staff", ""], "the empty name is the «no folder» group");
@@ -7680,7 +7680,7 @@
     });
 
     SelfTests.add("When_TableFoldersNotList_Expect_Validated", () => {
-      const read = (raw) => Persistence.parseProject('{"format":"datilandia","version":1,"name":"p","tableFolders":' + raw
+      const read = (raw) => Persistence.parseProject('{"format":"sibyljson","version":1,"name":"p","tableFolders":' + raw
         + ',"tables":[],"queries":[],"settings":{}}');
       assertEqual(read('"Staff"').errors.some((error) => error.includes("tableFolders")), true, "a key that is not a list is named in the error: " + JSON.stringify(read('"Staff"').errors));
       assertEqual(read('["Staff","  "]').errors.some((error) => error.includes("tableFolders[1]")), true, "an empty name is pointed at: " + JSON.stringify(read('["Staff","  "]').errors));
@@ -7689,7 +7689,7 @@
     });
 
     SelfTests.add("When_TableFolderNotDeclared_Expect_Adopted", () => {
-      const text = '{"format":"datilandia","version":1,"name":"p","tables":[{"name":"people","description":"",'
+      const text = '{"format":"sibyljson","version":1,"name":"p","tables":[{"name":"people","description":"",'
         + '"idField":null,"nextId":1,"fields":[{"name":"code","description":null,"type":"string"}],"rows":[],"folder":"Staff"}],'
         + '"queries":[],"settings":{}}';
       const read = Persistence.parseProject(text);
@@ -7699,7 +7699,7 @@
     });
 
     SelfTests.add("When_TableFolderInvalidInTheFile_Expect_Error", () => {
-      const read = (folder) => Persistence.parseProject('{"format":"datilandia","version":1,"name":"p","tables":[{"name":"people",'
+      const read = (folder) => Persistence.parseProject('{"format":"sibyljson","version":1,"name":"p","tables":[{"name":"people",'
         + '"description":"","idField":null,"nextId":1,"fields":[{"name":"code","description":null,"type":"string"}],"rows":[],'
         + '"folder":' + folder + '}],"queries":[],"settings":{}}');
       assertEqual(read("7").errors.some((error) => error.includes("folder") || error.includes("carpeta")), true, "a folder of a table that is not text is an error: " + JSON.stringify(read("7").errors));
@@ -7708,7 +7708,7 @@
     });
 
     SelfTests.add("When_TablesFoldedWithTableFolders_Expect_Ignored", () => {
-      const text = '{"format":"datilandia","version":1,"name":"p","tableFolders":["Staff"],"tablesFolded":true,'
+      const text = '{"format":"sibyljson","version":1,"name":"p","tableFolders":["Staff"],"tablesFolded":true,'
         + '"tables":[{"name":"people","description":"","idField":null,"nextId":1,'
         + '"fields":[{"name":"code","description":null,"type":"string"}],"rows":[],"folder":"Staff"}],'
         + '"queries":[],"settings":{}}';
@@ -7722,7 +7722,7 @@
     });
 
     SelfTests.add("When_TwoTablesWithTheSameNameInDifferentFolders_Expect_Error", () => {
-      const text = '{"format":"datilandia","version":1,"name":"p","tableFolders":["Staff","Rooms"],'
+      const text = '{"format":"sibyljson","version":1,"name":"p","tableFolders":["Staff","Rooms"],'
         + '"tables":[{"name":"people","description":"","idField":null,"nextId":1,'
         + '"fields":[{"name":"code","description":null,"type":"string"}],"rows":[],"folder":"Staff"},'
         + '{"name":"people","description":"","idField":null,"nextId":1,'
@@ -8201,7 +8201,7 @@
 
     /** Contents of a file with one table and the folded flag asked for. */
     function tableFile(folded) {
-      return '{"format":"datilandia","version":1,"name":"p","tablesFolded":' + folded
+      return '{"format":"sibyljson","version":1,"name":"p","tablesFolded":' + folded
         + ',"tables":[{"name":"t","description":"","idField":"id","nextId":1,'
         + '"fields":[{"name":"id","type":"number","description":null}],"rows":[]}],'
         + '"queries":[],"settings":{}}';
@@ -8312,7 +8312,7 @@
       assert(Persistence.serializeProject(no.project).indexOf("tablesFolded") < 0, "and the default value is not written back");
       assert(!Persistence.parseProject(tableFile('"yes"')).ok, "a flag that is not a boolean is rejected");
       assert(Persistence.parseProject(tableFile('"yes"')).errors.some((error) => error.includes("tablesFolded")), "naming the key: " + JSON.stringify(Persistence.parseProject(tableFile('"yes"')).errors));
-      const withoutKey = Persistence.parseProject('{"format":"datilandia","version":1,"name":"p","tables":[],"queries":[],"settings":{}}');
+      const withoutKey = Persistence.parseProject('{"format":"sibyljson","version":1,"name":"p","tables":[],"queries":[],"settings":{}}');
       assertEqual(Model.tablesFolded(withoutKey.project), false, "without the key nothing is folded");
     });
 

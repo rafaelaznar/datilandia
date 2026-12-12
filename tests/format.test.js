@@ -12,9 +12,9 @@ const vm = require("node:vm");
 const assert = require("node:assert/strict");
 
 const ROOT = path.join(__dirname, "..");
-const FORMATTER = path.join(ROOT, "src/datilandia/engine/14-format.js");
-const MESSAGES = path.join(ROOT, "src/datilandia/i18n/messages.js");
-const HEAD = path.join(ROOT, "src/html/datilandia/head.html");
+const FORMATTER = path.join(ROOT, "src/sibyljson/engine/14-format.js");
+const MESSAGES = path.join(ROOT, "src/sibyljson/i18n/messages.js");
+const HEAD = path.join(ROOT, "index.html");
 const SAMPLES = [
   "samples/es/educacion/pruebas-sql-educacion-es.json",
   "samples/es/empresa/pruebas-sql-empresa-es.json",
@@ -140,7 +140,7 @@ test("The two buttons are before Insert in the editor toolbars", () => {
 test("The messages exist in English and Spanish", () => {
   const context = vm.createContext({ window: {} });
   vm.runInContext(fs.readFileSync(MESSAGES, "utf8"), context, { filename: MESSAGES });
-  const dictionaries = context.window.datilandia.messages;
+  const dictionaries = context.window.sibyljson.messages;
   for (const language of ["en", "es"]) {
     for (const key of [
       "format.button", "format.queryTip", "format.scriptTip", "format.queryDone",

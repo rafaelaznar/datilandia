@@ -1,8 +1,8 @@
 /* markilandia · application (markilandia.html 15460-18933) */
 /* ==========================================================================
-   markilandia — reports in Markdown with datilandia data
+   markilandia — reports in Markdown with sibyljson data
    Markdown editing, style templates, data embeds and export to Word / HTML.
-   The SQL and script engines are the ones of datilandia (embedded above).
+   The SQL and script engines are the ones of sibyljson (embedded above).
    ========================================================================== */
 
 (() => {
@@ -201,10 +201,10 @@
       'status.reading': 'min de lectura',
       'status.template': 'Plantilla',
       'status.noData': 'sin datos',
-      'data.title': 'Datos de datilandia',
-      'data.load': 'Cargar JSON de datilandia',
+      'data.title': 'Datos de sibyljson',
+      'data.load': 'Cargar JSON de sibyljson',
       'data.clear': 'Quitar datos',
-      'data.empty': 'Carga un archivo JSON de proyecto de datilandia para poder insertar sus tablas, consultas y scripts en el informe.',
+      'data.empty': 'Carga un archivo JSON de proyecto de sibyljson para poder insertar sus tablas, consultas y scripts en el informe.',
       'data.tables': 'Tablas',
       'data.queries': 'Consultas',
       'data.scripts': 'Scripts',
@@ -229,7 +229,7 @@
       'toast.reset': 'Plantilla restablecida',
       'toast.dataLoaded': 'Datos cargados: {name}',
       'toast.dataCleared': 'Datos quitados',
-      'toast.dataError': 'No se pudo cargar el proyecto de datilandia',
+      'toast.dataError': 'No se pudo cargar el proyecto de sibyljson',
       'toast.embedInserted': 'Grid insertado en el informe',
       'toast.exportError': 'No se pudo exportar. Consulta la consola para más detalles.',
       'confirm.tableHeader': '¿La primera línea contiene las cabeceras de columna?',
@@ -242,7 +242,7 @@
       'preset.custom': 'Personalizada',
       'embed.loading': 'Cargando datos…',
       'embed.noDataTitle': 'Sin datos',
-      'embed.noData': 'Carga un proyecto de datilandia para resolver esta inserción.',
+      'embed.noData': 'Carga un proyecto de sibyljson para resolver esta inserción.',
       'embed.notFoundTitle': 'No encontrado',
       'embed.notFound': 'No existe {kind} «{name}» en el proyecto cargado.',
       'embed.queryError': 'Error en la consulta',
@@ -344,10 +344,10 @@
       'status.reading': 'min read',
       'status.template': 'Template',
       'status.noData': 'no data',
-      'data.title': 'datilandia data',
-      'data.load': 'Load datilandia JSON',
+      'data.title': 'sibyljson data',
+      'data.load': 'Load sibyljson JSON',
       'data.clear': 'Clear data',
-      'data.empty': 'Load a datilandia project JSON file to insert its tables, queries and scripts into the report.',
+      'data.empty': 'Load a sibyljson project JSON file to insert its tables, queries and scripts into the report.',
       'data.tables': 'Tables',
       'data.queries': 'Queries',
       'data.scripts': 'Scripts',
@@ -372,7 +372,7 @@
       'toast.reset': 'Template reset',
       'toast.dataLoaded': 'Data loaded: {name}',
       'toast.dataCleared': 'Data cleared',
-      'toast.dataError': 'Could not load the datilandia project',
+      'toast.dataError': 'Could not load the sibyljson project',
       'toast.embedInserted': 'Grid inserted into the report',
       'toast.exportError': 'Export failed. Check the console for details.',
       'confirm.tableHeader': 'Does the first line contain the column headers?',
@@ -385,7 +385,7 @@
       'preset.custom': 'Custom',
       'embed.loading': 'Loading data…',
       'embed.noDataTitle': 'No data',
-      'embed.noData': 'Load a datilandia project to resolve this embed.',
+      'embed.noData': 'Load a sibyljson project to resolve this embed.',
       'embed.notFoundTitle': 'Not found',
       'embed.notFound': 'There is no {kind} “{name}” in the loaded project.',
       'embed.queryError': 'Query error',
@@ -408,7 +408,7 @@
   const SAMPLE_MARKDOWN = `# Informe markilandia
 
 **markilandia** sirve para escribir informes en Markdown y embeber en ellos los
-resultados de las tablas, consultas y scripts de un proyecto de **datilandia**.
+resultados de las tablas, consultas y scripts de un proyecto de **sibyljson**.
 El resultado se ve en la vista previa y se exporta a Word o HTML con el mismo
 estilo de la plantilla.
 
@@ -422,7 +422,7 @@ puedes dar formato, cambiar la plantilla, numerar los títulos y exportar.
 ## 2. Cargar los datos
 
 1. Pulsa **Datos** en la barra superior.
-2. Elige **Cargar JSON de datilandia** y abre el archivo del proyecto.
+2. Elige **Cargar JSON de sibyljson** y abre el archivo del proyecto.
 3. Haz clic en una tabla, una consulta o un script para insertar su grid.
 
 ## 3. Insertar un grid
@@ -1917,7 +1917,7 @@ markilandia.
       return noticeHtml('warn', t('embed.noDataTitle'), t('embed.noData'));
     }
     if (!ENGINE) {
-      return noticeHtml('error', t('embed.errorTitle'), 'datilandia engine not available');
+      return noticeHtml('error', t('embed.errorTitle'), 'sibyljson engine not available');
     }
     const kind = directive.kind;
 
@@ -2269,10 +2269,10 @@ markilandia.
     return result;
   };
 
-  const loadProjectText = (text, fileName = 'datilandia.json') => {
+  const loadProjectText = (text, fileName = 'sibyljson.json') => {
     if (!ENGINE) {
       showToast(t('toast.dataError'));
-      return { ok: false, errors: ['datilandia engine not available'] };
+      return { ok: false, errors: ['sibyljson engine not available'] };
     }
     return applyProjectResult(ENGINE.Persistence.parseProject(String(text)), fileName);
   };
@@ -2303,7 +2303,7 @@ markilandia.
       try {
         const [handle] = await window.showOpenFilePicker({
           multiple: false,
-          types: [{ description: 'datilandia project', accept: { 'application/json': ['.json'] } }],
+          types: [{ description: 'sibyljson project', accept: { 'application/json': ['.json'] } }],
         });
         const file = await handle.getFile();
         await loadProjectFile(file);
@@ -3230,7 +3230,7 @@ markilandia.
       }
     };
     const nested = {
-      format: 'datilandia',
+      format: 'sibyljson',
       version: 2,
       name: 'nested',
       folders: ['Ventas', '2026', 'Compras'],

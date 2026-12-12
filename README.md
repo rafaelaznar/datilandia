@@ -1,67 +1,55 @@
-# datilandia
+# sibyljson
 
-https://rafaelaznar.github.io/datilandia/
+https://rafaelaznar.github.io/sibyljson/
 
-**DATILANDIA** is a data analysis notebook: you **import** files or paste text, **JSON or CSV**, you **edit them as tables**, and you process them with the **SQL dialect** and with **JavaScript scripts**. Results are easily exportable to other programs in **CSV** format. Tables, queries, scripts and settings are saved together in **a project file in JSON format**. Everything runs entirely in the browser **without using local storage** and **without accessing the Internet**. Queries and scripts can also be **exported and imported separately**. A project can also contain **tests** (test mode): datilandia runs them when it is opened and shows you the report. The project also includes a **viewer** to see the marked queries and scripts and a **Markdown editor** to easily generate documents with the data. The project comes with **example files** that serve as tests. Press **Help** to open the complete help in another tab.
+**SIBYLJSON** is a data analysis notebook: you **import** files or paste text, **JSON or CSV**, you **edit them as tables**, and you process them with the **SQL dialect** and with **JavaScript scripts**. Results are easily exportable to other programs in **CSV** format. Tables, queries, scripts and settings are saved together in **a project file in JSON format**. Everything runs entirely in the browser **without using local storage** and **without accessing the Internet**. Queries and scripts can also be **exported and imported separately**. A project can also contain **tests** (test mode): sibyljson runs them when it is opened and shows you the report. The project also includes a **viewer** to see the marked queries and scripts and a **Markdown editor** to easily generate documents with the data. The project comes with **example files** that serve as tests. Press **Help** to open the complete help in another tab.
 
 **Planilandia** is a viewer for the results of marked queries and scripts. It allows for **exporting** results to **SVG** format. Sample files can be opened to test the program.
 
-**Markilandia** is a Markdown editor where you **edit** a document with the possibility of adding data from a query or a script created in a **DATILANDIA** project. It also allows you to **preview** Markdown files with the data. The project comes with **example files** that serve as tests.
+**Markilandia** is a Markdown editor where you **edit** a document with the possibility of adding data from a query or a script created in a **SIBYLJSON** project. It also allows you to **preview** Markdown files with the data. The project comes with **example files** that serve as tests.
 
 ## Philosophy
 
-* Concerning the architecture, the project is designed modularly, sharing the same code between datilandia, markilandia and planilandia. The project is designed to be **easily maintainable** and **easily extendable**. The sources live in `src/` as independent modules, and bash scripts bundle the three projects into three single distributable files. The **released files** therefore remain monolithic blocks, so they can be used in any browser without Internet, from a directory, or even from a virtual environment where linked files cannot be loaded through URLs.
+* Concerning the architecture, the project is designed modularly, sharing the same code between sibyljson, markilandia and planilandia. The project is designed to be **easily maintainable** and **easily extendable**. The sources live in `src/` as independent scripts, and the three entry pages (`index.html`, `planilandia.html` and `markilandia.html`) load them directly with `<script defer>` tags. There is **no build step** and no generated copy: what the server publishes is exactly what is edited. The project is served over HTTP, so the example projects under `samples/` can be read with `fetch`.
 * Never access the Internet under any circumstances.
 * Do not use local storage: operate everything in the browser's memory.
 * Simplify processes and the interface.
 * Offer the widest possible SQL dialect, and also JavaScript for scripts.
 * Bundle the **Sibyl** functional library for the scripts: `sibyl` (also `Sibyl` and `from`) is available inside every script, so rows can be filtered, grouped, joined and sorted with a fluent API without leaving the browser. Its EBNF specification, guide and test suite live in `src/sibyl/`; run `node src/sibyl/sibyl.node.js` to execute the tests.
-* The formal grammar of the SQL and PIVOT query language lives in `src/datilandia/sql.ebnf` (EBNF), next to the engine that implements it.
+* The formal grammar of the SQL and PIVOT query language lives in `src/sibyljson/sql.ebnf` (EBNF), next to the engine that implements it.
 * Simplify type management to three types: string, number and boolean. Dates and other complex types are for the user to handle.
 * For any change, always include tests, both internal and external, in the test files.
 * Continue with the MIT license forever.
 
-## Building
+## Running
 
 The sources live in `src/`:
 
-* `src/datilandia/engine/` is the canonical engine shared by the three applications.
-* `src/datilandia/ui/` is datilandia's interface.
-* `src/planilandia/ui/` is planilandia's viewer-specific interface; the rest of its UI is shared with datilandia.
+* `src/sibyljson/engine/` is the canonical engine shared by the three applications.
+* `src/sibyljson/ui/` is sibyljson's interface.
+* `src/planilandia/ui/` is planilandia's viewer-specific interface; the rest of its UI is shared with sibyljson.
 * `src/markilandia/` is markilandia's Markdown application.
+* `samples/` holds the six example projects (`es` and `en`), which the sample buttons load from there.
 
-Each build script generates a self-contained monolith in `build/`, a modular entry next to it, a modular entry under `src/`, and a small redirect at the repository root:
+The three entry pages are plain HTML that load the modules from `src/` with `<script defer>` tags, in order:
+
+* `index.html` — sibyljson.
+* `planilandia.html` — planilandia.
+* `markilandia.html` — markilandia.
+
+There is nothing to build. Publish the repository root, including `src/` and `samples/`. Any static server works, for example:
 
 ```bash
-./build-datilandia.sh
-./build-planilandia.sh
-./build-markilandia.sh
+python3 -m http.server 8000
 ```
 
-`build-datilandia.sh` uses `node` (through `embed-samples.js`) to compress and embed the example projects in the three datilandia HTML files, so the **Tests** window can open them even from `file://`.
+Then open <http://localhost:8000/> for sibyljson, <http://localhost:8000/planilandia.html> for planilandia and <http://localhost:8000/markilandia.html> for markilandia. Planilandia and markilandia always use sibyljson's engine, never a copy.
 
-Outputs:
-
-* `build/datilandia.html` — monolith, no external references.
-* `build/planilandia.html` — monolith, no external references.
-* `build/markilandia.html` — monolith, no external references.
-* `build/<app>.modular.html` — modular entry that loads `../src/` from `build/`.
-* `src/datilandia.modular.html` — real modular entry for datilandia (loads `datilandia/...`).
-* `src/planilandia.modular.html` — real modular entry for planilandia.
-* `src/markilandia.modular.html` — real modular entry for markilandia.
-* `index.html` — small redirect to `src/datilandia.modular.html`.
-* `planilandia.html` — small redirect to `src/planilandia.modular.html`.
-* `markilandia.html` — small redirect to `src/markilandia.modular.html`.
-
-### Publishing on an HTTP server
-
-Publish the repository root, including `src/`. The server serves `index.html` by default; that file redirects to `src/datilandia.modular.html`, which loads datilandia's modules. `planilandia.html` and `markilandia.html` redirect to their respective modular entries. No build step is needed for this modular mode, but the three build scripts keep the redirects, the modular entries and the monoliths in sync.
-
-For a single-file distribution, use `build/datilandia.html`, `build/planilandia.html` or `build/markilandia.html`. They contain everything inline, have no external references and work from `file://`. Planilandia and markilandia always use datilandia's engine, never a copy.
+Served over HTTP, the sample buttons read the chosen file from `samples/` with `fetch`. From `file://` the browser cannot read it, so the button opens the system file window and the user chooses the example JSON (for example `samples/es/educacion/pruebas-sql-educacion-es.json`).
 
 ## Tests
 
-* The **Tests** window of datilandia runs the in-browser battery (model, persistence, SQL, scripts and interface). Every change must add cases there.
+* The **Tests** window of sibyljson runs the in-browser battery (model, persistence, SQL, scripts and interface). Every change must add cases there. Served over HTTP, the battery also reads the three example projects of the language in use and runs the tests each file carries, all in the same report; from `file://` it runs only the internal cases, with no external load.
 * `node tests/samples.test.js` checks, without a browser, that the six sample projects have a valid multilevel folder tree and that their Markdown documents follow the same hierarchy.
 * `node tests/format.test.js` checks, without a browser, that the SQL and JavaScript formatters keep every token, are idempotent, format the six sample projects and that the Format button and its messages are wired.
 

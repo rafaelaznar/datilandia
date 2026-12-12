@@ -1,6 +1,6 @@
 # Sibyl
 
-Sibyl is the functional library available inside DATILANDIA's JavaScript
+Sibyl is the functional library available inside SIBYLJSON's JavaScript
 scripts. It works on rows (plain objects or any iterable) and provides a fluent,
 lazy and immutable pipeline plus plain function factories, aggregations and
 small value utilities.
@@ -39,7 +39,7 @@ require("./sibyl.js");
 const Sibyl = globalThis.Sibyl;
 ```
 
-DATILANDIA loads `sibyl.js` before the engine. Inside a script the following
+SIBYLJSON loads `sibyl.js` before the engine. Inside a script the following
 names are available as parameters and globals:
 
 - `sibyl(data)` — callable entry point.
@@ -214,7 +214,7 @@ node sibyl.node.js --json
 Browser: open `sibyl.test.html`; it loads `sibyl.js` and `sibyl.test.js` and
 runs both categories (core and code samples).
 
-DATILANDIA embeds `sibyl.test.js` and adds a **Sibyl tests** button to its top
+SIBYLJSON embeds `sibyl.test.js` and adds a **Sibyl tests** button to its top
 bar. The button runs the same suite and opens a report with the total, each
 test's category, and the failures; the report can be repeated and copied.
 
@@ -225,5 +225,5 @@ documented error cases.
 
 `sibyl.ebnf` is the descriptive EBNF of the API: program shape, fluent pipeline,
 function factories, every step signature, terminals, aggregations, value
-utilities, expressions and semantic restrictions. DATILANDIA's help includes a
+utilities, expressions and semantic restrictions. SIBYLJSON's help includes a
 rendered copy of the grammar and a usage guide.

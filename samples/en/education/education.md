@@ -117,7 +117,7 @@ cover every row in the result.
 
 Queries and scripts can be **parameterised** with the `{{ … }}` notation: it is
 written in the SQL (in the `WHERE`, the `HAVING` or any other expression) or in
-the code of a script. When they run, **datilandia** and **planilandia** show a
+the code of a script. When they run, **sibyljson** and **planilandia** show a
 bar of drop-downs **above the results**, right after the pagination bar; each
 drop-down carries a **header with the name of the field** it filters or with the
 **label** written after a vertical bar (and the

@@ -1,4 +1,4 @@
-/* markilandia · bridge to the canonical datilandia engine */
+/* markilandia · bridge to the canonical sibyljson engine */
 "use strict";
 window.markilandiaEngine = {
   Utils, I18n, Model, Persistence, Search,
